@@ -31,6 +31,7 @@ export function DocumentCenter() {
   const [body,setBody] = useState("");
   const [previewLoading,setPreviewLoading] = useState(false);
   const [previewError,setPreviewError] = useState("");
+  const previewRef = useRef<HTMLElement | null>(null);
   const previewSeq = useRef(0);
   const catalogSeq = useRef(0);
   const closePreview = () => { previewSeq.current++; setActive(null); setBody(""); setPreviewError(""); setPreviewLoading(false); };
@@ -99,12 +100,17 @@ export function DocumentCenter() {
     } catch { if (seq === previewSeq.current) setPreviewError("Document kon niet worden geladen."); }
     finally { if (seq === previewSeq.current) setPreviewLoading(false); }
   }
+  useEffect(()=>{
+    if(active) previewRef.current?.scrollIntoView({block:"start",behavior:"instant"});
+  },[active?.id]);
   const categories = useMemo(() => ["Alles",...new Set(catalog?.documents.map(d=>d.category) ?? [])],[catalog]);
   const filtered = useMemo(() => (catalog?.documents ?? []).filter(d =>
     (category==="Alles" || d.category===category) &&
     `${d.title} ${d.summary} ${d.category} ${d.status}`.toLowerCase().includes(query.trim().toLowerCase())
   ),[catalog,query,category]);
 
+  const quickIds = ["masterspelboek","antwoorden","evenementdraaiboek","storingshandleiding"];
+  const quick = quickIds.map(id=>catalog?.documents.find(d=>d.id===id && d.available)).filter((d):d is Entry=>Boolean(d));
   return <main className="dc">
     <header className="dc-top">
       <div><p className="dc-kicker">Flitz-events / Game Control</p><h1>Documentencentrum</h1></div>
@@ -125,9 +131,11 @@ export function DocumentCenter() {
       {!catalog.installed ? <section className="dc-panel"><h2>Documenten nog niet geïnstalleerd</h2><p>{catalog.message}</p><button onClick={()=>void load()} type="button">Opnieuw controleren</button></section> :
         <>
           <div className="dc-overview"><div><strong>{catalog.documents.filter(d=>d.available).length} / {catalog.documents.length} documenten</strong><p>Privé voor instructeurs. Pakketversie: {catalog.version}</p></div><button onClick={()=>void load()} type="button">Vernieuwen</button></div>
+          {quick.length>0 && <section className="dc-quick"><h2>Snel naar</h2><div className="dc-quick-grid">{quick.map(d=><article key={d.id}><strong>{d.title}</strong>{d.preview?<button type="button" onClick={()=>void open(d)}>Bekijken</button>:<a className="dc-button" href={`/api/admin/documenten/${d.id}`}>Download {d.format}</a>}</article>)}</div></section>}
           <div className="dc-tools"><label>Zoek een document<input type="search" placeholder="Zoek op titel, onderwerp…" value={query} onChange={e=>setQuery(e.target.value)} /></label>
             <label>Categorie<select value={category} onChange={e=>setCategory(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label></div>
-          {active && <section className="dc-preview" aria-label="Documentweergave">
+          <div className="dc-filter-summary"><span role="status">{filtered.length} van {catalog.documents.length} documenten</span>{(query || category!=="Alles") && <button type="button" onClick={()=>{setQuery("");setCategory("Alles");}}>Filters wissen</button>}</div>
+          {active && <section ref={previewRef} className="dc-preview" aria-label="Documentweergave">
             <div className="dc-preview-head"><div><p className="dc-kicker">{active.category} / {active.status}</p><h2>{active.title}</h2></div><div className="dc-actions"><a className="dc-button" href={`/api/admin/documenten/${active.id}`}>Download</a><button type="button" onClick={closePreview}>Sluiten</button></div></div>
             {previewLoading?<p role="status">Document laden…</p>:previewError?<p role="alert">{previewError}</p>:<H text={body}/>}
           </section>}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DemoJumps } from "../home/DemoJumps";
 import { GAME_MODES, MODE_PLAN, type GameMode } from "@/lib/game/awareness";
 import { SECTOR_PLAN, SECTORS, type Sector } from "@/lib/game/sector";
@@ -180,12 +180,23 @@ export function AdminApp() {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [counts, setCounts] = useState<SessionRollup[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [board, setBoard] = useState<AdminSnapshot | null>(null);
+  const [snapshot, setBoard] = useState<AdminSnapshot | null>(null);
+  const [listError, setListError] = useState("");
+  const [boardError, setBoardError] = useState("");
+  const [boardUpdated, setBoardUpdated] = useState<number | null>(null);
+  const [actionBusy, setActionBusy] = useState(false);
+  const actionLock = useRef(false);
+  const pollEpoch = useRef(0);
+  const activeRef = useRef<string | null>(null);
+  const board = snapshot?.session.id === activeId ? snapshot : null;
   const [view, setView] = useState<View>("dashboard");
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("");
   const [formError, setFormError] = useState("");
+  const [creating, setCreating] = useState(false);
+  const creatingLock = useRef(false);
+  const [loginBusy, setLoginBusy] = useState(false);
   const [step, setStep] = useState(1);
   const [name, setName] = useState("Bedrijfsuitje");
   const [client, setClient] = useState("");
@@ -211,17 +222,20 @@ export function AdminApp() {
 
   const rollup = useMemo(() => new Map(counts.map((item) => [item.sessionId, item])), [counts]);
   const active = sessions.find((item) => item.id === activeId) ?? null;
+  const sessionViews = ["live", "teams", "board", "results"].includes(view);
+  const timeRequest = useRef<string | null>(null);
   const selected = board?.teams.find((item) => item.id === selectedId) ?? null;
 
   async function refreshList() {
-    const response = await fetch("/api/sessions", { cache: "no-store" });
-    if (response.status === 401) {
-      setAuthed(false);
-      return;
-    }
-    const data = await response.json();
-    setSessions(data.sessions ?? []);
-    setCounts(data.counts ?? []);
+    try {
+      const response = await fetch("/api/sessions", { cache: "no-store" });
+      if (response.status === 401) { setAuthed(false); return; }
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      setSessions(data.sessions ?? []);
+      setCounts(data.counts ?? []);
+      setListError("");
+    } catch { setListError("Sessielijst tijdelijk niet beschikbaar. De laatst geladen gegevens blijven staan."); }
   }
 
   useEffect(() => {
@@ -245,56 +259,69 @@ export function AdminApp() {
   }, [authed]);
 
   useEffect(() => {
-    if (!activeId || (view !== "live" && view !== "teams" && view !== "board" && view !== "results")) return;
+    if (!authed || !activeId || !sessionViews) return;
     let stop = false;
+    let pending = false;
     async function tick() {
-      const response = await fetch(`/api/sessions/${activeId}`, { cache: "no-store" });
-      if (!response.ok) return;
-      const data = await response.json();
-      if (!stop) setBoard(data as AdminSnapshot);
+      if (pending || actionLock.current) return;
+      pending = true;
+      const epoch = pollEpoch.current;
+      try {
+        const response = await fetch(`/api/sessions/${activeId}`, { cache: "no-store" });
+        if (response.status === 401 && !stop) { setAuthed(false); return; }
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        if (!stop && !actionLock.current && epoch === pollEpoch.current && activeRef.current === activeId) {
+          setBoard(data as AdminSnapshot); setBoardUpdated(Date.now()); setBoardError("");
+        }
+      } catch {
+        if (!stop && epoch === pollEpoch.current) setBoardError("Live gegevens niet bereikbaar. Controleer de verbinding; acties zijn tijdelijk geblokkeerd.");
+      } finally { pending = false; }
     }
     void tick();
     const id = window.setInterval(() => void tick(), 4000);
-    return () => {
-      stop = true;
-      window.clearInterval(id);
-    };
-  }, [activeId, view]);
+    return () => { stop = true; window.clearInterval(id); };
+  }, [authed, activeId, sessionViews]);
 
   async function login(event: React.FormEvent) {
     event.preventDefault();
-    const response = await fetch("/api/admin/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password }),
-    });
-    const data = await response.json().catch(() => null);
-    if (!response.ok) {
-      setLoginError(data?.error ?? "Wachtwoord klopt niet.");
-      return;
-    }
-    setAuthed(true);
-    setLoginError("");
+    if (loginBusy) return;
+    setLoginBusy(true); setLoginError("");
+    try {
+      const response = await fetch("/api/admin/login", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({password})});
+      const data = await response.json().catch(() => null);
+      if (!response.ok) { setLoginError(data?.error ?? "Wachtwoord klopt niet."); return; }
+      setAuthed(true); setPassword("");
+    } catch { setLoginError("Geen verbinding met de spelserver. Probeer opnieuw."); }
+    finally { setLoginBusy(false); }
   }
 
   async function control(action: string, extra: Record<string, unknown> = {}) {
-    if (!activeId) return;
-    const response = await fetch(`/api/sessions/${activeId}/control`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, ...extra }),
-    });
-    const data = await response.json();
-    if (!response.ok) setNotice(data.error ?? "Actie mislukt.");
-    else {
-      setNotice(typeof data.notice === "string" && data.notice ? data.notice : action === "hint" ? `Hint verstuurd: ${data.puzzle}` : "");
-      if (data.snapshot) setBoard(data.snapshot as AdminSnapshot);
-    }
-    await refreshList();
+    if (!activeId || actionLock.current || boardError) return false;
+    const target = activeId;
+    actionLock.current = true; pollEpoch.current++; setActionBusy(true); setNotice("");
+    try {
+      const response = await fetch(`/api/sessions/${target}/control`, {
+        method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({action,...extra}),
+      });
+      const data = await response.json().catch(() => null);
+      if (response.status === 401) setAuthed(false);
+      if (!response.ok) { setNotice(data?.error ?? "Actie mislukt. Probeer opnieuw."); return false; }
+      const labels: Record<string,string> = {start:"Sessie gestart. Teams kunnen nu beginnen.",pause:"Sessie gepauzeerd.",resume:"Sessie hervat.",end:"Sessie beëindigd.","skip-prologue":"Proloog overgeslagen.",coach:"Hint verstuurd.",retune:"Sessiegegevens bewaard."};
+      setNotice(typeof data?.notice === "string" && data.notice ? data.notice : action === "hint" ? `Hint verstuurd: ${data.puzzle}` : labels[action] ?? "Actie uitgevoerd.");
+      if (data?.snapshot && activeRef.current === target) { setBoard(data.snapshot as AdminSnapshot); setBoardUpdated(Date.now()); }
+      await refreshList();
+      return true;
+    } catch { setNotice("Geen bevestiging van de server. Controleer de sessiestand voordat je opnieuw een actie uitvoert."); return false; }
+    finally { actionLock.current = false; setActionBusy(false); }
   }
 
   async function createSession(openLive: boolean) {
-    setFormError("");
+    if (creatingLock.current) return;
+    const invalid = validateStep(1) || validateStep(2) || validateStep(3);
+    setFormError(invalid);
+    if (invalid) return;
+    creatingLock.current = true; setCreating(true);
     const minutes = customDuration.trim() ? Number(customDuration) : duration;
     try {
       const response = await fetch("/api/sessions", {
@@ -317,8 +344,7 @@ export function AdminApp() {
         setFormError(data?.error ?? "Aanmaken mislukt.");
         return;
       }
-      setActiveId(data.session.id);
-      setBoard(null);
+      selectSession(data.session.id);
       await refreshList();
       if (openLive) setView("live");
       else {
@@ -326,8 +352,8 @@ export function AdminApp() {
         setNotice("Concept bewaard. De spelklok is niet gestart.");
       }
     } catch {
-      setFormError("Aanmaken mislukt.");
-    }
+      setFormError("Geen bevestiging van de server. Bekijk Speelsessies voordat je nogmaals een sessie aanmaakt.");
+    } finally { creatingLock.current = false; setCreating(false); }
   }
 
   async function removeSession(session: Session) {
@@ -339,8 +365,7 @@ export function AdminApp() {
       return;
     }
     if (activeId === session.id) {
-      setActiveId(null);
-      setBoard(null);
+      selectSession(null);
     }
     await refreshList();
   }
@@ -362,11 +387,27 @@ export function AdminApp() {
     await refreshList();
   }
 
+  function selectSession(id: string | null) {
+    activeRef.current = id;
+    setActiveId(id); setBoard(null); setBoardError(""); setBoardUpdated(null);
+    setSelectedId(null); setTimeOpen(null); setTimeTeam("all"); setCustomMin(""); setReason("");
+    timeRequest.current = null; setResultsView(null); setPlayerCode(null); setNotice("");
+  }
+
   function openSession(id: string, next: View = "live") {
-    setActiveId(id);
-    setBoard(null);
-    setSelectedId(null);
+    if (id !== activeId) selectSession(id);
     setView(next);
+  }
+
+  function validateStep(current: number) {
+    if (current === 1 && !name.trim()) return "Vul een naam voor het evenement in.";
+    if (current === 2) {
+      const minutes = customDuration.trim() ? Number(customDuration) : duration;
+      if (!Number.isFinite(minutes) || minutes < 10 || minutes > 180) return "Kies een speelduur van 10 tot 180 minuten.";
+      if (penaltyOn && (!Number.isFinite(penaltySec) || penaltySec < 0 || penaltySec > 300)) return "Kies een hintstraf van 0 tot 300 seconden.";
+    }
+    if (current === 3 && (teams.length < 1 || teams.length > 24 || teams.some(team=>!team.trim()))) return "Vul 1 tot 24 teamnamen in. Verwijder lege regels.";
+    return "";
   }
 
   async function duplicate(session: Session) {
@@ -420,7 +461,7 @@ export function AdminApp() {
   }
 
   async function grant(minutes: number) {
-    if (!activeId || !board || timeBusy) return;
+    if (!activeId || !board || timeBusy || actionBusy || boardError) return;
     if (!Number.isFinite(minutes) || minutes === 0 || Math.abs(minutes) > 180) {
       setNotice("Vul een aantal minuten in tussen −180 en 180, niet nul.");
       return;
@@ -435,14 +476,11 @@ export function AdminApp() {
     if (minutes < 0 && !window.confirm("Dit haalt speeltijd weg. Doorgaan?")) return;
     setTimeBusy(true);
     try {
-      await control("adjust", {
-        seconds: Math.round(minutes * 60),
-        teamId: target?.id,
-        requestId: crypto.randomUUID(),
-        reason,
-      });
-      setTimeOpen(null);
-      setReason("");
+      // randomUUID is not available on all local HTTP event networks.
+      const id = timeRequest.current ?? Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join("");
+      timeRequest.current = id;
+      const ok = await control("adjust", {seconds:Math.round(minutes*60),teamId:target?.id,requestId:id,reason});
+      if (ok) { setTimeOpen(null); setReason(""); timeRequest.current = null; }
     } finally {
       setTimeBusy(false);
     }
@@ -471,13 +509,15 @@ export function AdminApp() {
     return (
       <main className="gcc" style={{ display: "block" }}>
         <form className="gcc-panel gcc-login" onSubmit={login}>
-          <p className="gcc-kicker">Flitz-events</p>
+          <a className="gcc-back" href="/">← Startscherm</a>
           <h1>Game Control Center</h1>
-          <input type="password" name="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Wachtwoord" data-testid="admin-password" />
+          <p className="gcc-note">Log in als instructeur om sessies, teams en resultaten te beheren.</p>
+          <label htmlFor="gcc-password">Wachtwoord</label>
+          <input id="gcc-password" type="password" name="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Wachtwoord" data-testid="admin-password" />
           {configError && <p>{configError}</p>}
-          {loginError && <p>{loginError}</p>}
+          {loginError && <p role="alert" className="gcc-alert">{loginError}</p>}
           {devHint && !configError && <p className="gcc-note">Lokaal ontwikkelwachtwoord: flitz-admin. Zet ADMIN_PASSWORD voor een echt evenement. In productie is er geen standaardwachtwoord.</p>}
-          <button className="gcc-btn primary" type="submit" disabled={Boolean(configError)}>Open beheer</button>
+          <button className="gcc-btn primary" type="submit" disabled={Boolean(configError) || loginBusy || !password}>{loginBusy ? "Inloggen…" : "Open beheer"}</button>
         </form>
       </main>
     );
@@ -499,17 +539,29 @@ export function AdminApp() {
         </div>
         <nav className="gcc-nav" aria-label="Beheer">
           {NAV.map((item) => (
-            <button key={item.id} type="button" className={view === item.id ? "on" : ""} onClick={() => setView(item.id)}>
+            <button key={item.id} type="button" className={view === item.id ? "on" : ""} aria-current={view === item.id ? "page" : undefined} onClick={() => {setNotice(""); setView(item.id);}}>
               <Icon name={item.id} />
               {item.label}
             </button>
           ))}
-        <a className="gcc-doc-link" href="/admin/documenten" data-testid="admin-documents">Documentencentrum</a>
+          <a className="gcc-doc-link" href="/admin/documenten" data-testid="admin-documents">Documentencentrum</a>
+          <a className="gcc-doc-link" href="/">Spelersscherm</a>
         </nav>
         <button className="gcc-quit" type="button" onClick={() => void fetch("/api/admin/logout", { method: "POST" }).then(() => setAuthed(false))}>Afmelden</button>
       </aside>
       <section className="gcc-main">
-        {notice && <p className="gcc-panel gcc-noprint">{notice}</p>}
+        {listError && <p className="gcc-alert" role="alert">{listError}</p>}
+        {sessionViews && <section className="gcc-context gcc-noprint">
+          <label>Geselecteerde sessie
+            <select aria-label="Geselecteerde sessie" value={activeId ?? ""} disabled={actionBusy || timeBusy} onChange={event=>selectSession(event.target.value || null)}>
+              <option value="">Kies een speelsessie</option>
+              {sessions.map(item=><option key={item.id} value={item.id}>{item.name}{item.clientName ? ` · ${item.clientName}` : ""} — {statusLabel(item.status)}</option>)}
+            </select>
+          </label>
+          <div className="gcc-context-status"><span className={boardError ? "gcc-link offline" : boardUpdated ? "gcc-link online" : "gcc-note"}>{boardError ? "Verbinding onderbroken" : boardUpdated ? `Bijgewerkt ${clockTime(boardUpdated)}` : active ? "Sessie laden…" : "Geen sessie gekozen"}</span><button className="gcc-btn" type="button" onClick={()=>setView("sessions")}>Alle sessies</button></div>
+        </section>}
+        {sessionViews && boardError && <p role="alert" className="gcc-alert">{boardError}</p>}
+        {notice && <div className="gcc-notice gcc-noprint" role="status"><span>{notice}</span><button className="gcc-btn" type="button" onClick={()=>setNotice("")}>Sluiten</button></div>}
         {view === "dashboard" && (
           <>
             <header className="gcc-top">
@@ -644,22 +696,22 @@ export function AdminApp() {
         {view === "new" && (
           <>
             <header className="gcc-top"><div><p className="gcc-kicker">Voorbereiden</p><h1>Nieuwe sessie</h1></div></header>
-            <div className="gcc-steps">
+            <div className="gcc-steps" aria-label="Voortgang nieuwe sessie">
               {["Evenement", "Spelinstellingen", "Teams", "Controle"].map((label, index) => (
-                <span key={label} className={step === index + 1 ? "on" : ""}>{index + 1}. {label}</span>
+                <span key={label} aria-current={step === index + 1 ? "step" : undefined} className={step === index + 1 ? "on" : step > index+1 ? "done" : ""}>{index + 1}. {label}</span>
               ))}
             </div>
             {step === 1 && (
               <section className="gcc-panel">
-                <label>Naam evenement<input value={name} onChange={(event) => setName(event.target.value)} /></label>
-                <label>Bedrijfsnaam<input value={client} onChange={(event) => setClient(event.target.value)} placeholder="Bijvoorbeeld Gemeente Havenstad" /></label>
+                <label>Naam evenement<input maxLength={60} value={name} onChange={(event) => setName(event.target.value)} /></label>
+                <label>Bedrijfsnaam<input maxLength={80} value={client} onChange={(event) => setClient(event.target.value)} placeholder="Bijvoorbeeld Gemeente Havenstad" /></label>
                 <label>Datum<input type="date" value={eventDate} onChange={(event) => setEventDate(event.target.value)} /></label>
-                <div className="gcc-row">
+                <h2 className="gcc-section-heading">Kies de spelvariant</h2>
+                <div className="gcc-mode-grid">
                   {GAME_MODES.map((item) => (
-                    <button key={item} className={`gcc-btn${mode === item ? " primary" : ""}`} type="button" onClick={() => { setMode(item); if (item === "eenvoudig") setPenaltyOn(false); }}>{modeLabel(item)}</button>
+                    <button key={item} className={`gcc-mode-card${mode === item ? " on" : ""}`} aria-pressed={mode===item} type="button" onClick={() => { setMode(item); if (item === "eenvoudig") setPenaltyOn(false); }}><strong>{modeLabel(item)}</strong><small>{MODE_PLAN[item]}</small></button>
                   ))}
                 </div>
-                <p>{MODE_PLAN[mode]}</p>
               </section>
             )}
             {step === 2 && (
@@ -676,8 +728,8 @@ export function AdminApp() {
                   ))}
                 </div>
                 <p>{SECTOR_PLAN[sector]}</p>
-                <button className="gcc-btn" type="button" onClick={() => setPenaltyOn((value) => !value)}>Hintstraffen: {penaltyOn ? "aan" : "uit"}</button>
-                <label>Strafseconden per hint<input type="number" min={0} max={300} value={penaltySec} onChange={(event) => setPenaltySec(Number(event.target.value))} /></label>
+                <button className="gcc-btn" type="button" disabled={mode==="eenvoudig"} onClick={() => setPenaltyOn((value) => !value)}>Hintstraffen: {penaltyOn ? "aan" : "uit"}</button>
+                <label>Strafseconden per hint<input type="number" min={0} max={300} disabled={!penaltyOn} value={penaltySec} onChange={(event) => setPenaltySec(Number(event.target.value))} /></label>
                 <p className="gcc-note">Gekozen: {customDuration || duration} minuten, {sectorLabel(sector)}, hints {penaltyOn ? `${penaltySec} seconden` : "uit"}.</p>
               </section>
             )}
@@ -685,13 +737,13 @@ export function AdminApp() {
               <section className="gcc-panel">
                 {teams.map((team, index) => (
                   <div key={index} className="gcc-row">
-                    <input aria-label={`Team ${index + 1}`} value={team} onChange={(event) => setTeams(teams.map((item, itemIndex) => itemIndex === index ? event.target.value : item))} />
+                    <input aria-label={`Team ${index + 1}`} maxLength={32} value={team} onChange={(event) => setTeams(teams.map((item, itemIndex) => itemIndex === index ? event.target.value : item))} />
                     <button className="gcc-btn" type="button" onClick={() => setTeams(teams.filter((_, itemIndex) => itemIndex !== index))}>Verwijderen</button>
                   </div>
                 ))}
                 <div className="gcc-row">
-                  <button className="gcc-btn" type="button" onClick={() => setTeams([...teams, `Team ${teams.length + 1}`])}>Team toevoegen</button>
-                  <button className="gcc-btn" type="button" onClick={() => setTeams(Array.from({ length: 10 }, (_, index) => `Team ${index + 1}`))}>Maak automatisch 10 teams aan</button>
+                  <button className="gcc-btn" type="button" disabled={teams.length>=24} onClick={() => {let n=1;while(teams.includes(`Team ${n}`))n++;setTeams([...teams,`Team ${n}`]);}}>Team toevoegen</button>
+                  <button className="gcc-btn" type="button" onClick={() => {if(window.confirm("De huidige teamlijst vervangen door 10 teams?"))setTeams(Array.from({length:10},(_,index)=>`Team ${index+1}`));}}>Maak automatisch 10 teams aan</button>
                 </div>
                 <p className="gcc-note">Teamcodes en QR-codes worden gemaakt bij het klaarzetten en staan daarna in de lobby. De spelklok start dan nog niet.</p>
               </section>
@@ -704,20 +756,21 @@ export function AdminApp() {
                 <p>Hints: {penaltyOn ? `${penaltySec} seconden per hint` : "uit"}{eventDate ? ` · ${eventDate}` : ""}</p>
                 <p>{MODE_PLAN[mode]}</p>
                 <ul>{teams.filter(Boolean).map((team) => <li key={team}>{team}</li>)}</ul>
-                {formError && <p>{formError}</p>}
+
               </section>
             )}
-            <div className="gcc-row">
-              {step > 1 && <button className="gcc-btn" type="button" onClick={() => setStep(step - 1)}>Terug</button>}
-              {step < 4 && <button className="gcc-btn primary" type="button" onClick={() => setStep(step + 1)}>Volgende</button>}
-              {step === 4 && <button className="gcc-btn" type="button" onClick={() => void createSession(false)}>Opslaan als concept</button>}
-              {step === 4 && <button className="gcc-btn primary" type="button" onClick={() => void createSession(true)}>Sessie klaarzetten</button>}
+            {formError && <p className="gcc-alert" role="alert">{formError}</p>}
+            <div className="gcc-row gcc-wizard-actions">
+              {step > 1 && <button className="gcc-btn" type="button" disabled={creating} onClick={() => {setFormError("");setStep(step-1);}}>Terug</button>}
+              {step < 4 && <button className="gcc-btn primary" type="button" onClick={() => {const invalid=validateStep(step);setFormError(invalid);if(!invalid)setStep(step+1);}}>Volgende</button>}
+              {step === 4 && <button className="gcc-btn" type="button" disabled={creating} onClick={() => void createSession(false)}>Opslaan als concept</button>}
+              {step === 4 && <button className="gcc-btn primary" type="button" disabled={creating} onClick={() => void createSession(true)}>{creating ? "Sessie klaarzetten…" : "Sessie klaarzetten"}</button>}
             </div>
           </>
         )}
 
-        {view === "live" && <LiveDesk board={activeId ? board : null} base={base} selected={selected} timeOpen={timeOpen} timeTeam={timeTeam} timePick={timePick} customMin={customMin} reason={reason} timeBusy={timeBusy} chosenMinutes={chosenMinutes} onSelect={setSelectedId} onTimeOpen={setTimeOpen} onTimeTeam={setTimeTeam} onTimePick={setTimePick} onCustom={setCustomMin} onReason={setReason} onGrant={() => void grant(timeOpen === "cut" ? -Math.abs(chosenMinutes) : Math.abs(chosenMinutes))} onControl={(action, extra) => void control(action, extra)} onRetune={(fields) => void control("retune", fields)} />}
-        {view === "teams" && <TeamDesk board={activeId ? board : null} base={base} draft={board?.session.status === "draft"} newTeam={newTeam} onNewTeam={setNewTeam} onAdd={() => { if (newTeam.trim()) void control("add-team", { name: newTeam.trim() }).then(() => setNewTeam("")); }} onOpen={(id) => { setSelectedId(id); setView("live"); }} onRename={(id, teamName) => void control("rename", { teamId: id, name: teamName })} onRemove={(team) => { if (window.confirm(`${team.name} verwijderen? Alleen een team zonder spelvoortgang kan weg.`)) void control("remove-team", { teamId: team.id }); }} onTime={(id) => { setSelectedId(id); setTimeTeam(id); setTimeOpen("add"); setView("live"); }} />}
+        {view === "live" && <LiveDesk key={activeId ?? "none"} blocked={actionBusy || Boolean(boardError)} board={activeId ? board : null} base={base} selected={selected} timeOpen={timeOpen} timeTeam={timeTeam} timePick={timePick} customMin={customMin} reason={reason} timeBusy={timeBusy} chosenMinutes={chosenMinutes} onSelect={setSelectedId} onTimeOpen={(value)=>{setTimeOpen(value);timeRequest.current=null;}} onTimeTeam={(value)=>{setTimeTeam(value);timeRequest.current=null;}} onTimePick={(value)=>{setTimePick(value);timeRequest.current=null;}} onCustom={(value)=>{setCustomMin(value);timeRequest.current=null;}} onReason={(value)=>{setReason(value);timeRequest.current=null;}} onGrant={() => void grant(timeOpen === "cut" ? -Math.abs(chosenMinutes) : Math.abs(chosenMinutes))} onControl={(action, extra) => void control(action, extra)} onRetune={(fields) => void control("retune", fields)} />}
+        {view === "teams" && <TeamDesk blocked={actionBusy || Boolean(boardError)} board={activeId ? board : null} base={base} draft={board?.session.status === "draft"} newTeam={newTeam} onNewTeam={setNewTeam} onAdd={() => { if (newTeam.trim()) void control("add-team", { name: newTeam.trim() }).then(ok=>{if(ok)setNewTeam("");}); }} onOpen={(id) => { setSelectedId(id); setView("live"); }} onRename={(id, teamName) => void control("rename", { teamId: id, name: teamName })} onRemove={(team) => { if (window.confirm(`${team.name} verwijderen? Alleen een team zonder spelvoortgang kan weg.`)) void control("remove-team", { teamId: team.id }); }} onTime={(id) => { setSelectedId(id); setTimeTeam(id); setTimeOpen("add"); timeRequest.current=null; setView("live"); }} />}
         {view === "test" && (
           <section className="gcc-panel">
             <p className="gcc-kicker">Testcentrum</p>
@@ -734,7 +787,8 @@ export function AdminApp() {
               <button className="gcc-btn primary" type="button" disabled={!activeId} onClick={() => setResultsView("stage")}>Presentatie</button>
             </div>
             <p className="gcc-note">Alleen teams uit deze sessie. Gelijke score: hoogste score eerst, daarna teamnaam van A tot Z. Geslaagd betekent dat alle missies zijn afgerond.</p>
-            <table className="gcc-table">
+            {!activeId && <p className="gcc-note">Kies hierboven een sessie om het klassement te zien.</p>}
+            <div className="gcc-table-scroll"><table className="gcc-table">
               <thead><tr><th>Positie</th><th>Team</th><th>Score</th><th>Missie</th><th>Opgelost</th><th>Tijd</th><th>Hints</th><th>Status</th></tr></thead>
               <tbody>
                 {(activeId ? board?.teams ?? [] : []).map((team) => {
@@ -753,13 +807,14 @@ export function AdminApp() {
                   );
                 })}
               </tbody>
-            </table>
+            </table></div>
           </section>
         )}
         {view === "results" && (
           <section>
             <header className="gcc-top"><div><p className="gcc-kicker">Na afloop</p><h1>Resultaten</h1></div></header>
             <p className="gcc-note">Geslaagd blijft de bestaande regel: het team heeft alle missies afgerond. Er is geen scoregrens. Deelnemersaantallen worden niet bewaard.</p>
+            {!activeId && <p className="gcc-note">Kies hierboven de sessie waarvan je de rapporten wilt bekijken.</p>}
             {activeId && (
               <div className="gcc-row gcc-noprint">
                 <button className="gcc-btn" type="button" onClick={() => setResultsView("report")}>Managementrapport</button>
@@ -795,6 +850,23 @@ export function AdminApp() {
       </section>
     </main>
   );
+}
+
+function CopyButton({ value, label }: { value:string; label:string }) {
+  const [state,setState]=useState<"idle"|"copied"|"failed">("idle");
+  async function copy() {
+    try {
+      if(navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(value);
+      else {
+        const node=document.createElement("textarea"); node.value=value; node.style.position="fixed";node.style.opacity="0";
+        document.body.appendChild(node);
+        try { node.select(); if(!document.execCommand("copy"))throw new Error(); } finally {node.remove();}
+      }
+      setState("copied");
+    } catch {setState("failed");}
+  }
+  useEffect(()=>{setState("idle");},[value]);
+  return <><button className="gcc-btn" type="button" onClick={()=>void copy()}>{state==="copied"?"Gekopieerd":label}</button>{state==="failed"&&<label className="gcc-copy-fallback">Kopieer handmatig<input readOnly value={value} onFocus={e=>e.target.select()} /></label>}</>;
 }
 
 function HintGift({ team, onControl }: { team: AdminTeam; onControl: (action: string, extra?: Record<string, unknown>) => void }) {
@@ -883,9 +955,10 @@ function TeamNameEditor({ team, onSave }: { team: AdminTeam; onSave: (name: stri
 }
 
 function LiveDesk({
-  board, base, selected, timeOpen, timeTeam, timePick, customMin, reason, timeBusy, chosenMinutes,
+  blocked, board, base, selected, timeOpen, timeTeam, timePick, customMin, reason, timeBusy, chosenMinutes,
   onSelect, onTimeOpen, onTimeTeam, onTimePick, onCustom, onReason, onGrant, onControl, onRetune,
 }: {
+  blocked: boolean;
   board: AdminSnapshot | null;
   base: string;
   selected: AdminTeam | null;
@@ -906,18 +979,26 @@ function LiveDesk({
   onControl: (action: string, extra?: Record<string, unknown>) => void;
   onRetune: (fields: Record<string, unknown>) => void;
 }) {
+  const [teamFilter, setTeamFilter] = useState<"all"|"attention"|"ready"|"done">("all");
+  const [teamQuery, setTeamQuery] = useState("");
+  const timePanel = useRef<HTMLElement|null>(null);
+  useEffect(()=>{ if(timeOpen) timePanel.current?.scrollIntoView({block:"start",behavior:"instant"}); },[timeOpen]);
   useEffect(() => {
     if (!board || board.teams.length === 0) return;
     if (selected && board.teams.some((team) => team.id === selected.id)) return;
     onSelect(board.teams[0].id);
   }, [board, onSelect, selected]);
-  if (!board) return <section className="gcc-panel"><h1>Live spelbeheer</h1><p>Open een sessie via het dashboard. Het teamoverzicht verschijnt hier.</p></section>;
+  if (!board) return <section className="gcc-panel"><h1>Live spelbeheer</h1><p>Kies hierboven een sessie. Zodra de gegevens geladen zijn verschijnen de teams.</p></section>;
   const focus = selected ?? (board.teams.length === 1 ? board.teams[0] : null);
   const pausedAt = board.session.status === "paused" && board.session.pauseStartedAt ? new Date(board.session.pauseStartedAt).toLocaleTimeString("nl-NL") : null;
   const when = sessionWhen(board.session);
+  const attention = board.teams.filter(t=>t.status==="playing" && (t.stuck || t.presence !== "online"));
+  const readyTeams = board.teams.filter(t=>t.status==="ready");
+  const doneTeams = board.teams.filter(t=>t.status==="completed" || t.status==="failed");
+  const visible = board.teams.filter(t=>(!teamQuery.trim() || `${t.name} ${t.code}`.toLowerCase().includes(teamQuery.trim().toLowerCase())) && (teamFilter==="all" || teamFilter==="attention" && attention.includes(t) || teamFilter==="ready" && readyTeams.includes(t) || teamFilter==="done" && doneTeams.includes(t)));
   return (
     <>
-      <header className="gcc-top">
+      <header className="gcc-top gcc-live-header">
         <div>
           <p className="gcc-kicker">{statusLabel(board.session.status)}</p>
           <h1>{board.session.name}</h1>
@@ -925,46 +1006,63 @@ function LiveDesk({
           <p className="gcc-when"><small>{when.kind}</small>{when.text}</p>
           <p className="gcc-note">{modeLabel(board.session.mode)} · {sectorLabel(board.session.sector)} · {Math.round(board.session.durationSec / 60)} min · hintstraf {board.session.hintPenalty ? `${board.session.hintPenaltySec}s` : "uit"}</p>
         </div>
-        <div className="gcc-row gcc-noprint">
-          {board.session.status === "draft" && <button className="gcc-btn ok" type="button" data-testid="start-session" onClick={() => onControl("start")}>Iedereen starten</button>}
-          {board.session.mode !== "escape" && <button className="gcc-btn" type="button" onClick={() => onControl("skip-prologue")}>Proloog overslaan</button>}
-          {board.session.status === "live" && <button className="gcc-btn warn" type="button" onClick={() => onControl("pause")}>Pauzeer sessie</button>}
-          {board.session.status === "paused" && <button className="gcc-btn ok" type="button" onClick={() => onControl("resume")}>Hervat sessie</button>}
-          <button className="gcc-btn primary" type="button" onClick={() => onTimeOpen("add")}>+ Tijd toevoegen</button>
-          <button className="gcc-btn" type="button" onClick={() => onTimeOpen("cut")}>Tijd verminderen</button>
-          <button className="gcc-btn bad" type="button" onClick={() => { if (window.confirm("Sessie beëindigen voor alle teams die nog bezig zijn?")) onControl("end"); }}>Beëindigen</button>
+        <div className="gcc-live-actions gcc-noprint">
+          {board.session.status === "draft" && <button className="gcc-btn ok" type="button" disabled={blocked} data-testid="start-session" onClick={() => onControl("start")}>Iedereen starten</button>}
+          {board.session.status === "live" && <button className="gcc-btn warn" type="button" disabled={blocked} onClick={() => onControl("pause")}>Pauzeer sessie</button>}
+          {board.session.status === "paused" && <button className="gcc-btn ok" type="button" disabled={blocked} onClick={() => onControl("resume")}>Hervat sessie</button>}
+          {board.session.status !== "ended" && <>
+            <button className="gcc-btn primary" type="button" disabled={blocked} onClick={() => {onTimeTeam("all");onTimeOpen("add");}}>+ Tijd voor alle teams</button>
+            <details className="gcc-more">
+              <summary className="gcc-btn">Meer acties</summary>
+              <div className="gcc-more-menu">
+                {board.session.mode !== "escape" && <button className="gcc-btn" type="button" disabled={blocked} onClick={() => {if(window.confirm("De proloog voor de sessie overslaan?"))onControl("skip-prologue");}}>Proloog overslaan</button>}
+                <button className="gcc-btn" type="button" disabled={blocked} onClick={() => {onTimeTeam("all");onTimeOpen("cut");}}>Tijd verminderen</button>
+                <button className="gcc-btn bad" type="button" disabled={blocked} onClick={() => {if(window.confirm("Sessie beëindigen voor alle teams die nog bezig zijn?"))onControl("end");}}>Beëindigen</button>
+              </div>
+            </details>
+          </>}
         </div>
       </header>
       {pausedAt && <p className="gcc-alert">Sessie gepauzeerd sinds {pausedAt}. De klokken staan stil voor iedereen.</p>}
       {timeOpen && (
-        <section className="gcc-panel gcc-noprint">
-          <h2>{timeOpen === "add" ? "Tijd toevoegen" : "Tijd verminderen"}</h2>
+        <section ref={timePanel} className="gcc-panel gcc-time-panel gcc-noprint">
+          <div className="gcc-row" style={{justifyContent:"space-between"}}><h2>{timeOpen === "add" ? "Tijd toevoegen" : "Tijd verminderen"}</h2><button className="gcc-btn" type="button" disabled={timeBusy} onClick={()=>onTimeOpen(null)}>Annuleren</button></div>
+          <fieldset className="gcc-time-fields" disabled={timeBusy || blocked}>
           <div className="gcc-row">
             {[1, 5, 10, 15].map((minutes) => (
-              <button key={minutes} className={`gcc-btn${timePick === minutes && !customMin ? " primary" : ""}`} type="button" onClick={() => { onTimePick(minutes); onCustom(""); }}>+{minutes} min</button>
+              <button key={minutes} className={`gcc-btn${timePick === minutes && !customMin ? " primary" : ""}`} type="button" onClick={() => { onTimePick(minutes); onCustom(""); }}>{timeOpen==="add"?"+":"−"}{minutes} min</button>
             ))}
             <input type="number" min={1} max={180} value={customMin} onChange={(event) => onCustom(event.target.value)} placeholder="Ander aantal" aria-label="Ander aantal minuten" />
           </div>
           <label>Voor
             <select value={timeTeam} onChange={(event) => onTimeTeam(event.target.value)}>
               <option value="all">Alle actieve teams</option>
-              {board.teams.map((team) => <option key={team.id} value={team.id}>{team.name} · {clock(team.remainingSec)}</option>)}
+              {board.teams.filter(team=>team.status==="ready"||team.status==="playing").map((team) => <option key={team.id} value={team.id}>{team.name} · {clock(team.remainingSec)}</option>)}
             </select>
           </label>
           <label>Reden, optioneel<input value={reason} onChange={(event) => onReason(event.target.value)} /></label>
-          <button className="gcc-btn primary" type="button" disabled={timeBusy || board.session.status === "ended"} onClick={onGrant}>
+          </fieldset>
+          <button className="gcc-btn primary" type="button" disabled={blocked || timeBusy || board.session.status === "ended" || !Number.isFinite(chosenMinutes) || chosenMinutes<1 || chosenMinutes>180 || (timeTeam!=="all" && !board.teams.some(t=>t.id===timeTeam && (t.status==="ready"||t.status==="playing")))} onClick={onGrant}>
             {timeBusy ? "Bezig…" : `${Math.abs(chosenMinutes) || "…"} minuten ${timeOpen === "add" ? "toevoegen" : "aftrekken"}`}
           </button>
         </section>
       )}
+      <div className="gcc-live-overview">
+        <button className={`gcc-card ${teamFilter==="all"?"on":""}`} aria-pressed={teamFilter==="all"} onClick={()=>setTeamFilter("all")}><small>Alle teams</small><strong>{board.teams.length}</strong></button>
+        <button className={`gcc-card ${teamFilter==="attention"?"on":""} ${attention.length?"warn":""}`} aria-pressed={teamFilter==="attention"} onClick={()=>setTeamFilter("attention")}><small>Aandacht nodig</small><strong>{attention.length}</strong></button>
+        <button className={`gcc-card ${teamFilter==="ready"?"on":""}`} aria-pressed={teamFilter==="ready"} onClick={()=>setTeamFilter("ready")}><small>In lobby</small><strong>{readyTeams.length}</strong></button>
+        <button className={`gcc-card ${teamFilter==="done"?"on":""}`} aria-pressed={teamFilter==="done"} onClick={()=>setTeamFilter("done")}><small>Afgerond / gestopt</small><strong>{doneTeams.length}</strong></button>
+      </div>
       <SessionFacts session={board.session} onSave={onRetune} />
       <div className="gcc-live">
         <div className="gcc-live-teams">
-          {board.teams.map((team) => {
+          <div className="gcc-team-search"><label>Zoek een team<input value={teamQuery} onChange={event=>setTeamQuery(event.target.value)} placeholder="Teamnaam of code" type="search" /></label><small>{visible.length} van {board.teams.length} teams</small></div>
+          {!visible.length && <p className="gcc-note">Geen teams in dit overzicht. Kies Alle teams of pas je zoekterm aan.</p>}
+          {visible.map((team) => {
             const state = teamTone(board.session.status, team);
             const stuck = team.hintsOpen?.some((item) => item.level >= 3 && item.rescue && !item.coach.includes(item.rescue));
             return (
-              <button key={team.id} className={`gcc-panel gcc-live-card gcc-print${focus?.id === team.id ? " on" : ""}`} type="button" onClick={() => onSelect(team.id)}>
+              <button key={team.id} className={`gcc-panel gcc-live-card gcc-print${focus?.id === team.id ? " on" : ""}`} type="button" aria-pressed={focus?.id===team.id} onClick={() => onSelect(team.id)}>
                 <span>
                   <strong>{team.name}</strong>
                   <small><span className={`gcc-pill ${state.tone}`}><i />{state.label}</span></small>
@@ -976,14 +1074,13 @@ function LiveDesk({
                     <li>Missie {team.chapter}</li>
                     <li>{team.currentPuzzle ?? "Geen open opdracht"}</li>
                     <li>{team.solved}/{team.total} opgelost</li>
-                    <li>{team.score} pt</li>
-                    <li>{clock(team.remainingSec)} resterend</li>
+                    {board.session.status==="draft" && <><li>{team.score} pt</li><li>{clock(team.remainingSec)} resterend</li></>}
                     <li>{team.hints} hints</li>
                     {team.extraSec ? <li>+{clock(team.extraSec)} extra</li> : null}
                     {stuck ? <li>Extra hint mogelijk</li> : null}
                   </ul>
                 </span>
-                <Qr value={`${base}/play/${team.code}`} />
+                {board.session.status==="draft" ? <Qr value={`${base}/play/${team.code}`} /> : <><span className="gcc-team-time"><small>Resterend</small><strong className="mono">{clock(team.remainingSec)}</strong><small>{team.score} pt</small></span><span className="gcc-live-printqr"><Qr value={`${base}/play/${team.code}`} /></span></>}
               </button>
             );
           })}
@@ -997,7 +1094,7 @@ function LiveDesk({
             </div>
           )}
           {focus ? (
-            <>
+            <fieldset disabled={blocked} className="gcc-detail-actions">
               <h2>{focus.name}</h2>
               <TeamNameEditor team={focus} onSave={(name) => onControl("rename", { teamId: focus.id, name })} />
               <div className="gcc-statgrid">
@@ -1016,14 +1113,16 @@ function LiveDesk({
                 <div><small>Code</small><strong className="mono">{focus.code}</strong></div>
               </div>
               <div className="gcc-row">
-                <button className="gcc-btn" type="button" onClick={() => { onTimeTeam(focus.id); onTimeOpen("add"); }}>+ Tijd</button>
-                <button className="gcc-btn" type="button" onClick={() => { onTimeTeam(focus.id); onTimeOpen("cut"); }}>− Tijd</button>
-                <button className="gcc-btn" type="button" onClick={() => void navigator.clipboard.writeText(`${base}/play/${focus.code}`)}>Link kopiëren</button>
-                <button className="gcc-btn" type="button" onClick={() => void navigator.clipboard.writeText(focus.code)}>Code kopiëren</button>
+                {board.session.status!=="ended" && focus.status!=="completed" && focus.status!=="failed" && <>
+                  <button className="gcc-btn" type="button" onClick={() => { onTimeTeam(focus.id); onTimeOpen("add"); }}>+ Tijd voor dit team</button>
+                  <button className="gcc-btn" type="button" onClick={() => { onTimeTeam(focus.id); onTimeOpen("cut"); }}>− Tijd</button>
+                </>}
+                <CopyButton value={`${base}/play/${focus.code}`} label="Link kopiëren" />
+                <CopyButton value={focus.code} label="Code kopiëren" />
                 <button className="gcc-btn" type="button" onClick={() => window.print()}>QR printen</button>
               </div>
-              <HintGift key={focus.id} team={focus} onControl={onControl} />
-            </>
+              {board.session.status!=="ended" && <HintGift key={focus.id} team={focus} onControl={onControl} />}
+            </fieldset>
           ) : <p>Kies een team. De gegevens en het hintveld verschijnen hier.</p>}
           <h3>Logboek</h3>
           {board.timeLog.length === 0 ? <p className="gcc-note">Nog geen tijdswijziging.</p> : board.timeLog.map((row) => (
@@ -1095,8 +1194,9 @@ function SessionEditor({ session, onSave }: { session: Session; onSave: (fields:
 }
 
 function TeamDesk({
-  board, base, draft, newTeam, onNewTeam, onAdd, onOpen, onRename, onRemove, onTime,
+  blocked, board, base, draft, newTeam, onNewTeam, onAdd, onOpen, onRename, onRemove, onTime,
 }: {
+  blocked: boolean;
   board: AdminSnapshot | null;
   base: string;
   draft: boolean;
@@ -1115,7 +1215,7 @@ function TeamDesk({
       {draft && (
         <form className="gcc-row" onSubmit={(event) => { event.preventDefault(); onAdd(); }}>
           <input value={newTeam} onChange={(event) => onNewTeam(event.target.value)} placeholder="Nieuw team" aria-label="Nieuw team" />
-          <button className="gcc-btn primary" type="submit">Team toevoegen</button>
+          <button className="gcc-btn primary" type="submit" disabled={blocked || !newTeam.trim()}>Team toevoegen</button>
         </form>
       )}
       <div className="gcc-grid">
@@ -1133,11 +1233,11 @@ function TeamDesk({
                   const next = window.prompt("Nieuwe teamnaam", team.name);
                   if (next && next.trim()) onRename(team.id, next.trim());
                 }}>Naam wijzigen</button>
-                <button className="gcc-btn" type="button" onClick={() => void navigator.clipboard.writeText(team.code)}>Code kopiëren</button>
+                <CopyButton value={team.code} label="Code kopiëren" />
                 <button className="gcc-btn" type="button" onClick={() => window.print()}>QR printen</button>
                 <button className="gcc-btn" type="button" onClick={() => onOpen(team.id)}>Details</button>
-                <button className="gcc-btn" type="button" onClick={() => onTime(team.id)}>Tijd aanpassen</button>
-                <button className="gcc-btn bad" type="button" onClick={() => onRemove(team)}>Verwijderen</button>
+                {board.session.status!=="ended" && team.status!=="completed" && team.status!=="failed" && <button className="gcc-btn" type="button" disabled={blocked} onClick={() => onTime(team.id)}>Tijd aanpassen</button>}
+                {draft && <button className="gcc-btn bad" type="button" disabled={blocked} onClick={() => onRemove(team)}>Verwijderen</button>}
               </div>
             </article>
           );
