@@ -166,3 +166,11 @@ Het rapport maakt onderscheid tussen 'bereikbaar' (voorgaande puzzels voltooid),
 - Trek een hulpvraag in en ga verder naar de volgende opdracht. Een oude aanvraag mag niet als nieuwe hulpvraag verschijnen.
 - Controleer bij onderbroken wifi dat de tablet niet ten onrechte zegt dat een aanvraag is afgeleverd. Spreek in dat geval de instructeur aan.
 - Hulpvragen veranderen geen punten, hintstraffen of resterende speeltijd; tijdens de crisis blijft de klok lopen.
+
+### Pilotronde met echte deelnemers (nieuwe crisis)
+1. Maak voor deze test een nieuwe Awareness eenvoudig-sessie aan, 60 minuten, geen hintstraf. Gebruik teamnamen zonder persoonsnamen; drie teams van 3–5 medewerkers zonder specialistische voorkennis.
+2. Geef één tablet per team. Test Mara, KADE en NORA met het geluid aan. Controleer liggende stand, de knoppen in Safari en herverbinding vóór de deelnemers starten.
+3. Laat deelnemers zelfstandig spelen. Help alleen wanneer een team het vraagt of de instructeur ziet dat het vastzit; noteer eventuele handmatige doorzetting. Geef geen antwoord voordat het nodig is.
+4. Laat elk gestopt crisisteam op het eindrapport vrijwillig de knop Geef jullie feedback gebruiken. Twee scores (plezier, begrijpelijkheid) zijn voldoende; missie, opdracht, reden en opmerking zijn optioneel. Geen namen noteren.
+5. Open Game Control → Resultaten → Pilot & feedback → Vernieuwen. Bekijk de drie interne streefdoelen (80% finale zonder doorzetten bij gemeten gestopte teams, plezier 8/10, begrijpelijkheid 8/10), plus het aantal responses. Dit zijn pilotdoelen, geen marktkeurmerk.
+6. Open Waar lopen teams vast per opdracht? Vergelijk foutieve controles, hulpvragen, hints en zelf aangewezen knelpunten met het aantal bereikte/gemeten teams. Niet-gemeten waarden blijven leeg. Gebruik de twee CSV's om gericht de volgende verbeteringen te kiezen.

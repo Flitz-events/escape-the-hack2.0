@@ -260,3 +260,6 @@
 @media print{.gcc-live-printqr{display:block}.gcc-team-time{display:none}}
 
 .gcc-time-fields{display:grid;gap:8px;min-width:0;border:0;padding:0;margin:0}
+
+.gcc-pilot-preset {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid rgba(148,163,184,.35);border-radius:10px;margin-bottom:12px;}
+.gcc-pilot-preset .gcc-note {margin:3px 0 0;}

@@ -117,6 +117,10 @@ const PILOT_CHECKS = [
   "Wifi kort uit en weer aan: het team staat op dezelfde opdracht",
   "Verbinding toont Online terwijl het team nadenkt",
   "Een hint komt aan op de tablet",
+  "Een hulpvraag verschijnt in Game Control en wordt als gezien bevestigd",
+  "Een team vult de feedback op de tablet in; het pilotrapport toont die na Vernieuwen",
+  "Scrollen en bevestigingsknoppen in Safari op de echte iPad zijn bereikbaar",
+  "Mara-video en stemmen van KADE en NORA spelen af op de echte tablet",
   "Trainingsmodus toont de voor- en nameting; Escape Room niet",
   "Rapport en CSV openen met alleen gemeten gegevens",
   "Sitewachtwoord en instructeurswachtwoord zijn verschillend",
@@ -133,14 +137,15 @@ function PilotList() {
   function toggle(item: string) {
     setDone((current) => {
       const next = current.includes(item) ? current.filter((line) => line !== item) : [...current, item];
-      localStorage.setItem("eth-pilot-checks", JSON.stringify(next));
+      try { localStorage.setItem("eth-pilot-checks", JSON.stringify(next)); } catch { /* checklist blijft bruikbaar */ }
       return next;
     });
   }
   return (
     <div className="gcc-pilot">
-      <h2>Checklist voor het evenement</h2>
+      <h2>Checklist voor het evenement · {PILOT_CHECKS.filter(item=>done.includes(item)).length}/{PILOT_CHECKS.length}</h2>
       <p className="gcc-note">Vink af wat je zelf hebt gecontroleerd. Dit start geen tweede spel en raakt een echte sessie niet.</p>
+      <button className="gcc-btn" type="button" onClick={()=>{if(window.confirm("De checklist voor een nieuw evenement leegmaken?")){setDone([]);try{localStorage.removeItem("eth-pilot-checks");}catch{}}}}>Checklist opnieuw beginnen</button>
       {PILOT_CHECKS.map((item) => (
         <label key={item}><input type="checkbox" checked={done.includes(item)} onChange={() => toggle(item)} />{item}</label>
       ))}
@@ -711,6 +716,10 @@ export function AdminApp() {
                 <label>Bedrijfsnaam<input maxLength={80} value={client} onChange={(event) => setClient(event.target.value)} placeholder="Bijvoorbeeld Gemeente Havenstad" /></label>
                 <label>Datum<input type="date" value={eventDate} onChange={(event) => setEventDate(event.target.value)} /></label>
                 <h2 className="gcc-section-heading">Kies de spelvariant</h2>
+                <div className="gcc-pilot-preset">
+                  <div><strong>Test met nieuwe deelnemers</strong><p className="gcc-note">Aanbevolen voor de pilot: Awareness eenvoudig, 60 minuten, geen hintstraf.</p></div>
+                  <button className="gcc-btn" type="button" onClick={()=>{setMode("eenvoudig");setDuration(60);setCustomDuration("");setPenaltyOn(false);setFormError("");}}>Gebruik pilotinstellingen</button>
+                </div>
                 <p className="gcc-note">Voor een recreatief bedrijfsuitje: Escape Room met gratis hints. Voor groepen zonder ervaring of voorkennis: kies bij voorkeur Awareness eenvoudig (gratis stap-voor-stap hulp en meting).</p>
                 <div className="gcc-mode-grid">
                   {GAME_MODES.map((item) => (
@@ -749,6 +758,7 @@ export function AdminApp() {
                 ))}
                 <div className="gcc-row">
                   <button className="gcc-btn" type="button" disabled={teams.length>=24} onClick={() => {let n=1;while(teams.includes(`Team ${n}`))n++;setTeams([...teams,`Team ${n}`]);}}>Team toevoegen</button>
+                  <button className="gcc-btn" type="button" onClick={() => {if(window.confirm("De huidige teamlijst vervangen door drie testteams?"))setTeams(["Team 1","Team 2","Team 3"]);}}>Maak 3 testteams aan</button>
                   <button className="gcc-btn" type="button" onClick={() => {if(window.confirm("De huidige teamlijst vervangen door 10 teams?"))setTeams(Array.from({length:10},(_,index)=>`Team ${index+1}`));}}>Maak automatisch 10 teams aan</button>
                 </div>
                 <p className="gcc-note">Teamcodes en QR-codes worden gemaakt bij het klaarzetten en staan daarna in de lobby. De spelklok start dan nog niet.</p>

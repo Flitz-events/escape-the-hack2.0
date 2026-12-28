@@ -118,3 +118,11 @@ assert.match(offlineCall,/<button[^>]*disabled[^>]*>Vraag de instructeur om hulp
 const seenCall=renderToStaticMarkup(<SupportCall code="TEST" status={{...support,request:{task:support.task,id:"test",requestedAt:1,acknowledgedAt:2}}} offline={false} onUpdate={noop}/>);
 assert.ok(seenCall.includes("hulpvraag gezien")&&seenCall.includes("Hulpvraag intrekken"));
 console.log("Mission 1 and help markup ok — one question, explicit actionable help, offline and acknowledged state");
+
+const {FeedbackRating}=loadTs("../components/game/TeamFeedback") as typeof import("../components/game/TeamFeedback");
+const feedbackRating=renderToStaticMarkup(<FeedbackRating label="Hoe duidelijk waren de opdrachten?" value={7} onChange={noop}/>);
+assert.ok(feedbackRating.includes("Hoe duidelijk waren de opdrachten?"));
+assert.equal((feedbackRating.match(/<button /g)??[]).length,10);
+assert.equal((feedbackRating.match(/aria-pressed="true"/g)??[]).length,1);
+assert.ok(feedbackRating.includes('aria-label="Hoe duidelijk waren de opdrachten? 7 van 10"'));
+console.log("Pilot feedback markup ok — ten distinct accessible choices, one selected");

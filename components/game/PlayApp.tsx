@@ -13,6 +13,7 @@ import { playAlert, playClick, playFinale, playMessage, playOk, setSound, soundO
 import { setMusic, stopMusic, stopSceneVoice } from "./mix";
 import { stopNarration } from "./narrate";
 import { MissionSting } from "./MissionSting";
+import { TeamFeedback } from "./TeamFeedback";
 import { PulseBoard } from "./Pulse";
 import { GameToolbar } from "./GameToolbar";
 import { SoundCheck } from "./SoundCheck";
@@ -800,6 +801,7 @@ export function PlayApp({ code }: { code: string }) {
               <div className="token"><small>Tijd over</small><strong className="mono">{clock(snap.session.remainingSec)}</strong></div>
               <div className="token"><small>Valse mail</small><strong>{snap.team.phishReported ? "herkend" : "niet gemeld"}</strong></div>
             </div>
+            <TeamFeedback key={snap.session.id+":"+code} code={code} offline={offline}/>
             <div className="stack">
               <p className="kicker">Missies</p>
               {[1, 2, 3, 4, 5, 6].map((id) => {

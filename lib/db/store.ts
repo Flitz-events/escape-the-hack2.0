@@ -615,3 +615,26 @@ export async function storePilotFeedback(sessionId: string, teamId: string, valu
   );
   return { ok: true as const };
 }
+
+// Teamcode is the existing play credential. Only the existence of this team's
+// entry is returned to the player, never instructor text or another team's entry.
+export async function playerPilotStatus(code: string) {
+  const found=await getByCode(code);
+  if (!found) return null;
+  if (!feedbackAllowed(found.team)) return {eligible:false,submitted:false};
+  const db=await sql();
+  const saved=await db.get<{team_id:string}>("SELECT team_id FROM pilot_feedback WHERE team_id=? AND session_id=?",[found.team.id,found.session.id]);
+  return {eligible:true,submitted:Boolean(saved)};
+}
+
+export async function submitPlayerPilotFeedback(code: string, value: unknown) {
+  const found=await getByCode(code);
+  if (!found) return {error:"Code niet herkend."};
+  if (!feedbackAllowed(found.team)) return {error:"Feedback kan pas na afloop van het spel."};
+  const feedback=parseFeedback(value);
+  if (!feedback) return {error:"Kies twee cijfers van 1–10 en controleer de overige velden."};
+  const db=await sql();
+  // First accepted team submission wins. Retries and another tablet cannot overwrite it.
+  await db.run("INSERT INTO pilot_feedback (team_id,session_id,feedback_json) VALUES (?,?,?) ON CONFLICT(team_id) DO NOTHING",[found.team.id,found.session.id,JSON.stringify(feedback)]);
+  return {ok:true as const,submitted:true as const};
+}
