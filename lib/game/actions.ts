@@ -4,7 +4,7 @@ import { supportStatus } from "./support";
 import { addCoachNote, addDraftTeam, clearTeamTime, createSession, getByCode, getSession, grantTime, removeReadyTeam, renameTeam, saveSession, saveTeam, setTeamCode, updateSessionDetails } from "../db/store";
 import { allSolved, completedChapters, currentChapterId } from "../scoring";
 import { crisisElapsedSec, elapsedSec, inOffice, teamRemainingSec } from "../time";
-import { addMilestone } from "./pilot";
+import { addMilestone, addTaskSignal } from "./pilot";
 import type { Session, Team } from "../types";
 import { puzzles } from "./content";
 import { grade, guidedRetry } from "./grade";
@@ -62,6 +62,7 @@ export async function requestSupport(code: string, task: string, action: "reques
     if (action === "request") {
       if (current.request) return { team };
       team.story = { ...team.story, support: { task, id: randomUUID(), requestedAt: now, acknowledgedAt: null } };
+      if (current.kind==="task") team.missionTimes=addTaskSignal(team.missionTimes,task,"help");
     } else {
       if (!current.request || current.request.id !== id) return { error: "Deze hulpvraag is niet meer actief." };
       const { support: _, ...story } = team.story;
@@ -102,6 +103,7 @@ export async function solve(code: string, puzzleId: string, payload: unknown) {
     const result = grade(puzzleId, payload);
     if (!result.ok) {
       team.fails += 1;
+      team.missionTimes=addTaskSignal(team.missionTimes,puzzleId,"wrong");
       const guidance = session.mode === "eenvoudig" ? guidedRetry(puzzleId, payload) : undefined;
       return { team, mismatch: true, note: [result.note, guidance].filter(Boolean).join(" ") || undefined };
     }
@@ -127,7 +129,7 @@ export async function triggerBreach(code: string, reported: boolean) {
     if (session.status === "ended" || team.status === "failed" || team.status === "completed") return { error: "Deze missie is gesloten." };
     if (team.breachOffsetSec !== null) return { team };
     team.breachOffsetSec = elapsedSec(session, now);
-    team.missionTimes = team.solved.length === 0 && team.code !== DEMO_CODE ? { milestones: [], advances: 0 } : null;
+    team.missionTimes = team.solved.length === 0 && team.code !== DEMO_CODE ? { milestones: [], advances: 0, signals: {} } : null;
     team.phishReported = reported;
     team.lastProgressAt = now;
     return { team };

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession, listPilotFeedback, storePilotFeedback } from "@/lib/db/store";
-import { pilotCsv, pilotReport } from "@/lib/game/pilot";
+import { pilotCsv, pilotReport, pilotTasksCsv } from "@/lib/game/pilot";
 import { settle } from "@/lib/game/snapshot";
 import { adminGuard } from "@/lib/http";
 
@@ -17,7 +17,9 @@ export async function GET(request: Request, context: Context) {
   if (!found) return NextResponse.json({ error: "Sessie niet gevonden." }, { status: 404, headers: PRIVATE });
   const teams = await settle(found.session, found.teams, Date.now());
   const report = pilotReport(found.session, teams, await listPilotFeedback(id));
-  if (new URL(request.url).searchParams.get("format") === "csv") {
+  const format=new URL(request.url).searchParams.get("format");
+  if(format==="tasks") return new Response(pilotTasksCsv(report),{headers:{...PRIVATE,"Content-Type":"text/csv; charset=utf-8","Content-Disposition":'attachment; filename="pilot-opdrachten.csv"'}});
+  if (format === "csv") {
     return new Response(pilotCsv(report), { headers: { ...PRIVATE, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="pilot-resultaten.csv"' } });
   }
   return NextResponse.json(report, { headers: PRIVATE });
