@@ -51,7 +51,7 @@ test("iedere opdracht heeft drie stappen en een werkelijke, missiegebonden posit
     assert.ok(taskLearning[p.id],p.id);
   }
   for(const key of ["access","revoke","backup-check","backup","social"])assert.equal(taskSteps[key].length,3);
-  assert.deepEqual(taskPosition(4,"ch4-decode"),{index:5,total:6});
+  assert.deepEqual(taskPosition(4,"ch4-decode"),{index:5,total:5});
   assert.deepEqual(taskPosition(4,"backup"),{index:6,total:6});
   assert.deepEqual(["access","revoke","ch6-seals","backup-check","ch6-shutdown"].map(key=>taskPosition(6,key)),[
     {index:1,total:5},{index:2,total:5},{index:3,total:5},{index:4,total:5},{index:5,total:5}

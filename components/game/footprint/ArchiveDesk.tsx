@@ -6,7 +6,7 @@ import { asSector } from "@/lib/game/sector";
 import { useSector } from "../SectorSkin";
 import { useClearDraft, useDraft } from "./draft";
 import { Mission1SourceContent } from "./SourceViewer";
-import { typeLabel } from "./meta";
+import { filters, sourcePhoto, type FilterId, typeLabel } from "./meta";
 import "./desk.css";
 
 const ordered = archiveSources();
@@ -19,6 +19,7 @@ export function ArchivePuzzle({solved,busy,onSolve}:{solved:boolean;busy:boolean
   const [index,setIndex] = useState(0);
   const [selected,setSelected] = useState<string|null>(null);
   const [review,setReview] = useState(false);
+  const [filter,setFilter]=useState<FilterId>("all");
   const scroll = useRef<HTMLDivElement>(null);
   const question = claims[index];
   const linked = pins.find(pin=>pin.claim===question.id);
@@ -29,7 +30,7 @@ export function ArchivePuzzle({solved,busy,onSolve}:{solved:boolean;busy:boolean
   useEffect(()=>{ if(solved)clearDraft("ch1-bays"); },[solved]);
   useEffect(()=>{scroll.current?.scrollTo({top:0});},[index,selected,review]);
 
-  function go(n:number) { setIndex(n);setSelected(null);setReview(false); }
+  function go(n:number) { setIndex(n);setSelected(null);setReview(false);setFilter("all"); }
   function link() {
     if(!open || unavailable || solved || busy) return;
     const next = linkArchiveSource(pins,question.id,open.id);
@@ -56,14 +57,15 @@ export function ArchivePuzzle({solved,busy,onSolve}:{solved:boolean;busy:boolean
         <button type="button" className="btn" onClick={()=>setSelected(null)}>← Alle bronnen</button>
         <Mission1SourceContent source={open}/>
         {unavailable && <p role="status">Deze bron is al aan een andere vraag gekoppeld. Kies een andere bron of wijzig de eerdere koppeling.</p>}
-      </div> : <div className="eth-archive-grid">
-        {ordered.map(source=>{
+      </div> : <><nav className="eth-source-filters" aria-label="Filter bronnen op soort">{filters.map(item=><button type="button" key={item.id} className="btn" aria-pressed={filter===item.id} onClick={()=>setFilter(item.id)}>{item.label} <small>{ordered.filter(s=>item.id==="all"||s.kind===item.id).length}</small></button>)}</nav><div className="eth-archive-grid">
+        {ordered.filter(source=>filter==="all"||source.kind===filter).map(source=>{
           const other = pins.some(pin=>pin.id===source.id&&pin.claim!==question.id);
           return <button key={source.id} type="button" className={linked?.id===source.id?"on":""} aria-pressed={linked?.id===source.id} onClick={()=>setSelected(source.id)}>
+            {sourcePhoto[source.id]&&<img className="eth-source-thumb" src={sourcePhoto[source.id]} alt="" loading="lazy" onError={e=>{e.currentTarget.hidden=true;}}/>}
             <small>{typeLabel[source.kind]}</small><strong>{skin(source.title)}</strong><span>{skin(source.author)}</span><span className={linked?.id===source.id?"eth-source-state linked":other?"eth-source-state used":"eth-source-state"}>{linked?.id===source.id?"✓ Aan deze vraag gekoppeld":other?"Bij andere vraag gekoppeld":"Bekijk bron →"}</span>
           </button>;
         })}
-      </div>}
+      </div></>}
     </div>
     <footer className="eth-archive-foot">
       {review ? <><button className="btn" type="button" onClick={()=>go(Math.max(0,claims.findIndex(q=>!pins.some(pin=>pin.claim===q.id))))}>{filled<claims.length?"Naar eerste open vraag":"Terug naar vragen"}</button><button type="button" className="btn btn-primary" disabled={busy||solved||filled!==claims.length} onClick={()=>onSolve({pins})}>Verbanden indienen</button></> :

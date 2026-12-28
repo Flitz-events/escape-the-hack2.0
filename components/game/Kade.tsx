@@ -6,6 +6,7 @@ import { playMessage, unlockSound } from "./audio";
 import { playSceneRecording, stopSceneVoice } from "./mix";
 import { narrate, stopNarration } from "./narrate";
 import { sceneVoice } from "@/lib/game/media";
+import { transmissionExcerpt } from "@/lib/game/experience";
 import { NarrativeCue } from "./IncidentNarrative";
 
 export function KadeTransmission({
@@ -70,7 +71,7 @@ export function KadeTransmission({
   }
 
   return (
-    <div className="kade">
+    <div className={`kade eth-transmission ${nora?"nora-signal":"kade-signal"}`}>
       {videoSrc && !nora ? (
         <video className="kade-portrait" src={videoSrc} autoPlay playsInline muted={!audio} />
       ) : nora ? (
@@ -88,9 +89,7 @@ export function KadeTransmission({
         <p className="kicker">{scene.kicker} · {nora ? "NORA" : "KADE"}</p>
         <h2>{scene.title}</h2>
         {!nora&&<NarrativeCue scene={scene}/>}
-        {scene.lines.map((line) => (
-          <p key={line}>{line}</p>
-        ))}
+        <TransmissionCopy key={scene.id} scene={scene}/>
         {scene.id === "k3" && (
           <div className="stack">
             {["planning-nexora-day.xlsx", "contracten-nexora.pdf", "crew-dokzaal.xlsx"].map((file) => (
@@ -132,7 +131,7 @@ function SupplierBrief({
   onDone: () => void;
 }) {
   return (
-    <div className="m2-brief">
+    <div className="m2-brief eth-transmission kade-signal">
       <figure className="m2-shot">
         <img src="/kade/kade-portrait.jpg" alt="" />
         <span className="m2-tag tl">Unknown<br />threat<br />tracked</span>
@@ -150,8 +149,8 @@ function SupplierBrief({
       <div className="m2-copy">
         <p className="kicker">{scene.kicker}</p>
         <h2>{scene.title}</h2>
-        {scene.lines.map((line) => <p key={line}>{line}</p>)}
         <NarrativeCue scene={scene}/>
+        <TransmissionCopy key={scene.id} scene={scene}/>
         {audioStatus&&<p className="eth-voice-status" role="status">{audioStatus}</p>}
         <div className="m2-actions">
           {onReplay && <button className="btn" type="button" onClick={onReplay}>{replayLabel}</button>}
@@ -160,4 +159,13 @@ function SupplierBrief({
       </div>
     </div>
   );
+}
+
+function TransmissionCopy({scene}:{scene:Speech}) {
+  const excerpt=transmissionExcerpt(scene);
+  return <section className="eth-transmission-copy" aria-label="Bericht">
+    <div className="eth-transmission-channel"><span aria-hidden="true" className="eth-signal-dot"/><strong>{scene.speaker==="nora"?"NORA · beveiligd bericht":"KADE · onderschept bericht"}</strong></div>
+    <div className="eth-transmission-quote">{excerpt.map((line,i)=><p key={i}>{line}</p>)}</div>
+    {excerpt.length<scene.lines.length&&<details className="eth-transcript"><summary>Lees het volledige bericht</summary>{scene.lines.map((line,i)=><p key={i}>{line}</p>)}</details>}
+  </section>;
 }

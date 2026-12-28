@@ -39,11 +39,13 @@ export function InsiderDesk({
   solved,
   busy,
   onSolve,
+  simple=false,
 }: {
   puzzleId: string;
   solved: boolean;
   busy: boolean;
   onSolve: (payload: unknown) => void;
+  simple?:boolean;
 }) {
   const animationKey=useTeamScope()+":eth-m5-intro";
   const clearDraft=useClearTeamDraft("m5");
@@ -51,6 +53,7 @@ export function InsiderDesk({
   const [section, setSection] = useState(preferred);
   const [intro, setIntro] = useState(false);
   const [zoom, setZoom] = useState<string | null>(null);
+  const [cameraIndex,setCameraIndex]=useState(0);
   const [frames, setFrames] = useDraft<string[]>("ch5-camera", []);
   const [places, setPlaces] = useDraft<Record<string, string>>("ch5-places", blankPlaces);
   const [badge, setBadge] = useDraft("ch5-places-badge", "");
@@ -90,6 +93,10 @@ export function InsiderDesk({
 
   const camera = wall.find((item) => item.stills.some((still) => still.id === zoom));
   const still = camera?.stills.find((item) => item.id === zoom) ?? null;
+  const guidedCamera=simple&&puzzleId==="ch5-camera";
+  const displayedCameras=guidedCamera?wall.slice(cameraIndex,cameraIndex+1):wall;
+  const activeCamera=wall[cameraIndex];
+  const savedCamera=(id:string)=>Boolean(wall.find(c=>c.id===id)?.stills.some(still=>frames.includes(still.id)));
 
   return (
     <div className="rv in">
@@ -116,8 +123,9 @@ export function InsiderDesk({
           />
         ) : section === "wall" ? (
           <div className="in-wall">
-            <p className="in-note">Bekijk per camera de twee fragmenten. Kies per camera één relevant fragment. Vergelijk vooral waar de pas blijft liggen nadat iemand vertrekt.</p>
-            {wall.map((item) => (
+            <p className="in-note">{guidedCamera?"Vergelijk de twee beelden. Bewaar één beeld en ga naar de volgende camera.":"Bekijk per camera de twee fragmenten. Kies per camera één relevant fragment. Vergelijk vooral waar de pas blijft liggen nadat iemand vertrekt."}</p>
+            {guidedCamera&&<nav className="eth-camera-nav" aria-label="Kies camera">{wall.map((cam,i)=><button type="button" className="btn" key={cam.id} aria-current={i===cameraIndex?"step":undefined} aria-label={`Camera ${i+1}, ${cam.place}: ${savedCamera(cam.id)?"beeld gekozen":"nog kiezen"}`} onClick={()=>setCameraIndex(i)}>{i+1}. {cam.place}{savedCamera(cam.id)?" ✓":""}</button>)}</nav>}
+            {displayedCameras.map((item) => (
               <article key={item.id}>
                 <span><b>{item.code}</b> {item.place}</span>
                 <div className="in-pair">
@@ -130,6 +138,7 @@ export function InsiderDesk({
                 </div>
               </article>
             ))}
+            {guidedCamera&&<div className="eth-camera-next"><button type="button" className="btn" disabled={cameraIndex===0||busy} onClick={()=>setCameraIndex(i=>i-1)}>Vorige camera</button>{cameraIndex<wall.length-1?<button type="button" className="btn btn-primary" disabled={busy||!savedCamera(activeCamera.id)} onClick={()=>setCameraIndex(i=>i+1)}>Volgende camera</button>:<button type="button" className="btn" disabled={busy||wall.every(cam=>savedCamera(cam.id))} onClick={()=>setCameraIndex(wall.findIndex(cam=>!savedCamera(cam.id)))}>Naar ontbrekend beeld</button>}</div>}
           </div>
         ) : section === "time" ? (
           <ol className="in-time">

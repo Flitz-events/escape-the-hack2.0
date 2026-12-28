@@ -140,8 +140,8 @@ export function RecoveryDesk({
         </div>
         {cue && <p className="m4-cue"><b>Nu doen. </b>{cue.text}</p>}
         <details className="m4-nora">
-          <summary>Uitleg</summary>
-          <p>{noraRecovery} {cue?.text}</p>
+          <summary>Context van NORA</summary>
+          <p>{noraRecovery}</p>
         </details>
       </div>
       {training && onPriority && (

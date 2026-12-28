@@ -36,6 +36,7 @@ import { TaskCoach } from "./TaskCoach";
 import { EvidenceReader } from "./EvidenceReader";
 import { TaskFeedback } from "./TaskFeedback";
 import { IncidentCasebook, RestoreCine } from "./IncidentNarrative";
+import { confirmedTaskAdvance } from "@/lib/game/experience";
 import { caseChapters, caseProgress } from "@/lib/game/narrative";
 import { countRejection, taskLearning } from "@/lib/game/task-coach";
 import "./lobby.css";
@@ -261,6 +262,7 @@ export function PlayApp({ code }: { code: string }) {
     setBusy(true);
     setNote(null);
     const before = snap?.progress.solved ?? 0;
+    const beforeStory = snap?.story ?? emptyStory();
     const submitted = body && typeof body === "object" ? body as Record<string,unknown> : {};
     const actionKey = path==="solve" ? String(submitted.puzzleId ?? "") : path==="story" ? (submitted.social ? "social" : submitted.backup ? "backup" : String(submitted.finale ?? "")) : "";
     try {
@@ -290,8 +292,10 @@ export function PlayApp({ code }: { code: string }) {
       if (path === "decision" || path === "eval" || path === "origin" || path === "pulse") return true;
       const solvedNow = (data.progress?.solved ?? data.snapshot?.progress?.solved ?? before) > before;
       const learned=actionKey && taskLearning[actionKey];
-      setNote((solvedNow || (actionKey && path === "story")) && learned ? "Goed gedaan! " + learned : solvedNow ? "Goed gedaan! Bewijs vastgelegd." : null);
-      if (solvedNow) playOk();
+      const accepted=data.snapshot ?? (data.team ? data : null);
+      const advanced=actionKey && accepted && confirmedTaskAdvance(actionKey,{solved:before,story:beforeStory},{solved:accepted.progress.solved,story:accepted.story ?? emptyStory()});
+      setNote(advanced && learned ? "Goed gedaan! " + learned : solvedNow ? "Goed gedaan! Bewijs vastgelegd." : null);
+      if (advanced || solvedNow) playOk();
       return true;
     } catch {
       setOffline(true);
@@ -579,9 +583,9 @@ export function PlayApp({ code }: { code: string }) {
         <>
           {assist && <TaskCoach key={assist.key} taskKey={assist.key} title={assist.title} action={assist.action} mission={missionId} mode={gameMode}
             counting={snap.session.running && !offline && !busy && sting === null && !rail && mode !== "file" && !settingsOpen && !rescueAsk && assistKey !== assist.key && (!event || Boolean(timedEvent)) && !(snap.inbox ?? []).some(item=>!dismissedHints.includes(item.id))}
-            rejections={currentRejection?.count ?? 0} supportPending={Boolean(snap.support?.request)}
+            rejections={currentRejection?.count ?? 0} supportPending={Boolean(snap.support?.request)} easySteps={gameMode==="eenvoudig"&&guided?snap.guide?.steps:undefined}
             onOpen={()=>{setRail(null);setAssistKey(assist.key);}} />}
-          {taskMessage && <TaskFeedback message={taskMessage} tone={currentRejection ? "retry" : taskMessage.startsWith("Goed gedaan!") ? "success" : "info"} />}
+          {taskMessage && <TaskFeedback key={taskMessage} message={taskMessage} tone={currentRejection ? "retry" : taskMessage.startsWith("Goed gedaan!") ? "success" : "info"} onDismiss={()=>setNote(null)} onHelp={assist?()=>{setRail(null);setAssistKey(assist.key);}:undefined} />}
           {timedEvent && event && assist && <aside className="ia-clock-notice" role="status"><span><strong>{event.title}:</strong> {event.body}</span><button type="button" className="btn" disabled={busy} onClick={()=>void send("ack",{eventId:event.id})}>Begrepen</button></aside>}
           <section className="desk">
             <aside id="eth-mission-dossier" aria-label="Onderzoeksdossier" className={`panel col rail-left${rail === "mission" ? " open" : ""}`}>
@@ -621,6 +625,7 @@ export function PlayApp({ code }: { code: string }) {
             <section className={`panel stage${shaking ? " shake" : ""}${event?.tone === "glitch" ? " glitch" : ""}`}>
               {sting !== null && (
                 <MissionSting
+                  mission={sting}
                   title={chapters.find((item) => item.id === sting)?.title ?? missionTitle(sting)}
                   subtitle={asSector(snap.session.sector, caseChapters.find(item=>item.id===sting)?.question ?? "")}
                   audio={audio}
@@ -671,6 +676,7 @@ export function PlayApp({ code }: { code: string }) {
                     solved={stagePuzzle.solved}
                     busy={busy}
                     inventory={snap.inventory}
+                    simple={gameMode==="eenvoudig"}
                     training={training && stagePuzzle.chapterId === 4}
                     priorityDone={Boolean(priority)}
                     priorityText={priorityText}

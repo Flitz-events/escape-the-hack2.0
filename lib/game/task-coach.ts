@@ -77,7 +77,7 @@ export const teamPrompts: Record<number, string> = {
 const finaleTasks = ["access", "revoke", "ch6-seals", "backup-check", "ch6-shutdown"];
 
 export function taskPosition(mission: number, key: string): { index: number; total: number } | null {
-  const keys: readonly string[] = mission === 6 ? finaleTasks : [...(chapters.find(c => c.id === mission)?.puzzles ?? []), ...(mission === 4 ? ["backup"] : [])];
+  const keys: readonly string[] = mission === 6 ? finaleTasks : [...(chapters.find(c => c.id === mission)?.puzzles ?? []), ...(mission === 4 && key === "backup" ? ["backup"] : [])];
   const index = keys.indexOf(key);
   return index < 0 ? null : { index: index + 1, total: keys.length };
 }

@@ -24,7 +24,7 @@ export function Pick({
 
 // This reports input completeness, never whether a solution is correct.
 export function TaskReadiness({ ready, missing }: { ready: boolean; missing: string }) {
-  return <p className="task-readiness" role="status">{ready ? "Je kunt de keuze nu controleren." : missing}</p>;
+  return <p className={`task-readiness${ready?" ready":""}`} role="status"><span aria-hidden="true">{ready?"✓":"○"}</span> {ready ? "Je kunt de keuze nu controleren." : missing}</p>;
 }
 
 export function ReturnToTask({ onClick }: { onClick: () => void }) {
@@ -44,7 +44,7 @@ export function TaskCue({ id, nora }: { id: string; nora?: string }) {
   if (!cue) return null;
   return (
     <div className="fp-cue" data-cue={id}>
-      {nora ? <p className="fp-nora">{nora}</p> : null}
+      {nora ? <details className="eth-cue-details"><summary>Context van NORA</summary><p className="fp-nora">{nora}</p></details> : null}
       <p className="fp-act">Nu doen</p>
       <p>{cue.text}</p>
     </div>

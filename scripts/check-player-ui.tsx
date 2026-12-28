@@ -177,3 +177,18 @@ assert.ok(ending.includes("SYSTEM RESTORED")&&ending.includes("Naar de nameting"
 const unresolved=renderToStaticMarkup(<RestoreCine score={200} outcome="failed" confirmed={1} training={false} onDone={noop}/>);
 assert.ok(unresolved.includes("SYSTEM COMPROMISED")&&unresolved.includes("Naar het rapport")&&!unresolved.includes("m6-safe"));
 console.log("Narrative markup ok — no future answers, Mara, branch-specific epilogue and training route");
+
+const easyCoach=renderToStaticMarkup(<TaskCoach taskKey="ch4-decode" title="Herstel controleren" action="Kies het herstelpunt" mission={4} mode="eenvoudig" counting={false} rejections={0} easySteps={["Aanwijzing één","Aanwijzing twee"]} onOpen={noop}/>);
+assert.ok(easyCoach.includes("Opdracht 5 van 5")&&easyCoach.includes("Gratis aanwijzingen bij deze opdracht")&&easyCoach.includes("Begin hier:"));
+assert.ok(easyCoach.includes("Aanwijzing één")&&!easyCoach.includes("Aanwijzing twee"));
+const normalCoach=renderToStaticMarkup(<TaskCoach taskKey="ch4-decode" title="Herstel controleren" action="Kies" mission={4} mode="escape" counting={false} rejections={2} easySteps={["Aanwijzing één"]} onOpen={noop}/>);
+assert.ok(normalCoach.includes("Open aanwijzingen")&&!normalCoach.includes("Aanwijzing één"));
+const guidedCamera=renderToStaticMarkup(<InsiderDesk {...deskProps} puzzleId="ch5-camera" simple/>);
+assert.equal((guidedCamera.match(/Dit beeld bewaren/g)??[]).length,2);
+assert.ok(guidedCamera.includes("Volgende camera")&&guidedCamera.includes("Kies camera"));
+assert.ok(archive.includes("Filter bronnen op soort"));
+const longVoice=renderToStaticMarkup(<KadeTransmission scene={speech("m2",false)!} audio onDone={noop}/>);
+assert.ok(longVoice.includes("Lees het volledige bericht")&&speech("m2",false)!.lines.every(line=>longVoice.includes(line)));
+const retryAction=renderToStaticMarkup(<TaskFeedback tone="retry" message="Probeer opnieuw" onHelp={noop}/>);
+assert.ok(retryAction.includes("Help ons verder"));
+console.log("Experience markup ok — visual progress, easy hints, one camera at a time, filterable sources, complete transcript and retry help");
