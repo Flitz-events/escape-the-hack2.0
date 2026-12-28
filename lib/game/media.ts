@@ -24,6 +24,18 @@ const sceneVoices: Record<string, string> = Object.fromEntries(
   ["m1", "m2", "m3", "m4", "m5", "m6", "d1", "d2", "d3", "d4", "d5"].map((id) => [id, `/audio/eth-film/${id}.mp3`]),
 );
 
+// Shared inventory for the instructor's read-only availability check.
+export const releaseMedia = [
+  { label: "Mara — introductie", path: effectiveMediaFile("mara-intro")!, type: "video/" },
+  ...Object.entries(sceneVoices).map(([id, path]) => ({
+    label: id.startsWith("m") ? `KADE — missie ${id.slice(1)}` : `NORA — terugkoppeling ${id.slice(1)}`,
+    path, type: "audio/",
+  })),
+  ...mediaSlots.filter((slot) => slot.kind === "muziek").map((slot) => ({
+    label: slot.role + " — muziek", path: slot.path, type: "audio/",
+  })),
+];
+
 export function sceneVoice(id: string) {
   return sceneVoices[id] ?? null;
 }

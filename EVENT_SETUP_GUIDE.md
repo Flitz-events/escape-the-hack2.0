@@ -15,13 +15,13 @@ npm start
 ```
 
 4. De terminal toont een adres, meestal poort 3000. Laat dat venster open. Als er al een spelserver op poort 3456 draait, start dan geen tweede server op diezelfde poort.
-5. Controleer voor de deelnemers binnenkomen dit adres in de browser van de laptop: `http://127.0.0.1:3000/api/health` (gebruik de poort uit de terminal). Je wilt `ok` en `storage` op `ready` zien. Staat daar een fout, start het spel dan niet.
+5. Controleer voor de deelnemers binnenkomen dit adres in de browser van de laptop: `http://127.0.0.1:3000/api/health` (gebruik de poort uit de terminal). Je wilt `ok: true`, `storage: "ready"` en `schema: "ready"` zien. Staat daar een fout, start het spel dan niet.
 
 ## Wat wel en niet zonder internet werkt
 
 - Foto’s, de intro van Mara en de afbeelding van KADE zitten op de laptop. Die hebben geen internet nodig.
 - De lettertypen zitten ook op de laptop, zodra `npm run build` één keer is gelukt. Een bouw op een laptop die de lettertypen nog nooit heeft binnengehaald, heeft die bestanden in de map `fonts` nodig. Die map hoort bij het project.
-- De stem van KADE en NORA komt van de tablet. Zet het geluid op de tablet aan en probeer één zin vóór de groep begint. Sommige tablets downloaden een stem de eerste keer.
+- Zes KADE-opnames, vijf NORA-opnames en drie muziekbestanden zijn gebundeld. Voor andere dialogen gebruikt het spel de apparaatstem. Zet het geluid op de tablet aan en probeer beide vóór de groep begint. Sommige tablets downloaden een stem de eerste keer.
 - Het spel zelf praat alleen met de laptop. Een tablet heeft geen internet nodig zolang het wifi naar de laptop werkt.
 
 ## Beheer
@@ -37,6 +37,10 @@ npm start
 7. Druk op starten als iedereen zover is.
 
 Twee tablets met dezelfde code delen de score, de hints en de klok. Wat ze in het kantoor al hebben aangeklikt, blijft op die ene tablet staan. Geef elke ploeg daarom één tablet, of spreek af wie de code intypt.
+
+## Technische controle vóór de start
+
+Open **Game Control → Testcentrum → Technische controle uitvoeren**. Controleer of opslag en databaseschema gereed zijn en alle media bereikt worden. De controle start geen spel en wijzigt geen sessiegegevens. Controleer ook de checklist op een echte tablet: bereikbaarheid van een bestand bewijst niet dat het toestel geluid kan afspelen.
 
 ## Tijdens het spel
 

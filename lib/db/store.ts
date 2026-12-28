@@ -8,6 +8,7 @@ import type { GameMode } from "../game/awareness";
 import { teamRemainingSec } from "../time";
 import type { Session, SessionRollup, SessionStatus, Team, TeamStatus } from "../types";
 import { sql } from "./sql";
+import { SESSION_COLS, TEAM_COLS } from "./readiness";
 
 type SessionRow = {
   id: string;
@@ -132,8 +133,7 @@ function teamOf(row: TeamRow): Team {
   };
 }
 
-const SESSION_COLS = `id, name, duration_sec, hint_penalty, hint_penalty_sec, status, started_at, pause_started_at, paused_ms, time_adjust_sec, created_at, ended_at, mode, sector, client_name, event_date`;
-const TEAM_COLS = `id, session_id, name, code, status, solved_json, hints_json, instructor_hints_json, inventory_json, events_seen_json, penalty_sec, fails, finished_at, updated_at, last_progress_at, last_seen_at, breach_offset_sec, phish_reported, story_json, awareness_json, time_adjust_sec, coach_json, mission_times_json`;
+
 
 export async function listSessions() {
   const db = await sql();
