@@ -8,6 +8,7 @@ import { thinking, type Presence } from "@/lib/game/presence";
 import type { AdminSnapshot, AdminTeam, Session, SessionRollup } from "@/lib/types";
 import { SoundDesk } from "./SoundDesk";
 import { PilotPanel } from "./PilotPanel";
+import { ReadinessPanel } from "./ReadinessPanel";
 import { AdminResults, PlayerResults } from "../results/ResultsApp";
 import "./gcc.css";
 
@@ -777,7 +778,9 @@ export function AdminApp() {
         {view === "test" && (
           <section className="gcc-panel">
             <p className="gcc-kicker">Testcentrum</p>
-            <h1>Demo, los van het evenement</h1>
+            <h1>Voorbereiding & test</h1>
+            <ReadinessPanel />
+            <h2>Demo, los van het evenement</h2>
             <div className="gcc-alert">Dit zet alleen het demoteam met code DEMO terug. Een echte speelsessie en de teams daarvan blijven onaangeroerd. In productie blijft de demo-API dicht, tenzij die apart is aangezet.</div>
             <PilotList />
             <DemoJumps always />

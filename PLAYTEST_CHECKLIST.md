@@ -5,6 +5,7 @@ Voor één begeleider en 3 tot 5 spelers die het spel nog niet kennen. Eén tabl
 ## Voor je begint
 
 - [ ] Productieserver, of een dev-server die niet halverwege herstart.
+- [ ] Game Control → Testcentrum → Technische controle uitvoeren: opslag en schema gereed, media bereikbaar. Test geluid daarnaast op de echte tablet.
 - [ ] `ADMIN_PASSWORD` staat. De fallback is niet oké buiten het evenement-wifi.
 - [ ] Nieuwe sessie, eigen teamnamen, duur 60 minuten, hintstraf uit voor een eerste groep. Kies de spelvariant die je echt gaat verkopen.
 - [ ] Spelers zien het instructeurscherm niet, en drukken niet op de demoknoppen op het startscherm.
