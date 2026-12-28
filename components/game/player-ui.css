@@ -278,3 +278,42 @@
 .app-shell[data-reading="large"] :is(.eth-guided-intro p,.eth-mail-pick small,.eth-proof-pick small,.eth-session-card small,.eth-stepper-review small,.eth-token-assignment b) { font-size:17px; }
 @media(max-width:1050px) { .eth-mail-grid{grid-template-columns:repeat(2,minmax(0,1fr));} .eth-finale-progress li{font-size:11px;} .eth-backup-grid{grid-template-columns:repeat(3,minmax(0,1fr));} }
 @media(max-width:700px){.eth-mail-grid,.eth-backup-grid{grid-template-columns:1fr}.eth-token-assignment,.eth-cable-list label{grid-template-columns:1fr}.eth-finale-progress{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Pilot feedback: one simple audio check across phases. */
+.eth-sound-check { display:grid; gap:8px; width:100%; min-width:0; text-align:left; }
+.eth-sound-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.eth-sound-actions .btn { flex:1 1 124px; min-height:46px; white-space:normal; }
+.eth-sound-check p { margin:0; line-height:1.45; overflow-wrap:anywhere; font-size:14px; }
+.eth-sound-caption { opacity:.9; }
+.eth-sound-check [role="status"],.eth-voice-status { padding:9px 11px; border:1px solid #547187; border-radius:8px; line-height:1.45; }
+.eth-sound-advanced summary { cursor:pointer; padding:9px 0; min-height:44px; }
+.eth-lobby-buttons { flex-wrap:wrap; }
+.eth-lobby-buttons .eth-sound-check { flex:1 1 100%; }
+.os-settings .eth-sound-actions .btn { color:#ecf8ff; background:#183a50; border-color:#4b6c82; }
+.eth-settings-dialog header { position:sticky; top:-20px; z-index:3; background:#102334; padding:8px 0; }
+.eth-settings-dialog > .btn-primary { position:sticky; bottom:-20px; z-index:3; }
+
+/* iPad/Safari: allow hand-off between adjacent scroll panes; avoid a second
+   scroll bar around the cinematic text and the guided question itself. */
+.play-root .stage :is(.eth-guided-scroll,.eth-archive-scroll,.fp-side,.soc-side,.soc-main,.m4-side,.m6-side,.sp-side),
+.eth-settings-dialog,.eth-briefing,.ia-dialog { -webkit-overflow-scrolling:touch; overscroll-behavior-y:auto; scroll-padding-block:12px 64px; }
+.play-root .stage:has(.kade,.m2-brief) { overflow:auto; -webkit-overflow-scrolling:touch; }
+.play-root .stage .kade { min-height:0; align-items:start; }
+.play-root .stage .m2-brief { height:auto; min-height:0; align-items:start; }
+.play-root .stage .m2-copy { overflow:visible; min-height:0; }
+.play-root .stage :is(.m2-actions,.kade-copy>.row) { flex-wrap:wrap; gap:9px; }
+.play-root .stage :is(.m2-actions,.kade-copy>.row) .btn { min-height:48px; }
+.play-root .stage :is(.kade-copy,.m2-copy) { overflow-wrap:anywhere; }
+.play-root .stage :is(.eth-guided-scroll,.eth-archive-scroll) { min-height:0; }
+@media (max-height: 700px) {
+  .play-root .stage:has(.eth-guided-work,.eth-archive) { overflow:auto; -webkit-overflow-scrolling:touch; }
+  .play-root .stage :is(.eth-guided-work,.eth-archive) { overflow:visible; flex:0 0 auto; min-height:0; }
+  .play-root .stage :is(.eth-guided-scroll,.eth-archive-scroll) { overflow:visible; flex:0 0 auto; }
+  .play-root .stage :is(.eth-guided-confirm,.eth-stepper-nav,.eth-archive-foot) { position:static; }
+  .play-root .stage .kade-portrait { height:min(360px,48vh); }
+}
+@media (max-width:760px) {
+  .play-root .stage :is(.kade,.m2-brief) { grid-template-columns:minmax(0,1fr); }
+  .play-root .stage :is(.kade-portrait,.m2-shot) { height:min(260px,38vh); min-height:0; }
+  .eth-sound-actions .btn { flex:1 1 110px; }
+}

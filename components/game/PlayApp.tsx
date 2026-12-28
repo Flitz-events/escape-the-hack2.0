@@ -9,12 +9,13 @@ import { SectorProvider, useSector } from "./SectorSkin";
 import { dossier, emptyStory, failLines, missionTitle, nextBeat, noraNote, speech, winLines } from "@/lib/game/story";
 import { savedOfficePieces } from "./Intranet";
 import type { PlayFile, PlaySnapshot } from "@/lib/types";
-import { playAlert, playClick, playFinale, playMessage, playOk, setSound, soundOn } from "./audio";
+import { playAlert, playClick, playFinale, playMessage, playOk, setSound, soundOn, unlockSound } from "./audio";
 import { setMusic, stopMusic, stopSceneVoice } from "./mix";
 import { stopNarration } from "./narrate";
 import { MissionSting } from "./MissionSting";
 import { PulseBoard } from "./Pulse";
 import { GameToolbar } from "./GameToolbar";
+import { SoundCheck } from "./SoundCheck";
 import { PlayerSettings } from "./PlayerSettings";
 import { readingSize, type ReadingSize } from "@/lib/game/player-ui";
 import { DecisionCard, DecisionHold, EvalBoard } from "./AwarenessBeats";
@@ -30,7 +31,7 @@ import { Pwa } from "../Pwa";
 import { investigationCue } from "@/lib/game/investigation-guide";
 import { InvestigationAssist } from "./InvestigationAssist";
 import { TaskCoach } from "./TaskCoach";
-import { countRejection } from "@/lib/game/task-coach";
+import { countRejection, taskLearning } from "@/lib/game/task-coach";
 import "./lobby.css";
 import "./player-ui.css";
 
@@ -213,13 +214,13 @@ export function PlayApp({ code }: { code: string }) {
     }
     setMusic(scene);
     // Browsers may require a real user gesture before starting media.
-    const retry = () => setMusic(scene);
+    const retry = () => { unlockSound(); setMusic(scene); };
     window.addEventListener("click", retry);
-    window.addEventListener("pointerdown", retry);
+    window.addEventListener("touchend", retry, {passive:true});
     window.addEventListener("keydown", retry);
     return () => {
       window.removeEventListener("click", retry);
-      window.removeEventListener("pointerdown", retry);
+      window.removeEventListener("touchend", retry);
       window.removeEventListener("keydown", retry);
       stopMusic();
     };
@@ -283,7 +284,8 @@ export function PlayApp({ code }: { code: string }) {
       }
       if (path === "decision" || path === "eval" || path === "origin" || path === "pulse") return true;
       const solvedNow = (data.progress?.solved ?? data.snapshot?.progress?.solved ?? before) > before;
-      setNote(solvedNow ? "Goed gedaan! Bewijs vastgelegd." : null);
+      const learned=actionKey && taskLearning[actionKey];
+      setNote((solvedNow || (actionKey && path === "story")) && learned ? "Goed gedaan! " + learned : solvedNow ? "Goed gedaan! Bewijs vastgelegd." : null);
       if (solvedNow) playOk();
       return true;
     } catch {
@@ -317,8 +319,8 @@ export function PlayApp({ code }: { code: string }) {
     if (!next) {
       stopNarration();
       stopSceneVoice();
-      stopMusic();
-    }
+      stopMusic(true);
+    } else { unlockSound(); }
   }
 
   function changeReading(size: ReadingSize) {
@@ -359,8 +361,7 @@ export function PlayApp({ code }: { code: string }) {
         <p>Wacht tot de instructeur alle teams start. Het spel opent vanzelf. De spelklok begint pas wanneer het onderzoek na de aanval start.</p>
         <div className="eth-lobby-facts"><div><small>Teamcode</small><strong className="mono">{snap.team.code}</strong></div><div><small>Speelduur</small><strong>{Math.round(snap.session.durationSec/60)} min</strong></div></div>
         <div className="eth-lobby-buttons">
-          <button className="btn" type="button" aria-pressed={audio} onClick={()=>{const next=!audio;setAudio(next);setSound(next);if(next)playClick();}}>{audio?"Geluid aan":"Geluid uit"}</button>
-          {audio && <button className="btn" type="button" onClick={()=>playClick()}>Geluid testen</button>}
+          <SoundCheck audio={audio} onToggle={toggleAudio}/>
           {offline && <button className="btn" type="button" onClick={()=>void pull()}>Verbinding controleren</button>}
         </div>
         <section className="eth-lobby-roles">
@@ -692,7 +693,7 @@ export function PlayApp({ code }: { code: string }) {
             {assist && <TaskCoach key={assist.key} taskKey={assist.key} action={assist.action} mission={missionId} mode={gameMode}
               counting={snap.session.running && !offline && !busy && sting === null && !rail && !settingsOpen && !rescueAsk && assistKey !== assist.key && (!event || Boolean(timedEvent)) && !(snap.inbox ?? []).some(item=>!dismissedHints.includes(item.id))}
               rejections={currentRejection?.count ?? 0} onOpen={()=>setAssistKey(assist.key)} />}
-            <div className={`note${note === "Goed gedaan! Bewijs vastgelegd." ? " good" : ""}`} role="status">{spoken ? "" : currentRejection ? asSector(snap.session.sector,currentRejection.text) : note && (!rejection || !assist) ? asSector(snap.session.sector,note) : ""}</div>
+            <div className={`note${note?.startsWith("Goed gedaan!") ? " good" : ""}`} role="status">{spoken ? "" : currentRejection ? asSector(snap.session.sector,currentRejection.text) : note && (!rejection || !assist) ? asSector(snap.session.sector,note) : ""}</div>
             <div className="grow" />
 
           </footer>

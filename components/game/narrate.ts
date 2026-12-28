@@ -26,7 +26,11 @@ let previewGen = 0;
 
 function startBed() {
   if (bed) return;
-  const audio = new AudioContext();
+  const Constructor = window.AudioContext ?? (window as unknown as {webkitAudioContext?: typeof AudioContext}).webkitAudioContext;
+  if (!Constructor) return;
+  let audio: AudioContext;
+  try { audio = new Constructor(); } catch { return; }
+  if (audio.state !== "running") { void audio.close().catch(()=>undefined); return; }
   const low = audio.createOscillator();
   const grit = audio.createOscillator();
   const filter = audio.createBiquadFilter();
@@ -123,7 +127,8 @@ function presetFor(voice: boolean | StoryVoice) {
 
 export function readVoicePreset(): VoicePresetId {
   if (typeof window === "undefined") return "helder";
-  const saved = localStorage.getItem(VOICE_KEY);
+  let saved: string | null = null;
+  try { saved = localStorage.getItem(VOICE_KEY); } catch { /* optional preference */ }
   return voicePresets.some((preset) => preset.id === saved) ? (saved as VoicePresetId) : "helder";
 }
 
@@ -158,7 +163,7 @@ export function deviceVoices() {
 
 export function setVoicePreset(id: VoicePresetId) {
   if (typeof window === "undefined") return;
-  localStorage.setItem(VOICE_KEY, id);
+  try { localStorage.setItem(VOICE_KEY, id); } catch { /* optional preference */ }
   window.dispatchEvent(new Event("eth-voice"));
 }
 
@@ -221,10 +226,10 @@ export function stopNarration() {
   if (typeof window !== "undefined") window.speechSynthesis?.cancel();
 }
 
-export function narrate(line: string, audio: boolean, onDone?: () => void, voice: boolean | StoryVoice = false) {
+export function narrate(line: string, audio: boolean, onDone?: () => void, voice: boolean | StoryVoice = false, fromTap = false) {
   const text = line.trim();
   if (typeof window === "undefined" || !window.speechSynthesis) {
-    if (audio && text && onDone) window.setTimeout(onDone, 400);
+    if (audio && text && onDone && typeof window !== "undefined") window.setTimeout(onDone, 400);
     return;
   }
   if (!audio || !text) {
@@ -250,7 +255,7 @@ export function narrate(line: string, audio: boolean, onDone?: () => void, voice
     pendingDone = null;
     active = "";
     const preset = presetFor(voice);
-    if (story !== "kade") stopBed();
+    stopBed();
     duckMusic(false);
     window.setTimeout(() => {
       if (mine !== token) return;
@@ -262,7 +267,7 @@ export function narrate(line: string, audio: boolean, onDone?: () => void, voice
     started = true;
     const synth = window.speechSynthesis;
     synth.cancel();
-    window.setTimeout(() => {
+    const speak = () => {
       if (mine !== token) return;
       const utterance = new SpeechSynthesisUtterance(text);
       applyVoice(utterance, voice);
@@ -273,7 +278,7 @@ export function narrate(line: string, audio: boolean, onDone?: () => void, voice
         if (event.error === "interrupted" || event.error === "canceled") return;
         finish();
       };
-      synth.speak(utterance);
+      try { synth.resume(); synth.speak(utterance); } catch { finish(); return; }
       const startedAt = Date.now();
       const watch = () => {
         if (mine !== token || settled) return;
@@ -285,12 +290,31 @@ export function narrate(line: string, audio: boolean, onDone?: () => void, voice
         finish();
       };
       window.setTimeout(watch, narrateHoldMs(text));
-    }, 60);
+    };
+    if (fromTap) speak(); else window.setTimeout(speak, 60);
   };
-  if (window.speechSynthesis.getVoices().length === 0) {
+  if (!fromTap && window.speechSynthesis.getVoices().length === 0) {
     window.speechSynthesis.addEventListener("voiceschanged", start, { once: true });
     window.setTimeout(start, 300);
     return;
   }
   start();
+}
+
+/** Neutral, direct device-voice test. Playback needs a real tap on iPad. */
+export function testDeviceVoice(): Promise<boolean> {
+  if (typeof window === "undefined" || !window.speechSynthesis || !window.SpeechSynthesisUtterance || readVoiceVolume() === 0) return Promise.resolve(false);
+  stopNarration();
+  return new Promise(resolve => {
+    const synth = window.speechSynthesis;
+    const utterance = new SpeechSynthesisUtterance("Dit is NORA. Jullie kunnen mij horen.");
+    applyVoice(utterance, "nora");
+    let settled = false;
+    const finish = (ok: boolean) => { if (settled) return; settled = true; window.clearTimeout(timer); resolve(ok); };
+    const timer = window.setTimeout(()=>finish(false),4000);
+    utterance.onstart = () => finish(true);
+    utterance.onend = () => finish(true);
+    utterance.onerror = () => finish(false);
+    try { synth.resume(); synth.speak(utterance); } catch { finish(false); }
+  });
 }

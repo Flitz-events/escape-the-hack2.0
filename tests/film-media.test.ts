@@ -36,3 +36,55 @@ test("Gerichte herkansing wijst naar een onderdeel, zonder antwoorden te publice
   assert.match(guidedRetry("ch6-seals", {}) ?? "", /perimeterzegel/);
   assert.equal(guidedRetry("onbekende-opdracht", {}), undefined);
 });
+
+test("Een opname meldt geblokkeerde autoplay en kan vanuit een nieuwe poging starten", async () => {
+  const { playSceneRecording, stopSceneVoice } = await import("../components/game/mix");
+  let blocked = true;
+  let started = 0, failed = 0, ended = 0;
+  let last: FakeAudio | null = null;
+  class FakeAudio {
+    listeners = new Map<string, () => void>();
+    volume=1;
+    paused=true;
+    constructor(public src: string) { last=this; }
+    addEventListener(name:string, cb:()=>void){ this.listeners.set(name,cb); }
+    play(){ if(blocked)return Promise.reject(new Error("NotAllowedError"));this.paused=false;return Promise.resolve(); }
+    pause(){this.paused=true;}
+  }
+  const install=(key:string,value:unknown)=>Object.defineProperty(globalThis,key,{configurable:true,writable:true,value});
+  install("window",{});
+  install("localStorage",{getItem:()=>null});
+  install("Audio",FakeAudio);
+  try{
+    assert.equal(playSceneRecording("d1",()=>failed++,()=>started++,()=>ended++),true);
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(failed,1); assert.equal(started,0);
+    blocked=false;
+    assert.equal(playSceneRecording("d1",()=>failed++,()=>started++,()=>ended++),true);
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(started,1);
+    (last as FakeAudio | null)?.listeners.get("ended")?.();
+    assert.equal(ended,1);
+    stopSceneVoice();
+  }finally{
+    for(const key of ["window","localStorage","Audio"])Reflect.deleteProperty(globalThis,key);
+  }
+});
+
+test("De stemtest laat een ontbrekende of geblokkeerde apparaatstem niet als geslaagd zien", async () => {
+  const { testDeviceVoice } = await import("../components/game/narrate");
+  let fail=true;
+  class FakeUtterance {
+    onstart?:()=>void;
+    onerror?:()=>void;
+    onend?:()=>void;
+    constructor(public text:string){}
+  }
+  const synth={cancel(){},resume(){},getVoices(){return [];},speak(u:FakeUtterance){if(fail)u.onerror?.();else u.onstart?.();}};
+  const install=(key:string,value:unknown)=>Object.defineProperty(globalThis,key,{configurable:true,writable:true,value});
+  install("localStorage",{getItem:()=>null});
+  install("SpeechSynthesisUtterance",FakeUtterance);
+  install("window",{speechSynthesis:synth,SpeechSynthesisUtterance:FakeUtterance,setTimeout,clearTimeout});
+  try { assert.equal(await testDeviceVoice(),false);fail=false;assert.equal(await testDeviceVoice(),true); }
+  finally { for(const key of ["window","localStorage","SpeechSynthesisUtterance"])Reflect.deleteProperty(globalThis,key); }
+});

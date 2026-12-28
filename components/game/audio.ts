@@ -56,17 +56,23 @@ const cues: Record<SoundSetId, Record<string, Note[]>> = {
 
 export function soundOn() {
   if (typeof window === "undefined") return false;
-  return localStorage.getItem("eth-sound") === "on";
+  try { return localStorage.getItem("eth-sound") === "on"; } catch { return false; }
 }
 
 export function setSound(on: boolean) {
-  localStorage.setItem("eth-sound", on ? "on" : "off");
-  if (on) { try { void context().resume().catch(()=>undefined); } catch { /* browser does not support Web Audio */ } }
+  try { localStorage.setItem("eth-sound", on ? "on" : "off"); } catch { /* private browsing */ }
+  if (on) unlockSound();
+}
+
+/** Resume Web Audio during a trusted tap, including after returning from another app. */
+export function unlockSound() {
+  try { const audio = context(); if (audio.state !== "running") void audio.resume().catch(()=>undefined); } catch { /* captions remain available */ }
 }
 
 export function readSoundSet(): SoundSetId {
   if (typeof window === "undefined") return "bureau";
-  const saved = localStorage.getItem(SET_KEY);
+  let saved: string | null = null;
+  try { saved = localStorage.getItem(SET_KEY); } catch { /* optional preference */ }
   return soundSets.some((set) => set.id === saved) ? (saved as SoundSetId) : "bureau";
 }
 
@@ -104,7 +110,7 @@ export function previewFragment(setId: SoundSetId, cueId: string) {
 }
 
 export function setSoundSet(id: SoundSetId, preview = true) {
-  localStorage.setItem(SET_KEY, id);
+  try { localStorage.setItem(SET_KEY, id); } catch { /* optional preference */ }
   if (typeof window !== "undefined") window.dispatchEvent(new Event("eth-sound-set"));
   if (preview && soundOn()) playIncoming();
 }
@@ -129,8 +135,9 @@ function playNotes(notes: Note[]) {
     osc.connect(amp);
     amp.connect(audio.destination);
     const level = readFxVolume() / 100;
+    if (level === 0) { osc.disconnect(); amp.disconnect(); continue; }
     const start = audio.currentTime + (delay ?? 0);
-    amp.gain.setValueAtTime(gain * level, start);
+    amp.gain.setValueAtTime(Math.max(0.0001, gain * level), start);
     amp.gain.exponentialRampToValueAtTime(0.0001, start + duration);
     osc.start(start);
     osc.stop(start + duration + 0.02);
@@ -153,7 +160,7 @@ function growl() {
   source.connect(filter);
   filter.connect(amp);
   amp.connect(audio.destination);
-  amp.gain.setValueAtTime(0.05 * (readFxVolume() / 100), audio.currentTime);
+  amp.gain.setValueAtTime(Math.max(0.0001, 0.05 * (readFxVolume() / 100)), audio.currentTime);
   amp.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.42);
   source.start();
   source.stop(audio.currentTime + 0.45);

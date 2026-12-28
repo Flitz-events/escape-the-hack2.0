@@ -12,7 +12,23 @@ export function QuestionStepper({steps,submitLabel,busy,solved,onSubmit}:{steps:
   const heading=useRef<HTMLHeadingElement>(null);
   const previous=useRef(index);
   useEffect(()=>{
-    if(previous.current!==index){heading.current?.focus({preventScroll:true});heading.current?.scrollIntoView({block:"start",inline:"nearest"});previous.current=index;}
+    if(previous.current!==index){
+      const target=heading.current;
+      if(target){
+        target.focus({preventScroll:true});
+        // Only scroll the nearest actually scrollable parent, not the entire tablet viewport.
+        let parent=target.parentElement;
+        while(parent){
+          const style=window.getComputedStyle(parent);
+          if(/auto|scroll/.test(style.overflowY)&&parent.scrollHeight>parent.clientHeight+1){
+            parent.scrollTop+=target.getBoundingClientRect().top-parent.getBoundingClientRect().top-8;
+            break;
+          }
+          parent=parent.parentElement;
+        }
+      }
+      previous.current=index;
+    }
   },[index]);
   return <section className="eth-stepper" aria-label="Vragen stap voor stap">
     <header className="eth-stepper-head"><h3 ref={heading} tabIndex={-1}>{review?"Controleer jullie antwoorden":`Vraag ${index+1} van ${steps.length} · ${active.label}`}</h3>

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { adjacentRouteOptions, toggleTimelineCard } from "../lib/game/task-input";
-import { coachLevel, countRejection, taskPosition, taskSteps, teamPrompts, showFirstStep, moveGuideStep, taskTerms } from "../lib/game/task-coach";
+import { coachLevel, countRejection, taskPosition, taskSteps, teamPrompts, taskLearning, showFirstStep, moveGuideStep, taskTerms } from "../lib/game/task-coach";
 import { network, puzzles, puzzleCues } from "../lib/game/content";
 import { investigationCue, investigationProgress, missionGoals } from "../lib/game/investigation-guide";
 
@@ -29,11 +29,11 @@ test("de voortgang toont geen niet-afgeronde missies als afgerond",()=>{
 });
 
 test("NORA biedt eerder hulp aan beginners en bouwt die op na herhaalde pogingen",()=>{
-  assert.equal(coachLevel("eenvoudig",44,0),0);
-  assert.equal(coachLevel("eenvoudig",45,0),1);
-  assert.equal(coachLevel("eenvoudig",90,0),2);
-  assert.equal(coachLevel("awareness",74,0),0);
-  assert.equal(coachLevel("nis2",75,0),1);
+  assert.equal(coachLevel("eenvoudig",29,0),0);
+  assert.equal(coachLevel("eenvoudig",30,0),1);
+  assert.equal(coachLevel("eenvoudig",60,0),2);
+  assert.equal(coachLevel("awareness",44,0),0);
+  assert.equal(coachLevel("nis2",45,0),1);
   assert.equal(coachLevel("escape",119,0),0);
   assert.equal(coachLevel("escape",120,0),1);
   assert.equal(coachLevel("escape",240,0),2);
@@ -48,6 +48,7 @@ test("iedere opdracht heeft drie stappen en een werkelijke, missiegebonden posit
     assert.equal(taskSteps[p.id].length,3,p.id);
     assert.ok(taskPosition(p.chapterId,p.id));
     assert.ok(teamPrompts[p.chapterId]);
+    assert.ok(taskLearning[p.id],p.id);
   }
   for(const key of ["access","revoke","backup-check","backup","social"])assert.equal(taskSteps[key].length,3);
   assert.deepEqual(taskPosition(4,"ch4-decode"),{index:5,total:6});
@@ -78,7 +79,7 @@ test("netwerkknoppen tonen alle aangrenzende opties inclusief loksporen",()=>{
 test("beginners krijgen meteen een aanpak zonder een verplichte hint; andere modi behouden de bestaande drempel",()=>{
   assert.equal(showFirstStep("eenvoudig",0),true);
   for(const mode of ["escape","awareness","nis2"] as const){
-    assert.equal(showFirstStep(mode,0),false);
+    assert.equal(showFirstStep(mode,0),mode !== "escape");
     assert.equal(showFirstStep(mode,1),true);
   }
   assert.equal(showFirstStep("eenvoudig",2),true);

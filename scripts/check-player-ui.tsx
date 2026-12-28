@@ -82,3 +82,18 @@ const steps=renderToStaticMarkup(<QuestionStepper steps={[{label:"Eerste",summar
 assert.ok(steps.includes("Unieke eerste vraag")&&!steps.includes("Unieke tweede vraag"));
 assert.match(steps,/<button[^>]*disabled[^>]*>Volgende vraag<\/button>/);
 console.log("Pilot UX markup ok — supplier, camera, places, report and stepper");
+
+import { SoundCheck } from "../components/game/SoundCheck";
+import { KadeTransmission } from "../components/game/Kade";
+import { SettingsApp } from "../components/game/office/DeskApps";
+import { speech } from "../lib/game/story";
+const check=renderToStaticMarkup(<SoundCheck audio onToggle={noop}/>);
+assert.ok(check.includes("Geluid testen")&&check.includes("Stem testen"));
+assert.ok(!/<button[^>]*disabled[^>]*>Stem testen<\/button>/.test(check));
+assert.match(renderToStaticMarkup(<SoundCheck audio={false} onToggle={noop}/>),/<button[^>]*disabled[^>]*>Stem testen<\/button>/);
+const officeAudio=renderToStaticMarkup(<SettingsApp audio onToggleAudio={noop}/>);
+assert.ok(officeAudio.includes("Geluid testen")&&officeAudio.includes("Stem testen")&&!officeAudio.includes("Audiofragmenten"));
+const voiceScene=renderToStaticMarkup(<KadeTransmission scene={speech("m1",false)!} audio onDone={noop}/>);
+assert.ok(voiceScene.includes("Stem afspelen"));
+assert.ok(!renderToStaticMarkup(<KadeTransmission scene={speech("m1",false)!} audio={false} onDone={noop}/>).includes("Stem afspelen"));
+console.log("Pilot audio markup ok — same sound check, muted modes and manual narration playback");

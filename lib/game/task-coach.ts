@@ -7,25 +7,25 @@ export const taskSteps: Record<string, readonly string[]> = {
   "ch1-login": ["Vergroot de foto met + en bekijk de details.", "Tik de plekken met informatie aan. Tik nog eens om een markering te wissen.", "Kies Details vastleggen."],
   "ch1-nodes": ["Lees één vraag en zoek het bewijsstuk dat daar bij past.", "Tik het bewijsstuk en daarna de vraag aan. Herhaal voor alle vragen.", "Kies Bord controleren."],
   "ch1-ports": ["Gebruik de informatie die jullie al hebben verzameld.", "Kies het evenement, de naam en de volgende stap.", "Kies Reconstructie vastleggen."],
-  "ch2-acrostic": ["Open Post en vergelijk de afzender met het tabblad Dossier.", "Wijs een bericht aan en leg minstens twee bewijsbronnen vast.", "Open Opdracht / dossier openen en kies Conclusie vastleggen."],
+  "ch2-acrostic": ["Vergelijk het volledige afzenderadres van de berichten met het bekende adres uit het contract.", "Kies een verdacht bericht. Ga naar de tweede vraag en kies minstens twee bewijsbronnen.", "Controleer de antwoorden en kies Conclusie vastleggen."],
   "ch2-meta": ["Open de vergelijking van de bijlagen.", "Lees wat verschilt; vink de risico's aan in de opdracht.", "Kies Verschillen vastleggen."],
   "ch2-timeline": ["Open Tijdlijn en lees de tijdstippen in de nachtlog.", "Tik drie kaarten aan van vroeg naar laat. Tik opnieuw om een gekozen kaart weg te halen.", "Kies Keten vastleggen."],
   "ch2-trace": ["Lees het nachtlog en kijk welke job daadwerkelijk vertrok.", "Kies één export en minstens twee bewijsregels.", "Kies Spoor bevestigen."],
-  "ch3-logic": ["Bekijk de verkeerslog. Vergelijk tijdstip, afzender en bestemming.", "Kies één sessie en minstens twee aanwijzingen in het onderzoek.", "Kies Conclusie vastleggen."],
+  "ch3-logic": ["Bekijk de accounts en hun verbindingen. Vergelijk tijdstip, afzender en bestemming.", "Kies één sessie en minstens twee aanwijzingen in het onderzoek.", "Kies Conclusie vastleggen."],
   "ch3-path": ["Lees de sprongen in de log, van werkstation naar kluis.", "Tik de verbindingen aan op de kaart of met de knoppen. Een stap terug kan altijd.", "Kies Route vastleggen."],
   "ch3-boot": ["Open de maatregelen en lees wat elke maatregel doet.", "Kies wat de verdachte verbinding tegenhoudt zonder bewijs of back-ups te verliezen.", "Kies Maatregelen uitvoeren."],
   "ch3-cables": ["Lees het schema en kies per kabel de bijbehorende poort.", "Kies daarna de startvolgorde: kijk waarop ieder systeem wacht.", "Kies Verbindingen herstellen."],
-  "ch4-symbols": ["Open bestanden en lees wat nog beschikbaar is.", "Markeer welke bestanden niet leesbaar zijn.", "Open Schade controleren en kies Schade vastleggen."],
-  "ch4-sequence": ["Bekijk de rij getallen. Vergelijk telkens twee getallen naast elkaar.", "Vul de volgende waarde in met de cijferknoppen.", "Kies Controle vastzetten."],
-  "ch4-rotor": ["Bekijk het patroon op de cassette en kies de ontbrekende vorm.", "Gebruik jullie routetoken in de inventaris om de rotorstand te kiezen.", "Kies Protocol bevestigen."],
-  "ch4-backup": ["Open de rapporten van de drie back-ups.", "Vergelijk tijd, toegang en controle. Kies de kopie die veilig lijkt.", "Kies Deze kopie gebruiken."],
+  "ch4-symbols": ["Open bestanden en lees wat nog beschikbaar is.", "Markeer welke bestanden niet leesbaar zijn.", "Kies Schade vastleggen onderaan. Bekijk markeringen als je je keuze wilt controleren."],
+  "ch4-sequence": ["Bekijk de rij getallen. Vergelijk telkens twee getallen naast elkaar.", "Vul de volgende waarde in of gebruik de cijferknoppen.", "Kies Controle vastzetten."],
+  "ch4-rotor": ["Bekijk het patroon op de cassette en kies de ontbrekende vorm.", "Bekijk het eerder gevonden routebewijs bij Bewijs in de bovenbalk. Gebruik het voor de instelling van de draaischijf.", "Kies Protocol bevestigen."],
+  "ch4-backup": ["Lees de drie rapporten naast elkaar.", "Vergelijk tijd, toegang en controle. Kies de kopie die veilig lijkt.", "Kies Deze kopie gebruiken."],
   "ch4-decode": ["Kies het herstelpunt en tik Integriteit en herstel aan.", "Open de herstelde toegangslog en kies de bijbehorende leverancierspas.", "Kies Spoor vastleggen."],
-  "ch5-camera": ["Open de beelden per camera en vergelijk de twee momenten.", "Kies bij iedere camera één relevant fragment. Vergelijk in de kantine wat er blijft liggen.", "Kies Beelden vastleggen."],
-  "ch5-places": ["Vergelijk de tijdlijn, camerabeelden en verklaringen.", "Koppel elke persoon aan een plek. Beantwoord ook de vraag over de pasregistratie.", "Kies Plekken vastleggen."],
-  "ch5-share": ["Lees de deelgeschiedenis en de chat.", "Kies de wijziging, de opening en het bericht dat daarbij hoort.", "Kies Delen vastleggen."],
-  "ch5-accuse": ["Lees het document en de deelgeschiedenis.", "Kies persoon, document, oorzaak en opzet. Kies bewijs dat het delen aantoont.", "Kies Rapport vastleggen."],
-  "ch6-seals": ["Bekijk de vondsten die jullie al hebben verzameld.", "Tik een token aan en daarna het systeem waar het bij hoort.", "Kies Systemen vastzetten."],
-  "ch6-shutdown": ["Denk terug aan de volgorde van de missies.", "Tik een vondst en plaats die bij de passende stap.", "Kies Bevestig afsluiten."],
+  "ch5-camera": ["Open de beelden per camera en vergelijk de twee momenten.", "Kies bij iedere camera één relevant fragment met Dit beeld bewaren. Een andere keuze vervangt de vorige.", "Kies Beelden vastleggen."],
+  "ch5-places": ["Vergelijk de tijdlijn, camerabeelden en verklaringen.", "Beantwoord één vraag tegelijk over de plaatsen en de pasregistratie.", "Controleer jullie antwoorden en kies Plekken vastleggen."],
+  "ch5-share": ["Lees de deelgeschiedenis en de chat.", "Beantwoord de drie vragen over de wijziging, de opening van het document en het bijbehorende chatbericht.", "Controleer jullie antwoorden en kies Delen vastleggen."],
+  "ch5-accuse": ["Lees het document en de deelgeschiedenis.", "Beantwoord de vragen over persoon, document, oorzaak en opzet. Kies ook de bewijsstukken.", "Controleer jullie antwoorden en kies Rapport vastleggen."],
+  "ch6-seals": ["Bekijk de vondsten die jullie al hebben verzameld.", "Kies bij elk systeem het passende bewijsstuk uit de keuzelijst.", "Kies Systemen vastzetten."],
+  "ch6-shutdown": ["Denk terug aan de volgorde van de missies.", "Kies bij elk van de vier stappen een eerder gevonden bewijsstuk uit de keuzelijst.", "Kies Bevestig afsluiten."],
   access: ["Open de sessiegegevens en vergelijk het gedrag.", "Kies één sessie en minstens twee aanwijzingen.", "Kies Sessie vastleggen."],
   revoke: ["Lees de gevolgen van het intrekken van de gekozen sessie.", "Tik Ik trek deze sessie in.", "Kies Lijn verbreken."],
   "backup-check": ["Bekijk de herstelcontroles en vergelijk ze met de veilige set.", "Vink af wat klopt. Controleer ook de nog open verbinding.", "Kies Controle vastleggen."],
@@ -57,7 +57,7 @@ export const taskTerms: Record<string, readonly { term: string; meaning: string 
 };
 
 export function showFirstStep(mode: GameMode, level: number) {
-  return mode === "eenvoudig" || level > 0;
+  return mode !== "escape" || level > 0;
 }
 
 /** Clamp a local reading cursor; navigating instructions is not a game action. */
@@ -83,7 +83,7 @@ export function taskPosition(mission: number, key: string): { index: number; tot
 }
 
 export function coachLevel(mode: GameMode, seconds: number, rejections: number): 0 | 1 | 2 {
-  const [first, second] = mode === "eenvoudig" ? [45, 90] : mode === "escape" ? [120, 240] : [75, 150];
+  const [first, second] = mode === "eenvoudig" ? [30, 60] : mode === "escape" ? [120, 240] : [45, 90];
   if (rejections >= 2 || seconds >= second) return 2;
   if (rejections >= 1 || seconds >= first) return 1;
   return 0;
@@ -92,3 +92,36 @@ export function coachLevel(mode: GameMode, seconds: number, rejections: number):
 export function countRejection(previous: { key: string; count: number } | null, key: string) {
   return { key, count: previous?.key === key ? previous.count + 1 : 1 };
 }
+
+
+/** Short outcome lessons; displayed only after the server accepts the task. */
+export const taskLearning: Record<string,string> = {
+  "ch1-bays":"Losse openbare berichten kunnen samen gevoelige informatie prijsgeven.",
+  "ch1-login":"Controleer bedrijfsfoto’s op passen, planningen en andere herkenbare details.",
+  "ch1-nodes":"Combineer informatie uit verschillende bronnen voordat je een conclusie trekt.",
+  "ch1-ports":"Met bekende bedrijfsinformatie kan een vervalst bericht overtuigend lijken.",
+  "ch2-acrostic":"Controleer het volledige afzenderadres via een bekend contact.",
+  "ch2-meta":"Vergelijk onverwachte bestanden met de versie die je al kent.",
+  "ch2-timeline":"Een tijdlijn helpt om te begrijpen wat er gebeurde.",
+  "ch2-trace":"Registraties helpen vaststellen of bedrijfsinformatie echt is verstuurd.",
+  "ch3-logic":"Een bekend account kan worden misbruikt. Controleer het gedrag.",
+  "ch3-path":"Verbindingen tussen systemen helpen de omvang van een incident te bepalen.",
+  "ch3-boot":"Beperk de dreiging zonder bewijs te vernietigen.",
+  "ch3-cables":"Herstel alleen noodzakelijke verbindingen en controleer afhankelijkheden.",
+  "ch4-symbols":"Breng eerst in kaart welke gegevens niet meer toegankelijk zijn.",
+  "ch4-sequence":"Controleer de informatie voordat je een herstelstap uitvoert.",
+  "ch4-rotor":"Verifieer de herstelgegevens met eerder verzameld bewijs.",
+  "ch4-backup":"De nieuwste reservekopie is niet vanzelfsprekend de veiligste.",
+  "ch4-decode":"Controleer na herstel of informatie volledig en betrouwbaar is.",
+  "ch5-camera":"Verzamel feiten uit verschillende bronnen en bewaar relevant bewijs.",
+  "ch5-places":"Een registratie of pas bewijst niet automatisch wie iets gedaan heeft.",
+  "ch5-share":"Controleer wie toegang heeft tot gedeelde documenten.",
+  "ch5-accuse":"Maak onderscheid tussen een fout en bewuste medewerking.",
+  access:"Analyseer een verdachte verbinding voordat je die beëindigt.",
+  revoke:"Trek ongewenste toegang in via de afgesproken procedure.",
+  "ch6-seals":"Controleer of alle afzonderlijke systemen weer veilig zijn.",
+  "backup-check":"Controleer ook na herstel of de ongewenste toegang echt weg is.",
+  "ch6-shutdown":"Rond herstel pas af nadat alle noodzakelijke controles zijn uitgevoerd.",
+  backup:"Gebruik geen onbekende herstelsoftware zonder verificatie.",
+  social:"Ook gewone sociale-mediaberichten kunnen gevoelige bedrijfsdetails bevatten.",
+};
