@@ -21,7 +21,7 @@ export function DecisionCard({
     <div className="stack aw">
       <p className="kicker">NORA</p>
       <h2>{view.prompt}</h2>
-      <p className="muted">{view.multi ? "Meerdere antwoorden mogen. Het vakje vinkt aan. Tik nog eens om te wissen." : "Kies één antwoord. De ronde stip toont de keuze."}</p>
+      <p className="muted">{view.multi ? "Kies alle passende antwoorden. Tik nog eens om een keuze te wissen." : "Kies één antwoord."}</p>
       <div className="stack">
         {view.choices.map((choice) => (
           <Pick
@@ -42,6 +42,7 @@ export function DecisionCard({
           </Pick>
         ))}
       </div>
+      {view.multi&&<p role="status">{picked.length} gekozen</p>}
       <button className="btn btn-primary" type="button" disabled={busy || picked.length === 0} onClick={() => onSubmit(view.multi ? picked.join(",") : picked[0])}>Keuze vastleggen</button>
       {feedback && <p className="note">{feedback}</p>}
     </div>
@@ -126,7 +127,9 @@ export function EvalBoard({
     <div className="stack">
       <p className="kicker">Nabespreking</p>
       <p>Vijf situaties voor het team. Dit is oefening, geen melding en geen certificaat.</p>
-      {ids.map((id) => done.includes(id) ? <div key={id} className="token"><strong>{id}</strong><small>vastgelegd</small></div> : null)}
+      <p className="muted">{current ? `Vraag ${ids.indexOf(current)+1} van ${ids.length}` : "Alle 5 vragen afgerond"}</p>
+      <progress aria-label="Afgeronde vragen" value={ids.filter(id=>done.includes(id)).length} max={ids.length}/>
+      {feedback&&done.includes(feedback.id)&&<p className="note" role="status">{feedback.text}</p>}
       {view && current && (
         <>
           <h3>{view.prompt}</h3>

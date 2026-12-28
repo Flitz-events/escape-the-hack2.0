@@ -85,7 +85,7 @@ export const puzzleCues: Record<string, { text: string; action: string }> = {
   },
   "ch2-acrostic": {
     text: "Wijs het bericht aan dat niet klopt en kies minstens twee bronnen die dat ondersteunen. Druk daarna op Conclusie vastleggen.",
-    action: "Wijs aan, daarna vastleggen",
+    action: "Vergelijk de e-mailadressen",
   },
   "ch2-meta": {
     text: "Vergelijk de bijlage met de eerdere planning en markeer wat het bestand riskant maakte. Druk daarna op Verschillen vastleggen.",
@@ -100,7 +100,7 @@ export const puzzleCues: Record<string, { text: string; action: string }> = {
     action: "Kies, daarna bevestigen",
   },
   "ch3-logic": {
-    text: "Vergelijk de nachtelijke sessies met de gewone back-up. Kies de afwijkende sessie en minstens twee aanwijzingen. Kies Conclusie vastleggen.",
+    text: "Vergelijk de verbindingen met normaal gebruik. Kies één verdachte verbinding en minstens twee aanwijzingen. Kies Conclusie vastleggen.",
     action: "Kies, daarna vastleggen",
   },
   "ch3-path": {
@@ -112,7 +112,7 @@ export const puzzleCues: Record<string, { text: string; action: string }> = {
     action: "Kies, daarna uitvoeren",
   },
   "ch3-cables": {
-    text: "Koppel elke kabel in de patchkast en zet daarna de systemen in de startvolgorde. Druk op Verbindingen herstellen.",
+    text: "Kies per kabel de passende aansluiting. Kies daarna de volgorde waarin de systemen moeten starten. Druk op Verbindingen herstellen.",
     action: "Koppel, daarna herstellen",
   },
   "ch4-symbols": {
@@ -124,7 +124,7 @@ export const puzzleCues: Record<string, { text: string; action: string }> = {
     action: "Vul in, daarna vastzetten",
   },
   "ch4-rotor": {
-    text: "Kies de ontbrekende vorm. Stel de rotorstand in met jullie routetoken. Kies Protocol bevestigen.",
+    text: "Kies de ontbrekende vorm. Stel de draaischijf in met het eerder gevonden routebewijs. Kies Protocol bevestigen.",
     action: "Zet, daarna bevestigen",
   },
   "ch4-backup": {
@@ -132,7 +132,7 @@ export const puzzleCues: Record<string, { text: string; action: string }> = {
     action: "Vergelijk, daarna kiezen",
   },
   "ch4-decode": {
-    text: "Kies het controlepunt, open het doklogboek en kies de pas van de leverancier. Druk daarna op Spoor vastleggen.",
+    text: "Kies een herstelpunt, voer de herstelcontrole uit en open het herstelde doklogboek. Kies de pas van de leverancier. Druk op Spoor vastleggen.",
     action: "Kies, daarna vastleggen",
   },
   "ch5-camera": {
@@ -160,15 +160,15 @@ export const puzzleCues: Record<string, { text: string; action: string }> = {
     action: "Bevestig, daarna verbreken",
   },
   seals: {
-    text: "Leg de tokens die je al hebt op de systemen die daarbij passen. Druk daarna op Systemen vastzetten.",
+    text: "Kies voor ieder systeem het passende eerder gevonden bewijsstuk. Druk daarna op Systemen vastzetten.",
     action: "Koppel, daarna vastzetten",
   },
   "backup-check": {
-    text: "Vink alleen af wat bij een schone set hoort. Druk daarna op Controle vastleggen.",
+    text: "Kies alle controles die aantonen dat de systemen weer veilig zijn. Druk daarna op Controle vastleggen.",
     action: "Vink af, daarna vastleggen",
   },
   shutdown: {
-    text: "Zet de vondsten in de volgorde waarin je de tokens vond. Druk daarna op Bevestig afsluiten.",
+    text: "Kies per stap een eerder gevonden bewijsstuk, in de volgorde waarin jullie het vonden. Druk op Bevestig afsluiten.",
     action: "Zet in volgorde, daarna afsluiten",
   },
 };

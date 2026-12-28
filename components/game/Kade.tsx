@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Speech } from "@/lib/game/story";
-import { playMessage } from "./audio";
+import { playMessage, unlockSound } from "./audio";
 import { playSceneRecording, stopSceneVoice } from "./mix";
 import { narrate, stopNarration } from "./narrate";
 import { sceneVoice } from "@/lib/game/media";
@@ -18,40 +18,60 @@ export function KadeTransmission({
   onDone: () => void;
   videoSrc?: string;
 }) {
-  const [replay, setReplay] = useState(0);
+  const [audioStatus, setAudioStatus] = useState("");
+  const [deviceFallback,setDeviceFallback]=useState(false);
   const nora = scene.speaker === "nora";
+  const sceneRef = useRef(scene);
+  sceneRef.current = scene;
+  const generation = useRef(0);
 
-  useEffect(() => {
+  const play = useCallback((fromTap: boolean, forceDevice=false) => {
+    const current = sceneRef.current;
+    const mine = ++generation.current;
     stopNarration();
     stopSceneVoice();
     if (!audio) return;
-    let alive = true;
+    if (fromTap) unlockSound();
+    setAudioStatus("Spraak starten…");
     const playDevice = () => {
-      if (!alive) return;
+      if (mine !== generation.current) return;
+      setAudioStatus("De apparaatstem wordt geprobeerd; de tekst blijft zichtbaar.");
       let index = 0;
       const next = () => {
-        if (!alive || index >= scene.lines.length) return;
-        narrate(scene.lines[index++], true, next, nora ? "nora" : "kade");
+        if (mine !== generation.current || index >= current.lines.length) return;
+        const line = current.lines[index++];
+        narrate(line, true, next, nora ? "nora" : "kade", fromTap && index === 1);
       };
       next();
     };
-    if (scene.id === "m2") playMessage();
-    if (!sceneVoice(scene.id) || !playSceneRecording(scene.id, playDevice)) playDevice();
-    return () => {
-      alive = false;
-      stopSceneVoice();
-      stopNarration();
-    };
-  }, [audio, scene.id, replay, scene.lines, nora]);
+    if (forceDevice || !sceneVoice(current.id)) { playDevice(); return; }
+    if (!playSceneRecording(current.id, () => {
+      if(mine !== generation.current)return;
+      // Autoplay rejection on iPad is not proof that the recording is broken.
+      if(!fromTap){setAudioStatus("Tik op Stem afspelen om de opname te horen.");return;}
+      setDeviceFallback(true);
+      setAudioStatus("De opname kon niet starten. Tik op Apparaatstem afspelen of lees de tekst.");
+    }, () => {if(mine === generation.current)setAudioStatus("Opname speelt.");},
+       () => {if(mine === generation.current)setAudioStatus("");})) playDevice();
+  }, [audio,nora]);
+
+  useEffect(() => {
+    setDeviceFallback(false);
+    if (audio) {
+      if (scene.id === "m2") playMessage();
+      play(false);
+    } else setAudioStatus("");
+    return () => { generation.current += 1; stopSceneVoice(); stopNarration(); };
+  }, [scene.id,audio,play]);
 
   if (scene.id === "m2") {
-    return <SupplierBrief scene={scene} onReplay={audio ? () => setReplay((value) => value + 1) : undefined} onDone={onDone} />;
+    return <SupplierBrief scene={scene} onReplay={audio ? () => play(true,deviceFallback) : undefined} replayLabel={deviceFallback?"Apparaatstem afspelen":"Stem afspelen"} audioStatus={audio?audioStatus:""} onDone={onDone} />;
   }
 
   return (
     <div className="kade">
       {videoSrc && !nora ? (
-        <video className="kade-portrait" src={videoSrc} autoPlay playsInline />
+        <video className="kade-portrait" src={videoSrc} autoPlay playsInline muted={!audio} />
       ) : nora ? (
         <div className="kade-portrait nora-portrait" aria-hidden>
           <span className="nora-ring" />
@@ -83,8 +103,9 @@ export function KadeTransmission({
             <div className="token"><small>Wat doe je op je eigen werk anders?</small>{scene.learn.voorkom}</div>
           </div>
         )}
+        {audio&&audioStatus&&<p className="eth-voice-status" role="status">{audioStatus}</p>}
         <div className="row">
-          {audio && <button className="btn" type="button" onClick={() => setReplay((value) => value + 1)}>Opnieuw afspelen</button>}
+          {audio && <button className="btn" type="button" onClick={() => play(true,deviceFallback)}>{deviceFallback?"Apparaatstem afspelen":"Stem afspelen"}</button>}
           <button className="btn btn-primary" type="button" onClick={onDone}>{scene.continueLabel}</button>
         </div>
       </div>
@@ -104,10 +125,14 @@ export function NoraStrip({ text }: { text: string }) {
 function SupplierBrief({
   scene,
   onReplay,
+  audioStatus,
+  replayLabel,
   onDone,
 }: {
   scene: Speech;
   onReplay?: () => void;
+  audioStatus: string;
+  replayLabel: string;
   onDone: () => void;
 }) {
   return (
@@ -142,8 +167,9 @@ function SupplierBrief({
           <span><b>Leverancier</b><small>Helix Events</small></span>
           <span><b>Let op details</b><small>Afzender, links en bijlagen</small></span>
         </div>
+        {audioStatus&&<p className="eth-voice-status" role="status">{audioStatus}</p>}
         <div className="m2-actions">
-          {onReplay && <button className="btn" type="button" onClick={onReplay}>Opnieuw afspelen</button>}
+          {onReplay && <button className="btn" type="button" onClick={onReplay}>{replayLabel}</button>}
           <button className="btn btn-primary" type="button" onClick={onDone}>{scene.continueLabel}</button>
         </div>
       </div>

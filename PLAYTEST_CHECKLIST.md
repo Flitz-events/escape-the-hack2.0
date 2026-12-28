@@ -150,3 +150,12 @@ Het rapport maakt onderscheid tussen 'bereikbaar' (voorgaande puzzels voltooid),
 - [ ] Missie 5: één beeld per camera; wissel het fragment, open het vergrote beeld en ga naar volgende/vorige. Eén vraag tegelijk bij plekken, deling en rapport; review wijzigen, bewust fout indienen, vervolgen met correct antwoord.
 - [ ] Missie 6: vijf stappen op basis van servervoortgang, geen vooraf aangewezen account. Via keuzevelden tokens plaatsen, verwijderen, wisselen en afsluiten. Controleer dat verkeerd bewijs niet door de server wordt geaccepteerd.
 - [ ] Team A kiest half ingevulde antwoorden; herlaad A en controleer behoud. Open daarna team B op dezelfde iPad: geen antwoorden van A. Oude half ingevulde, niet-gesynchroniseerde concepten uit eerdere versies worden niet geïmporteerd. De servervoortgang blijft behouden.
+
+## Hertest overige feedback: geluid, scrollen en uitleg
+- [ ] Zet op een fysieke iPad in Safari in de lobby het geluid aan. Tik Geluid testen en Stem testen; laat de deelnemers bevestigen dat ze beide horen. Controleer zo nodig mediavolume/stille stand. De testmelding bevestigt alleen dat de browser afspelen accepteerde, niet dat de luidspreker te horen is.
+- [ ] Start de briefing met de videoknop. Controleer ondertiteling en zet geluid tijdens de video uit en weer aan.
+- [ ] Controleer een KADE-opname en een NORA-opname. Als automatisch starten niet lukt, tik Stem afspelen. Als ook dat niet lukt, probeer Apparaatstem afspelen. De tekst blijft altijd beschikbaar.
+- [ ] Test geluid uit, instellingen sluiten, opnieuw openen, verversen en app verlaten/terugkeren. Geen muziek, apparaatstem of opname na dempen; instelling blijft lokaal op de tablet.
+- [ ] Test schermhoogtes met zichtbare Safari-balken, liggend en staand; alle vraag-, bron- en bevestigingsknoppen moeten bereikbaar zijn. Eén vinger gebruiken, ook bij een geopende verklaring en een nieuw vraagnummer. Test grotere tekst en sluiten van uitgeklapte instellingen.
+- [ ] Laat teams zonder IT-kennis in Awareness eenvoudig en Awareness spelen. NORA laat de eerste handeling vanaf het begin zien en wijst eerder naar extra hulp; controleer dat uitleg zelf geen hintstraf geeft. Controleer korte leeruitleg na een geaccepteerd antwoord, niet na een fout antwoord.
+- [ ] Controleer meerdere antwoorden bij trainingskeuzes en de voortgang van de vijf evaluatievragen. Afgeronde situaties tonen geen technische interne IDs.

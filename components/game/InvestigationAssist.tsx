@@ -38,7 +38,7 @@ export function InvestigationAssist({cue, mission, sector, done, discoveries, hi
       <header className="ia-head"><div><p>Missie {mission} van 6</p><h2 id="ia-title">NORA helpt jullie verder</h2></div><button ref={closeRef} type="button" className="btn ia-close" onClick={onClose}>Terug naar opdracht</button></header>
       <section className="ia-task">
         <h3>{cue.title}</h3>
-        <p className="ia-goal">{missionGoals[mission]}</p>
+        <p className="ia-goal"><strong>Waarom doen we dit?</strong> {asSector(sector,missionGoals[mission])}</p>
         {taskSteps[cue.key] ? <StepGuide key={cue.key} steps={taskSteps[cue.key].map(step=>asSector(sector,step))} /> : <p>{cue.text}</p>}
         <p className="ia-free">Geen hintstraf voor deze uitleg. De spelklok loopt door.</p>
         {feedback && <p className="ia-hint" role="status"><strong>Bekijk nog even</strong>{feedback}</p>}

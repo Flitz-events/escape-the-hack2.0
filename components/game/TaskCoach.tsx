@@ -30,7 +30,7 @@ export function TaskCoach({taskKey, action, mission, mode, counting, rejections,
         <strong>{asSector(sector,action)}</strong>
         {offer && <small role="status">{offer}</small>}
       </span>
-      <button className="btn" type="button" aria-haspopup="dialog" onClick={onOpen}>{level > 0 || mode === "eenvoudig" ? "NORA · stap voor stap" : "Hulp van NORA"}</button>
+      <button className="btn" type="button" aria-haspopup="dialog" onClick={onOpen}>{level > 0 || mode !== "escape" ? "NORA · stap voor stap" : "Hulp van NORA"}</button>
     </div>
   );
 }
