@@ -118,3 +118,13 @@ Het rapport maakt onderscheid tussen 'bereikbaar' (voorgaande puzzels voltooid),
 - Zet geluid uit tijdens een stemfragment; controleer dat stem, muziek en effecten stoppen. Wissel een stem- of geluidspreset terwijl het geluid uit staat: dit hoort geen geluid te starten. Test de aparte geluidsknop met geluid aan.
 - Herlaad dezelfde tablet en controleer de lokale leesbaarheids- en geluidsvoorkeur. Instellingen wijzigen nooit de puzzel, score of serverklok.
 - Controleer de bevestigingsknoppen en alle selecties met aanraking, ook in de finale. Speel ten minste één volledige ronde met deelnemers zonder technische voorkennis.
+
+## Begrijpelijkheid en begeleiding
+
+- Laat een team zonder IT-kennis zelf beginnen in Awareness eenvoudig. De eerste gratis werkaanwijzing staat meteen onder de opdracht.
+- Open NORA vanuit iedere missie, lees één stap, klik vooruit en achteruit en sluit de uitleg. De gekozen puzzelinvoer moet blijven staan; er is geen hintstraf en de klok loopt door.
+- Controleer de begrippen in de hulp en de teamtip; die zijn optioneel en veranderen geen oplossing.
+- Navigeer bewust naar een andere bron in missies 2–6. De tab met het label Opdracht blijft herkenbaar. Naar de opdracht brengt jullie terug zonder bronnen te verbergen.
+- In het archief van missie 1 verschijnt het label bij Bronnen, en bij het Onderzoeksbord zodra alle koppelingen gevuld zijn. Dit betekent niet dat de koppelingen correct zijn.
+- Controleer uitleg bij een nog niet actieve bevestigingsknop. De aanwijzing gaat over ontbrekende invoer, niet over de juistheid.
+- Noteer voor elk team waar zij de opdracht niet begrepen, tijd per missie, gevraagde hints, en wat de instructeur moest uitleggen. Vergelijk bij een volgende pilot.

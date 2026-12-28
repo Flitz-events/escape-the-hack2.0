@@ -104,3 +104,19 @@
 .app-shell[data-reading="large"] .stage :is(.sp-copy,.m1-read p,.m4-text p,.in-note,.in-time p,.in-people q,.rv-doc pre,.sp-headers dd,.sp-log pre,.fp-file .doc,.m6-detail p,.m6-detail pre,.soc-inspect dl div,.m4-card p,.m1-now,.m4-cue,.m6-cue,.soc-cue,.fp-cue,.task-readiness) { font-size: 17px; line-height: 1.5; }
 .app-shell[data-reading="large"] .ia-dialog :is(p,li), .app-shell[data-reading="large"] .assist-foot .ia-coach-copy strong { font-size: 16px; line-height: 1.45; }
 .office-root[data-reading="large"] :is(.os-detail p,.os-note,.ia-office-start small,.mail-body,.doc p) { font-size: 17px; line-height: 1.5; }
+
+/* The labelled task tab makes exploratory screens distinguishable from the
+   current task. No sources are hidden or restricted. */
+.eth-task-tab-label { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; line-height: 1.18; }
+.eth-task-tab-label small { color: #b7f4e3; font-size: 10px; font-weight: 600; line-height: 1.1; }
+.play-root .stage button[data-task-tab="true"] { box-shadow: inset 0 -2px #69e2c6; color: #e7fbf6; }
+.play-root .stage :is(.sp-tabs,.soc-tabs,.m4-tabs,.m6-tabs) button[data-task-tab="true"] { min-height: 48px; }
+.play-root .stage .task-return { flex: 0 0 auto; border: 1px solid #68c9e8; }
+@media (max-width: 1160px) {
+  .play-root .stage .sp-bar { flex-wrap: wrap; }
+  .play-root .stage .sp-tabs { flex: 1 1 480px; min-width: min(100%, 440px); }
+  .play-root .stage :is(.soc-tabs,.m4-tabs,.m6-tabs) { flex-wrap: wrap; }
+}
+
+.play-root .stage .m1-modes button { display:flex;align-items:center;justify-content:center;min-height:44px; }
+.play-root .stage .m1-modes .eth-task-tab-label { color:inherit;font:inherit;letter-spacing:normal;text-transform:none; }

@@ -62,3 +62,25 @@
 .ia-team{font-size:13px;color:#c6dce9;border-top:1px solid #294f65;padding-top:8px}
 .ia-now .btn{min-height:44px;white-space:normal;max-width:180px}
 @media(max-width:900px){.ia-now .btn{max-width:140px}.ia-coach-copy strong{font-size:12px}}
+
+.ia-step-guide { display:grid;gap:10px;padding:12px;border:1px solid #3c6175;border-radius:10px;background:#0a1a28; }
+.ia-step-head { display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap; }
+.ia-step-head h4 { margin:0; }
+.ia-step-head span { font-size:12px;color:#c0d8e6; }
+.ia-step-progress { display:flex;gap:5px; }
+.ia-step-progress i { flex:1;height:4px;background:#2c4457;border-radius:5px; }
+.ia-step-progress i.current { background:#66dff4; }
+.ia-step-progress i.read { background:#72d7a8; }
+.ia-step-text { font-size:17px;line-height:1.55;min-height:3em; }
+.ia-step-nav { display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap; }
+.ia-step-nav .btn { flex:1; }
+.ia-step-nav .btn:disabled { opacity:.5; }
+.ia-terms,.ia-team { padding:8px 0;border-top:1px solid #294f65; }
+.ia-terms summary,.ia-team summary { min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:#c7eaf6; }
+.ia-terms summary::before,.ia-team summary::before { content:"+";font-weight:700;color:#9be9c4; }
+.ia-terms[open] summary::before,.ia-team[open] summary::before { content:"−"; }
+.ia-terms dl { margin:4px 0;display:grid;gap:10px; }
+.ia-terms dt { color:#b9ecf8;font-weight:600; }
+.ia-terms dd { margin:2px 0 0;color:#d4e5ef;line-height:1.5; }
+.ia-head { align-items:center; }
+.ia-head .ia-close { white-space:normal; }

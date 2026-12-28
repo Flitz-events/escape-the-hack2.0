@@ -22,7 +22,7 @@ import {
 } from "@/lib/game/supplier";
 import { toggleTimelineCard } from "@/lib/game/task-input";
 import { puzzleCues } from "@/lib/game/content";
-import { Pick, TaskReadiness, ReturnToTask } from "./puzzles/ui";
+import { Pick, TaskReadiness, ReturnToTask, TaskTabLabel } from "./puzzles/ui";
 
 function useDraft<T>(id: string, initial: T) {
   const key = `eth-m2-${id}`;
@@ -125,9 +125,9 @@ export function SupplierDesk({
       <div className="sp-bar">
       <nav className="sp-tabs" aria-label="Bronnen">
         {sections.map((item) => (
-          <button key={item.id} className={section === item.id ? "on" : ""} type="button" aria-pressed={section === item.id} onClick={() => setSection(item.id)}>
+          <button key={item.id} className={section === item.id ? "on" : ""} type="button" data-task-tab={item.id === preferred ? "true" : undefined} aria-pressed={section === item.id} onClick={() => setSection(item.id)}>
             <TabIcon id={item.id} />
-            <span>{item.label}</span>
+            <TaskTabLabel label={item.label} current={item.id === preferred} />
           </button>
         ))}
       </nav>

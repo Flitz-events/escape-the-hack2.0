@@ -3,6 +3,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import assert from "node:assert/strict";
 import { GameToolbar } from "../components/game/GameToolbar";
 import { PlayerSettings } from "../components/game/PlayerSettings";
+import { StepGuide } from "../components/game/StepGuide";
+import { TaskTabLabel, TaskReadiness } from "../components/game/puzzles/ui";
+import { Mission1Briefing } from "../components/game/footprint/Briefing";
 
 Object.assign(globalThis, { React });
 const noop = () => {};
@@ -26,3 +29,21 @@ assert.ok(settings.includes('role="dialog" aria-modal="true"'));
 assert.match(settings, /<button[^>]*disabled[^>]*>Geluid testen<\/button>/);
 assert.ok(settings.includes("Grotere tekst"));
 console.log("Player UI markup ok — six missions, office, completed game and muted settings");
+
+const instructions = renderToStaticMarkup(<StepGuide steps={["Bekijk eerst de bron.","Vergelijk de gegevens.","Bevestig jullie keuze."]}/>);
+assert.ok(instructions.includes("Stap 1 van 3"));
+assert.ok(instructions.includes("Bekijk eerst de bron."));
+assert.ok(!instructions.includes("Vergelijk de gegevens."));
+assert.match(instructions, /<button[^>]*disabled[^>]*>Vorige stap<\/button>/);
+assert.ok(instructions.includes("Volgende stap"));
+assert.equal(renderToStaticMarkup(<StepGuide steps={[]}/>),"");
+assert.ok(renderToStaticMarkup(<TaskTabLabel label="Logs" current/>).includes("Opdracht"));
+assert.ok(!renderToStaticMarkup(<TaskTabLabel label="Logs" current={false}/>).includes("Opdracht"));
+assert.ok(renderToStaticMarkup(<TaskReadiness ready={false} missing="Kies een bron."/>).includes("Kies een bron."));
+assert.ok(renderToStaticMarkup(<TaskReadiness ready missing="Kies een bron."/>).includes("Je kunt de keuze nu controleren."));
+for(const filled of [0,5,6]){
+  const html=renderToStaticMarkup(<Mission1Briefing filled={filled} total={6} open={false} mode="sources" onToggle={noop} onMode={noop}/>);
+  assert.equal((html.match(/data-task-tab="true"/g)??[]).length,1);
+  assert.ok(html.includes(filled===6?"Bord controleren":"Bronnen"));
+}
+console.log("Guidance markup ok — one step at a time, actual task tab and neutral readiness");

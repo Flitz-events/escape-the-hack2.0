@@ -19,7 +19,7 @@ import { Mission3LogExplorer } from "./network/Logs";
 import { Mission3NetworkMap } from "./network/Map";
 import { nodeLabel } from "./network/shared";
 import { Mission3Timeline } from "./network/Timeline";
-import { Pick, ReturnToTask, TaskReadiness } from "./puzzles/ui";
+import { Pick, ReturnToTask, TaskReadiness, TaskTabLabel } from "./puzzles/ui";
 import "./network/soc.css";
 
 function useDraft<T>(id: string, initial: T) {
@@ -147,8 +147,8 @@ export function NetworkDesk({
       <p className="soc-nora">{noraNetwork} Richting op de kaart: van het werkstation naar de kluis. Authenticatie is de extra controle bij het inloggen. De kluis bewaart de back-ups.</p>
       <nav className="soc-tabs" aria-label="Netwerk">
         {tabs.map((item) => (
-          <button key={item.id} className={section === item.id ? "on" : ""} type="button" aria-pressed={section === item.id} onClick={() => setSection(item.id)}>
-            {item.label}
+          <button key={item.id} className={section === item.id ? "on" : ""} type="button" data-task-tab={item.id === preferred ? "true" : undefined} aria-pressed={section === item.id} onClick={() => setSection(item.id)}>
+            <TaskTabLabel label={item.label} current={item.id === preferred} />
           </button>
         ))}
         {section !== preferred && <ReturnToTask onClick={() => setSection(preferred)} />}
@@ -282,6 +282,7 @@ function RouteCase({
       </div>
       <button className="btn btn-ghost" type="button" disabled={path.length <= 1} onClick={onBack}>Stap terug</button>
       <button className="btn btn-ghost" type="button" onClick={onReset}>Route wissen</button>
+      <TaskReadiness ready={path.length >= 2} missing="Kies de volgende verbinding op de kaart of met de knoppen." />
       <button className="btn soc-go" type="button" disabled={busy || solved || path.length < 2} onClick={() => onSolve({ path })}>
         Route vastleggen
       </button>
@@ -310,6 +311,7 @@ function IsolateCase({
         <p>Tijdelijk. De sessie blijft bestaan tot de finale.</p>
         {notes.map((item) => <p key={item.id}>{item.preview}</p>)}
       </div>
+      <TaskReadiness ready={actions.length >= 2} missing="Kies minstens twee maatregelen." />
       <button className="btn soc-go" type="button" disabled={busy || solved || actions.length < 2} onClick={() => onSolve({ actions })}>
         Maatregelen uitvoeren
       </button>

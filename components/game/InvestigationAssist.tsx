@@ -3,7 +3,8 @@ import { useEffect, useRef } from "react";
 import { investigationProgress, missionGoals, type investigationCue } from "@/lib/game/investigation-guide";
 import "./investigation-assist.css";
 import { EasyGuide } from "./EasyGuide";
-import { taskSteps, teamPrompts } from "@/lib/game/task-coach";
+import { StepGuide } from "./StepGuide";
+import { taskSteps, teamPrompts, taskTerms } from "@/lib/game/task-coach";
 import { asSector, type Sector } from "@/lib/game/sector";
 
 type Cue = NonNullable<ReturnType<typeof investigationCue>>;
@@ -14,13 +15,15 @@ export function InvestigationAssist({cue, mission, sector, done, discoveries, hi
   discoveries:{id:string;title:string;summary:string}[];
   hint:Hint|null; busy:boolean; feedback?:string|null; guide?:{title:string;action:string;text:string;steps:string[]}|null; onHint:()=>void; onClose:()=>void;
 }) {
+  const closeLatest=useRef(onClose);
+  closeLatest.current=onClose;
   const closeRef=useRef<HTMLButtonElement>(null);
   const dialogRef=useRef<HTMLElement>(null);
   useEffect(()=>{
     const previous=document.activeElement instanceof HTMLElement ? document.activeElement : null;
     closeRef.current?.focus();
     const key=(e:KeyboardEvent)=>{
-      if(e.key==="Escape"){onClose();return;}
+      if(e.key==="Escape"){e.preventDefault();closeLatest.current();return;}
       if(e.key!=="Tab")return;
       const nodes=Array.from(dialogRef.current?.querySelectorAll<HTMLElement>("button:not([disabled]),summary,[href],input:not([disabled])") ?? []).filter(el=>el.getClientRects().length>0);
       if(!nodes.length)return;
@@ -32,15 +35,15 @@ export function InvestigationAssist({cue, mission, sector, done, discoveries, hi
   },[]);
   return <div className="ia-scrim" role="presentation" onClick={onClose}>
     <section ref={dialogRef} className="ia-dialog" role="dialog" aria-modal="true" aria-labelledby="ia-title" onClick={e=>e.stopPropagation()}>
-      <header className="ia-head"><div><p>Missie {mission} van 6</p><h2 id="ia-title">NORA · hulp bij jullie onderzoek</h2></div><button ref={closeRef} type="button" className="btn ia-close" onClick={onClose}>Sluiten</button></header>
+      <header className="ia-head"><div><p>Missie {mission} van 6</p><h2 id="ia-title">NORA helpt jullie verder</h2></div><button ref={closeRef} type="button" className="btn ia-close" onClick={onClose}>Terug naar opdracht</button></header>
       <section className="ia-task">
         <h3>{cue.title}</h3>
         <p className="ia-goal">{missionGoals[mission]}</p>
-        <h4>Zo pak je het aan</h4>
-        {taskSteps[cue.key] ? <ol className="ia-steps">{taskSteps[cue.key].map(step=><li key={step}>{asSector(sector,step)}</li>)}</ol> : <p>{cue.text}</p>}
+        {taskSteps[cue.key] ? <StepGuide key={cue.key} steps={taskSteps[cue.key].map(step=>asSector(sector,step))} /> : <p>{cue.text}</p>}
+        <p className="ia-free">Geen hintstraf voor deze uitleg. De spelklok loopt door.</p>
         {feedback && <p className="ia-hint" role="status"><strong>Bekijk nog even</strong>{feedback}</p>}
-        <p className="ia-team"><b>Teamtip:</b> {asSector(sector,teamPrompts[mission] ?? "Bespreek eerst de bewijsstukken en kies samen.")}</p>
-        <p className="ia-free">Deze uitleg kost geen tijd of punten.</p>
+        {taskTerms[cue.key]?.length > 0 && <details className="ia-terms"><summary>Wat betekenen deze begrippen?</summary><dl>{taskTerms[cue.key].map(item=><div key={item.term}><dt>{item.term}</dt><dd>{asSector(sector,item.meaning)}</dd></div>)}</dl></details>}
+        <details className="ia-team"><summary>Samen slimmer zoeken</summary><p>{asSector(sector,teamPrompts[mission] ?? "Bespreek eerst de bewijsstukken en kies samen.")}</p></details>
       </section>
       {guide && <EasyGuide guide={{...guide,steps:guide.steps.map(step=>asSector(sector,step))}} />}
       {hint && <section className="ia-help">
