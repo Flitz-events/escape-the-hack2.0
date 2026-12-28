@@ -164,3 +164,16 @@ for(const chapter of chapters.filter(c=>c.id!==6)){
   }
 }
 console.log("Focus UX markup ok — current task in every mission, one help action, feedback, full evidence reader, question navigation, source status and every puzzle render");
+
+import { IncidentCasebook, NarrativeCue, RestoreCine } from "../components/game/IncidentNarrative";
+const caseHtml=renderToStaticMarkup(<IncidentCasebook story={{scenes:["incident","m1","d1","m2"]}} mission={2} reported/>);
+assert.ok(caseHtml.includes("1 van 6 bevestigd")&&caseHtml.includes("Jullie hebben de phishingpoging gemeld"));
+assert.ok(!caseHtml.includes("De planning werd onbedoeld te ruim gedeeld"));
+const later=renderToStaticMarkup(<IncidentCasebook story={{scenes:["incident","d1","d2","d3","d4","d5"]}} mission={6} reported={false}/>);
+assert.ok(later.includes("De planning werd onbedoeld te ruim gedeeld")&&later.includes("5 van 6 bevestigd"));
+assert.ok(renderToStaticMarkup(<NarrativeCue scene={speech("d3",false)!}/>).includes("Bericht van Mara de Vries"));
+const ending=renderToStaticMarkup(<RestoreCine score={2000} outcome="completed" confirmed={6} training onDone={noop}/>);
+assert.ok(ending.includes("SYSTEM RESTORED")&&ending.includes("Naar de nameting")&&ending.includes("Bericht van Mara de Vries"));
+const unresolved=renderToStaticMarkup(<RestoreCine score={200} outcome="failed" confirmed={1} training={false} onDone={noop}/>);
+assert.ok(unresolved.includes("SYSTEM COMPROMISED")&&unresolved.includes("Naar het rapport")&&!unresolved.includes("m6-safe"));
+console.log("Narrative markup ok — no future answers, Mara, branch-specific epilogue and training route");

@@ -6,6 +6,7 @@ import { playMessage, unlockSound } from "./audio";
 import { playSceneRecording, stopSceneVoice } from "./mix";
 import { narrate, stopNarration } from "./narrate";
 import { sceneVoice } from "@/lib/game/media";
+import { NarrativeCue } from "./IncidentNarrative";
 
 export function KadeTransmission({
   scene,
@@ -86,6 +87,7 @@ export function KadeTransmission({
       <div className="stack kade-copy">
         <p className="kicker">{scene.kicker} · {nora ? "NORA" : "KADE"}</p>
         <h2>{scene.title}</h2>
+        {!nora&&<NarrativeCue scene={scene}/>}
         {scene.lines.map((line) => (
           <p key={line}>{line}</p>
         ))}
@@ -96,13 +98,7 @@ export function KadeTransmission({
             ))}
           </div>
         )}
-        {scene.learn && (
-          <div className="stack">
-            <div className="token"><small>Wat gebeurde er?</small>{scene.learn.deed}</div>
-            <div className="token"><small>Waarom was dit gevaarlijk?</small>{scene.learn.hoe}</div>
-            <div className="token"><small>Wat doe je op je eigen werk anders?</small>{scene.learn.voorkom}</div>
-          </div>
-        )}
+        {nora&&<NarrativeCue scene={scene}/>}
         {audio&&audioStatus&&<p className="eth-voice-status" role="status">{audioStatus}</p>}
         <div className="row">
           {audio && <button className="btn" type="button" onClick={() => play(true,deviceFallback)}>{deviceFallback?"Apparaatstem afspelen":"Stem afspelen"}</button>}
@@ -155,18 +151,7 @@ function SupplierBrief({
         <p className="kicker">{scene.kicker}</p>
         <h2>{scene.title}</h2>
         {scene.lines.map((line) => <p key={line}>{line}</p>)}
-        <div className="m2-task">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" /></svg>
-          <div>
-            <strong>Jullie opdracht</strong>
-            <p>Onderzoek de beschikbare informatie en ontdek welk bericht echt van Helix Events afkomstig is.</p>
-          </div>
-        </div>
-        <div className="m2-facts">
-          <span><b>Berichten</b><small>E-mails en bijlagen</small></span>
-          <span><b>Leverancier</b><small>Helix Events</small></span>
-          <span><b>Let op details</b><small>Afzender, links en bijlagen</small></span>
-        </div>
+        <NarrativeCue scene={scene}/>
         {audioStatus&&<p className="eth-voice-status" role="status">{audioStatus}</p>}
         <div className="m2-actions">
           {onReplay && <button className="btn" type="button" onClick={onReplay}>{replayLabel}</button>}

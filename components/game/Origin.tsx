@@ -278,7 +278,7 @@ export function OriginPrologue({
       {scene === "brief" && <OpsField />}
       <header className="og-top">
         <strong>{asSector(sector, "NEXORA TECHNOLOGIES")}</strong>
-        <span>SECURITY OPERATIONS</span>
+        <span>{scene==="hours"?"HUIDIG ONDERZOEK":"FRAGMENTEN VAN DE VOORBEREIDING"}</span>
         <span className="og-tools">
           <button type="button" onClick={onToggleAudio}>{audio ? "geluid aan" : "geluid uit"}</button>
           <button type="button" onClick={advance}>Volgende</button>
@@ -310,7 +310,7 @@ export function OriginPrologue({
         {scene === "title" && (
           <div className="og-title">
             <p>THE ORIGIN</p>
-            <small>EVERY BREACH HAS A BEGINNING.</small>
+            <small>EVERY BREACH HAS A BEGINNING.</small><small>Een blik op gebeurtenissen vóór jullie onderzoek. De volledige samenhang ontdekken jullie straks.</small>
           </div>
         )}
         {scene === "ghost" && (
@@ -387,8 +387,9 @@ export function OriginPrologue({
         )}
         {scene === "hours" && (
           <div className="og-title">
-            <p>72 HOURS BEFORE NEXORA DAY</p>
-            <small>NEXORA TECHNOLOGIES</small>
+            <p>NU · HET ONDERZOEK</p>
+            <small>{asSector(sector,"NEXORA TECHNOLOGIES")}</small>
+            <small>De fragmenten die jullie zagen, speelden zich af vóór jullie aantreden. Mara vertelt nu waarom jullie zijn ingeschakeld.</small>
           </div>
         )}
       </div>

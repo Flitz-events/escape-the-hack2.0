@@ -6,6 +6,8 @@ import { playAlert, playGlitch, playIncoming, playLock, playSecureConnect } from
 import { narrate, stopNarration } from "./narrate";
 import { speech } from "@/lib/game/story";
 import { useSector } from "./SectorSkin";
+import { OFFICE_PHISH_ATTACHMENT } from "@/lib/game/office";
+import { incidentChoice,noraIncidentLines } from "@/lib/game/narrative";
 
 type Phase = "file" | "glitch" | "locks" | "incoming" | "kade" | "nora";
 type Rail = "dossier" | "bewijs";
@@ -21,16 +23,6 @@ const PANEL = [
   "Ongeautoriseerde toegang.",
   "Bestandsintegriteit aangetast.",
   "Netwerkverbinding instabiel.",
-];
-const NORA = [
-  "Beveiligingsincident bevestigd.",
-  "Ik ben NORA, de digitale noodassistent van Nexora.",
-  "Meerdere systemen zijn gecompromitteerd.",
-  "Ik heb een geïsoleerde onderzoeksomgeving beschikbaar gemaakt.",
-  "Jullie opdracht is om de aanval te reconstrueren, de toegang van KADE te blokkeren en de systemen te herstellen.",
-  "We hebben beperkte tijd.",
-  "Ik heb het eerste spoor gevonden.",
-  "Volgende keer: het volledige adres, niet het logo.",
 ];
 const STEPS = ["Incident", "Onderzoek", "Missies", "Finale"];
 
@@ -72,6 +64,7 @@ export function AttackCine({
   onClose: () => void;
 }) {
   const lines = speech("incident", reported)?.lines ?? [];
+  const noraLines=noraIncidentLines(reported);
   const sector = useSector();
   const [phase, setPhase] = useState<Phase>(resumed ? "nora" : reported ? "glitch" : "file");
   const [fileStep, setFileStep] = useState(0);
@@ -161,14 +154,14 @@ export function AttackCine({
     if (phase !== "nora") return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) {
-      setNoraLine(NORA.length - 1);
+      setNoraLine(noraLines.length - 1);
       return;
     }
-    const text = asSector(sector, NORA[noraLine] ?? "");
+    const text = asSector(sector, noraLines[noraLine] ?? "");
     if (audio) {
       let alive = true;
       speak(text, true, () => {
-        if (!alive || noraLine >= NORA.length - 1) return;
+        if (!alive || noraLine >= noraLines.length - 1) return;
         setNoraLine((value) => value + 1);
       }, "nora");
       return () => {
@@ -176,12 +169,12 @@ export function AttackCine({
       };
     }
     stopNarration();
-    if (noraLine >= NORA.length - 1) return;
+    if (noraLine >= noraLines.length - 1) return;
     const timer = window.setTimeout(() => setNoraLine((value) => value + 1), 2800);
     return () => window.clearTimeout(timer);
-  }, [phase, noraLine, audio, sector]);
+  }, [phase, noraLine, audio, sector, noraLines]);
 
-  const noraReady = phase === "nora" && noraLine >= NORA.length - 1;
+  const noraReady = phase === "nora" && noraLine >= noraLines.length - 1;
   const showOffice = phase === "file" || phase === "glitch";
   const allotted = clock(allottedSec);
 
@@ -200,14 +193,14 @@ export function AttackCine({
     <div className={`cine${showOffice ? " cine-clear" : ""}${phase === "glitch" ? " cine-glitch" : ""}${phase === "kade" ? " cine-fill" : ""}`} role="dialog" aria-label="Beveiligingsincident">
       {phase === "file" && (
         <div className="cine-window">
-          <header><b>{asSector(sector, "planning-nexora-day.xlsx")}</b><small>{asSector(sector, "Nexora · Documenten")}</small></header>
+          <header><b>{asSector(sector, OFFICE_PHISH_ATTACHMENT.name)}</b><small>{asSector(sector, "Nexora · Documenten")}</small></header>
           <div className="cine-sheet">
             <p>Dokzaal · interne planning</p>
             <p className={fileStep < 2 ? "cine-dim" : ""}>Crew · tijden · indeling</p>
             <p className={fileStep < 2 ? "cine-dim" : ""}>Vertrouwelijk</p>
           </div>
           <div className="cine-load" aria-hidden><i style={{ width: `${Math.min(100, 28 + fileStep * 24)}%` }} /></div>
-          <p className="cine-error">{fileStep >= 3 ? "Bestand reageert niet. Macro geweigerd." : "Bestand openen…"}</p>
+          <p className="cine-error">{fileStep >= 3 ? "Bestand reageert niet. Verdachte activiteit gedetecteerd." : "Bestand openen…"}</p>
         </div>
       )}
 
@@ -256,8 +249,8 @@ export function AttackCine({
 
       {phase === "nora" && (
         <NoraProtocol
-          line={asSector(sector, NORA[noraLine] ?? "")}
-          progress={noraLine / Math.max(1, NORA.length - 1)}
+          line={asSector(sector, noraLines[noraLine] ?? "")}
+          progress={noraLine / Math.max(1, noraLines.length - 1)}
           ready={noraReady}
           reported={reported}
           live={live}
@@ -289,9 +282,9 @@ function NoraProtocol({
   const sector = useSector();
   const hero = asSector(sector, "Ik ben NORA, de digitale noodassistent van Nexora.");
   const checks = [
-    ["Systeemcheck", "OK"],
-    ["Databeveiliging", "OK"],
-    ["Verbinding", "OK"],
+    ["Noodkern", "OK"],
+    ["Bedrijfssystemen", "Onderzoek"],
+    ["Noodverbinding", "OK"],
     ["Assistent", ready ? "OK" : "Activeren..."],
   ];
   return (
@@ -340,14 +333,14 @@ function NoraProtocol({
           </figure>
           <dl className="nora-place">
             <div><dt>Locatie</dt><dd>Hoofdkantoor</dd></div>
-            <div><dt>Status</dt><dd>Beveiligd</dd></div>
+            <div><dt>Noodomgeving</dt><dd>Geïsoleerd</dd></div>
           </dl>
         </aside>
       </div>
       <footer className="nora-foot">
         <h2>Ik ben <span>NORA</span>,<br />{asSector(sector, "de digitale noodassistent van Nexora.")}</h2>
         {line && line !== hero && <p className="nora-beat">{line}</p>}
-        {reported && ready && <p className="seal">Verdachte mail gemeld · +200. De aanval was al voorbereid.</p>}
+        {ready && <p className={reported?"seal":"nora-beat"}>{reported?"Juiste keuze: melding geregistreerd bij de start van het onderzoek · +200. De eerdere toegang moet nog worden gestopt.":"De bijlage is geopend. Onderzoek ook de eerdere toegang, niet alleen deze mail."}</p>}
         <p className="nora-init">{ready ? "Secure connection ready" : "Initialising secure connection..."}</p>
         <div className="nora-bar" aria-hidden="true"><i style={{ width: `${Math.round(progress * 100)}%` }} /></div>
         {ready && (
@@ -403,7 +396,7 @@ function IncidentBoard({
         ["Afzender", "planning@helix-event.co"],
         ["Helix Events", "events@helix-events.nl"],
         ["Verschil", "Een s te weinig. .co in plaats van .nl."],
-        ["Bijlage", asSector(sector, "Nexora_Day_Planning.exe is uitgevoerd.")],
+        ["Bijlage", asSector(sector, OFFICE_PHISH_ATTACHMENT.name + " is geopend.")],
       ];
 
   return (
@@ -468,14 +461,15 @@ function IncidentBoard({
           <p className="ki-kicker">INCIDENT · KADE</p>
           <h2 className={reported ? "ki-title ki-seen" : "ki-title"}>{reported ? "SPOOR HERKEND" : "SYSTEM COMPROMISED"}</h2>
           <div className={`ki-copy${replay > 0 ? " is-replay" : ""}`} key={replay}>
+            <div className={`eth-case-choice${reported?" reported":""}`}><strong>{incidentChoice(reported).title}</strong><p>{asSector(sector,incidentChoice(reported).detail)}</p></div>
             {lines.map((line) => line === "planning@helix-event.co." ? <Address key={line} /> : <p key={line}>{line}</p>)}
             {!reported && (
               <div className="ki-exe">
                 <Clip />
                 <span>
                   <small>BIJLAGE</small>
-                  <strong>{asSector(sector, "Nexora_Day_Planning.exe")}</strong>
-                  <em>2,4 MB · Uitgevoerd</em>
+                  <strong>{asSector(sector, OFFICE_PHISH_ATTACHMENT.name)}</strong>
+                  <em>{OFFICE_PHISH_ATTACHMENT.meta} · Geopend</em>
                 </span>
                 <Skull />
               </div>

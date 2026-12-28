@@ -88,3 +88,23 @@ test("De stemtest laat een ontbrekende of geblokkeerde apparaatstem niet als ges
   try { assert.equal(await testDeviceVoice(),false);fail=false;assert.equal(await testDeviceVoice(),true); }
   finally { for(const key of ["window","localStorage","SpeechSynthesisUtterance"])Reflect.deleteProperty(globalThis,key); }
 });
+
+test("Incidentdossier toont alleen eigen bevestigde ontdekkingen en behandelt beide uitkomsten correct", async () => {
+  const { caseProgress, incidentChoice, noraIncidentLines, maraEnding, sceneContext } = await import("../lib/game/narrative");
+  const early=caseProgress({scenes:["incident","m1","d1","m2"]},null,2);
+  assert.equal(early.filter(item=>item.status==="confirmed").length,1);
+  assert.equal(early[1].status,"current");
+  assert.ok(early.slice(1).every(item=>item.finding===null));
+  assert.equal(caseProgress({scenes:["incident","m1","d1","m2"]},"failed",2)[5].finding,null);
+  assert.equal(caseProgress({scenes:["d1","d2","d3","d4","d5"]},"completed",6).filter(item=>item.status==="confirmed").length,6);
+  assert.equal(sceneContext("incident"),null);
+  assert.equal(sceneContext("d3")?.discovery,true);
+  assert.equal(sceneContext("m4")?.discovery,false);
+  assert.match(incidentChoice(true).detail,/bijlage bleef dicht/);
+  assert.match(noraIncidentLines(true).join(" "),/Goed gedaan/);
+  assert.doesNotMatch(noraIncidentLines(false).join(" "),/Goed gedaan/);
+  assert.match(noraIncidentLines(true).join(" "),/Onderzoek starten/);
+  assert.doesNotMatch(noraIncidentLines(false).join(" "),/60 minuten/);
+  assert.match(maraEnding("failed",0),/nog niet aannemen/);
+  assert.match(maraEnding("completed",6),/veilig hervatten/);
+});

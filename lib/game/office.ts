@@ -1,3 +1,5 @@
+export const OFFICE_PHISH_ATTACHMENT = { name: "Dokzaal-indeling.pdf", meta: "PDF · 186 kB" } as const;
+
 export const officeTasks = [
   { id: "astra", app: "Outlook", title: "Lees de e-mail van Astra Logistics", clues: ["astra"] },
   { id: "doc-plan", app: "Downloads", title: "Bekijk de interne planning", clues: ["doc-plan"] },

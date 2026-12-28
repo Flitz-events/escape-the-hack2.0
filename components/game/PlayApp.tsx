@@ -26,7 +26,7 @@ import { OriginPrologue } from "./Origin";
 import { AttackCine } from "./AttackCine";
 import { PuzzleStage } from "./puzzles";
 import { BackupBoard, SocialBoard } from "./StoryBoards";
-import { FinaleAlerts, RestoreCine, ShutdownDesk } from "./Shutdown";
+import { FinaleAlerts, ShutdownDesk } from "./Shutdown";
 import { PlayerResults } from "../results/ResultsApp";
 import { Pwa } from "../Pwa";
 import { investigationCue } from "@/lib/game/investigation-guide";
@@ -35,6 +35,8 @@ import { SupportCall } from "./SupportCall";
 import { TaskCoach } from "./TaskCoach";
 import { EvidenceReader } from "./EvidenceReader";
 import { TaskFeedback } from "./TaskFeedback";
+import { IncidentCasebook, RestoreCine } from "./IncidentNarrative";
+import { caseChapters, caseProgress } from "@/lib/game/narrative";
 import { countRejection, taskLearning } from "@/lib/game/task-coach";
 import "./lobby.css";
 import "./player-ui.css";
@@ -51,6 +53,7 @@ export function PlayApp({ code }: { code: string }) {
   const [note, setNote] = useState<string | null>(null);
   const [rejection,setRejection] = useState<{key:string;count:number;text:string}|null>(null);
   const [reportOpen, setReportOpen] = useState(false);
+  const [dossierView,setDossierView] = useState<"story"|"files">("story");
   const [evalOpen, setEvalOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [fileId, setFileId] = useState<string | null>(null);
@@ -159,10 +162,13 @@ export function PlayApp({ code }: { code: string }) {
 
   useEffect(() => {
     if (!snap?.finished) return;
-    if (new URLSearchParams(window.location.search).get("voorbeeld") !== "1") return;
-    setReportOpen(true);
-    setEvalOpen(true);
-  }, [snap?.finished]);
+    if (new URLSearchParams(window.location.search).get("voorbeeld") === "1") {
+      setReportOpen(true);
+      setEvalOpen(true);
+      return;
+    }
+    try { if (sessionStorage.getItem(`eth-epilogue:${snap.session.id}:${code}`) === "1") setReportOpen(true); } catch { /* optional presentation preference */ }
+  }, [snap?.finished, snap?.session.id, code]);
 
   useEffect(() => {
     if (!snap || originSync.current) return;
@@ -246,10 +252,9 @@ export function PlayApp({ code }: { code: string }) {
 
   useEffect(() => {
     if (!snap?.finished || playedEnd.current) return;
-    if (includesTraining(snap.session.mode ?? "escape") && !pulseComplete(snap.awareness?.pulse?.after)) return;
     playedEnd.current = true;
     playFinale(snap.finished.outcome === "completed");
-  }, [snap?.finished, snap?.awareness, snap?.session.mode]);
+  }, [snap?.finished]);
 
   async function send(path: string, body: unknown) {
     playClick();
@@ -452,7 +457,7 @@ export function PlayApp({ code }: { code: string }) {
   const gameMode = snap.session.mode ?? "escape";
   const training = includesTraining(gameMode);
   const localOrigin = originTick >= 0 && typeof window !== "undefined" ? sessionStorage.getItem(`eth-origin-${code}`) : null;
-  const showOrigin = training && snap.phase === "office" && !prologueComplete(awareness) && localOrigin !== "hours" && localOrigin !== "skip";
+  const showOrigin = !snap.finished && training && snap.phase === "office" && !prologueComplete(awareness) && localOrigin !== "hours" && localOrigin !== "skip";
   const showPulseBefore = showOrigin && awareness.prologue.length === 0 && localOrigin !== "skip" && !pulseComplete(awareness.pulse?.before);
   const gate = pendingStoryDecision(gameMode, story.scenes, awareness);
   const held = feedback && (feedback.id === "escalate" || feedback.id === "supplier") && !gate ? feedback : null;
@@ -464,6 +469,7 @@ export function PlayApp({ code }: { code: string }) {
   const missionId = beat.kind === "social" ? 1 : beat.kind === "backup" ? 4 : beat.kind === "finale" ? 6 : beat.kind === "puzzle" ? (snap.puzzles.find((item) => item.id === beat.puzzleId)?.chapterId ?? snap.chapter.id) : beat.kind === "transmission" || beat.kind === "discovery" ? Number(beat.id.replace(/\D/g, "")) || 1 : snap.chapter.id;
   const missionSteps = snap.puzzles.filter((item) => item.chapterId === missionId);
   const lessons = dossier(story);
+  const confirmedCount = caseProgress(story, snap.finished?.outcome ?? null, missionId).filter(item=>item.status==="confirmed").length;
   const finaleStep = beat.kind === "finale" ? beat.step : beat.kind === "puzzle" && beat.puzzleId === "ch6-seals" ? "seals" as const : beat.kind === "puzzle" && beat.puzzleId === "ch6-shutdown" ? "shutdown" as const : null;
   const stagePuzzle = beat.kind === "puzzle" ? snap.puzzles.find((item) => item.id === beat.puzzleId) ?? null : null;
   const missionOne = snap.phase === "crisis" && missionId === 1 && !snap.finished;
@@ -558,7 +564,7 @@ export function PlayApp({ code }: { code: string }) {
         />
       )}
 
-      {snap.phase === "office" && !showOrigin && !showPulseBefore && (
+      {!snap.finished && snap.phase === "office" && !showOrigin && !showPulseBefore && (
         <OfficeDesk
           teamCode={code}
           busy={busy}
@@ -580,6 +586,11 @@ export function PlayApp({ code }: { code: string }) {
           <section className="desk">
             <aside id="eth-mission-dossier" aria-label="Onderzoeksdossier" className={`panel col rail-left${rail === "mission" ? " open" : ""}`}>
               <div className="eth-rail-heading"><h2>Onderzoeksdossier</h2><button className="btn" type="button" onClick={() => setRail(null)}>Sluiten</button></div>
+              <div className="eth-case-tabs" role="group" aria-label="Dossierweergave">
+                <button className="btn" type="button" aria-pressed={dossierView==="story"} onClick={()=>setDossierView("story")}>Verhaallijn</button>
+                <button className="btn" type="button" aria-pressed={dossierView==="files"} onClick={()=>setDossierView("files")}>Bewijsstukken</button>
+              </div>
+              {dossierView==="story" ? <IncidentCasebook story={story} mission={missionId} reported={reported} compact/> : <>
               <p className="kicker">{missionTitle(missionId)}</p>
               {snap.session.sector && snap.session.sector !== "general" && <p className="muted">{sectorLine(snap.session.sector)}</p>}
               <p className="muted">Nu: {stagePuzzle ? puzzleCues[stagePuzzle.id]?.text : beat.kind === "finale" ? puzzleCues[beat.step]?.text : beat.kind === "social" ? "Kies vijf openbare sporen. Druk daarna op Dit zijn de vijf sporen." : beat.kind === "backup" ? "Vergelijk de kopieën en kies er één. Druk daarna op Deze back-up terugzetten." : spoken?.title ?? "Volg de opdracht op dit scherm."}</p>
@@ -605,12 +616,13 @@ export function PlayApp({ code }: { code: string }) {
                   </button>
                 ))}
               </div>
+              </>}
             </aside>
             <section className={`panel stage${shaking ? " shake" : ""}${event?.tone === "glitch" ? " glitch" : ""}`}>
               {sting !== null && (
                 <MissionSting
                   title={chapters.find((item) => item.id === sting)?.title ?? missionTitle(sting)}
-                  subtitle={chapters.find((item) => item.id === sting)?.subtitle ?? ""}
+                  subtitle={asSector(snap.session.sector, caseChapters.find(item=>item.id===sting)?.question ?? "")}
                   audio={audio}
                   onDone={() => setSting(null)}
                 />
@@ -709,7 +721,7 @@ export function PlayApp({ code }: { code: string }) {
         <div className="pause"><div className="panel"><p className="kicker">Pauze</p><h2>De instructeur heeft de klok stilgezet.</h2></div></div>
       )}
 
-      {cine && (
+      {cine && !snap.finished && (
         <AttackCine
           reported={reported}
           audio={audio}
@@ -774,19 +786,23 @@ export function PlayApp({ code }: { code: string }) {
       }} />}
       {evalOpen && snap.finished && <PlayerResults code={code} onClose={() => setEvalOpen(false)} />}
 
-      {training && snap.finished && !pulseComplete(awareness.pulse?.after) && (
+      {snap.finished && !reportOpen && (
+        <div className={`ending ${snap.finished.outcome === "completed" ? "win" : "fail"}`}>
+          <RestoreCine score={snap.team.score} outcome={snap.finished.outcome} confirmed={confirmedCount}
+            training={training && !pulseComplete(awareness.pulse?.after)} onDone={()=>{
+              try { sessionStorage.setItem(`eth-epilogue:${snap.session.id}:${code}`,"1"); } catch { /* optional */ }
+              setReportOpen(true);
+            }} />
+        </div>
+      )}
+
+      {training && snap.finished && reportOpen && !pulseComplete(awareness.pulse?.after) && (
         <div className="ending">
           <PulseBoard when="after" busy={busy} onSubmit={(answers) => void send("pulse", { when: "after", answers })} />
         </div>
       )}
 
-      {snap.finished?.outcome === "completed" && !reportOpen && !(training && !pulseComplete(awareness.pulse?.after)) && (
-        <div className="ending win">
-          <RestoreCine score={snap.team.score} onDone={() => setReportOpen(true)} />
-        </div>
-      )}
-
-      {snap.finished && (snap.finished.outcome !== "completed" || reportOpen) && !(training && !pulseComplete(awareness.pulse?.after)) && (
+      {snap.finished && reportOpen && !(training && !pulseComplete(awareness.pulse?.after)) && (
         <div className={`ending ${snap.finished.outcome === "completed" ? "win" : "fail"}`}>
           <div className="panel stack sd-report">
             <p className="kicker mono">{snap.team.name}</p>
@@ -832,14 +848,9 @@ export function PlayApp({ code }: { code: string }) {
                 ))}
               </details>
             )}
-            <details className="eth-report-detail">
-              <summary>Tijdlijn van het incident</summary>
-              {story.scenes.map((id) => {
-                const scene = speech(id, snap.team.phishReported);
-                if (!scene) return null;
-                const title = id === "incident" ? "De aanval begint" : asSector(snap.session.sector, scene.title);
-                return <div key={id} className="token"><strong>{title}</strong><small>{asSector(snap.session.sector, scene.kicker)}</small></div>;
-              })}
+            <details className="eth-report-detail" open>
+              <summary>Incidentdossier · {confirmedCount} van 6 bevestigd</summary>
+              <IncidentCasebook story={story} mission={missionId} reported={reported} outcome={snap.finished.outcome}/>
             </details>
             {training && (
               <div className="token">

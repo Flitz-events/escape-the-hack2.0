@@ -80,23 +80,6 @@ export function FinaleAlerts({ audio, onDone }: { audio: boolean; onDone: () => 
   );
 }
 
-export function RestoreCine({ score, onDone }: { score: number; onDone: () => void }) {
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setTimeout(onDone, 2800);
-    return () => window.clearTimeout(timer);
-  }, [onDone]);
-  return (
-    <div className="m6-restored" role="status">
-      <div className="m6-safe" aria-hidden>
-        {["NEX", "EDGE", "DNS", "AUTH", "VAULT", "LOG"].map((node) => <b key={node}>{node}</b>)}
-      </div>
-      <h2>SYSTEM RESTORED</h2>
-      <p>{score} pt</p>
-      <button className="m6-go" type="button" onClick={onDone}>Naar het rapport</button>
-    </div>
-  );
-}
 
 export function ShutdownDesk({
   step,
