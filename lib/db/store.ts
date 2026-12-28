@@ -3,6 +3,7 @@ import { makeCode, makeId } from "../codes";
 import { emptyAwareness, parseAwareness, parseMode } from "../game/awareness";
 import { parseSector, type Sector } from "../game/sector";
 import { emptyStory, parseStory } from "../game/story";
+import { feedbackAllowed, parseFeedback, parseTiming, type PilotFeedback } from "../game/pilot";
 import type { GameMode } from "../game/awareness";
 import { teamRemainingSec } from "../time";
 import type { Session, SessionRollup, SessionStatus, Team, TeamStatus } from "../types";
@@ -50,6 +51,7 @@ type TeamRow = {
   awareness_json?: string | null;
   time_adjust_sec?: number | null;
   coach_json?: string | null;
+  mission_times_json?: string | null;
 };
 
 function parse<T>(value: string, fallback: T): T {
@@ -121,6 +123,7 @@ function teamOf(row: TeamRow): Team {
     lastProgressAt: num(row.last_progress_at),
     lastSeenAt: numOrNull(row.last_seen_at),
     breachOffsetSec: numOrNull(row.breach_offset_sec),
+    missionTimes: parseTiming(parse(row.mission_times_json ?? "null", null)),
     phishReported: num(row.phish_reported) === 1,
     timeAdjustSec: num(row.time_adjust_sec),
     coach: coachNotes(row.coach_json),
@@ -130,7 +133,7 @@ function teamOf(row: TeamRow): Team {
 }
 
 const SESSION_COLS = `id, name, duration_sec, hint_penalty, hint_penalty_sec, status, started_at, pause_started_at, paused_ms, time_adjust_sec, created_at, ended_at, mode, sector, client_name, event_date`;
-const TEAM_COLS = `id, session_id, name, code, status, solved_json, hints_json, instructor_hints_json, inventory_json, events_seen_json, penalty_sec, fails, finished_at, updated_at, last_progress_at, last_seen_at, breach_offset_sec, phish_reported, story_json, awareness_json, time_adjust_sec, coach_json`;
+const TEAM_COLS = `id, session_id, name, code, status, solved_json, hints_json, instructor_hints_json, inventory_json, events_seen_json, penalty_sec, fails, finished_at, updated_at, last_progress_at, last_seen_at, breach_offset_sec, phish_reported, story_json, awareness_json, time_adjust_sec, coach_json, mission_times_json`;
 
 export async function listSessions() {
   const db = await sql();
@@ -431,6 +434,7 @@ export async function deleteSession(id: string) {
   const existing = await db.get<{ id: string }>(`SELECT id FROM sessions WHERE id = ?`, [id]);
   if (!existing) return false;
   await db.run(`DELETE FROM time_adjustments WHERE session_id = ?`, [id]);
+  await db.run(`DELETE FROM pilot_feedback WHERE session_id = ?`, [id]);
   await db.run(`DELETE FROM teams WHERE session_id = ?`, [id]);
   await db.run(`DELETE FROM sessions WHERE id = ?`, [id]);
   return true;
@@ -542,7 +546,7 @@ export async function saveSession(session: Session) {
 export async function saveTeam(previousUpdatedAt: number, team: Team) {
   const db = await sql();
   return db.run(
-    `UPDATE teams SET status = ?, solved_json = ?, hints_json = ?, instructor_hints_json = ?, inventory_json = ?, events_seen_json = ?, penalty_sec = ?, fails = ?, finished_at = ?, updated_at = ?, last_progress_at = ?, breach_offset_sec = ?, phish_reported = ?, story_json = ?, awareness_json = ? WHERE id = ? AND updated_at = ?`,
+    `UPDATE teams SET status = ?, solved_json = ?, hints_json = ?, instructor_hints_json = ?, inventory_json = ?, events_seen_json = ?, penalty_sec = ?, fails = ?, finished_at = ?, updated_at = ?, last_progress_at = ?, breach_offset_sec = ?, phish_reported = ?, story_json = ?, awareness_json = ?, mission_times_json = ? WHERE id = ? AND updated_at = ?`,
     [
       team.status,
       JSON.stringify(team.solved),
@@ -559,8 +563,42 @@ export async function saveTeam(previousUpdatedAt: number, team: Team) {
       team.phishReported ? 1 : 0,
       JSON.stringify(team.story ?? emptyStory()),
       JSON.stringify(team.awareness ?? emptyAwareness()),
+      team.missionTimes == null ? null : JSON.stringify(team.missionTimes),
       team.id,
       previousUpdatedAt,
     ],
   );
+}
+
+
+export async function listPilotFeedback(sessionId: string) {
+  const db = await sql();
+  const rows = await db.all<{ team_id: string; feedback_json: string }>(
+    "SELECT team_id, feedback_json FROM pilot_feedback WHERE session_id = ?", [sessionId],
+  );
+  const items: Record<string, PilotFeedback> = Object.create(null);
+  for (const row of rows) {
+    const feedback = parseFeedback(parse(row.feedback_json, null));
+    if (feedback) items[row.team_id] = feedback;
+  }
+  return items;
+}
+
+export async function storePilotFeedback(sessionId: string, teamId: string, value: unknown) {
+  const found = await getSession(sessionId);
+  const team = found?.teams.find(item => item.id === teamId);
+  if (!team) return { error: "Team niet gevonden in deze sessie." as const };
+  if (!feedbackAllowed(team)) return { error: "Feedback kan pas nadat dit team de crisis heeft gespeeld en is gestopt." as const };
+  const db = await sql();
+  if (value === null) {
+    await db.run("DELETE FROM pilot_feedback WHERE session_id = ? AND team_id = ?", [sessionId, teamId]);
+    return { ok: true as const };
+  }
+  const feedback = parseFeedback(value);
+  if (!feedback) return { error: "Kies twee beoordelingen van 1–10, een geldig knelpunt en maximaal 250 tekens." as const };
+  await db.run(
+    "INSERT INTO pilot_feedback (team_id, session_id, feedback_json) VALUES (?, ?, ?) ON CONFLICT(team_id) DO UPDATE SET feedback_json = excluded.feedback_json WHERE pilot_feedback.session_id = excluded.session_id",
+    [teamId, sessionId, JSON.stringify(feedback)],
+  );
+  return { ok: true as const };
 }
