@@ -109,3 +109,12 @@ De media zijn originele gegenereerde fictieve stemmen en muziek (geen opname van
 5. Bespreek de streefwaarden pas als er voldoende echte teams hebben gespeeld: finale geopend zonder handmatige Game Control-doorzetting bij minimaal 80% van de gestopte crisisteams met een volledige registratie; spelplezier en begrijpelijkheid gemiddeld 8/10. Controleer daarnaast de bestaande voor- en nameting bij de trainingsvarianten.
 
 Het rapport maakt onderscheid tussen 'bereikbaar' (voorgaande puzzels voltooid), 'afgerond' (alle puzzels van de missie opgelost) en 'finale geopend' (missie 6 bevestigd). Aantal gemeten tijden staat er altijd bij. Tijden bevatten ook denk- en dialoogtijd binnen het gemeten interval. Alleen de instructeur ziet de pilotgegevens; verzamel geen persoonsgegevens in het opmerkingenveld.
+
+## Uniforme tabletbediening — controle op de echte toestellen
+
+- Speel liggend op iPad en Android; bij 1024×768 en 1180×820 blijven timer, missie, Hulp, Dossier, Bewijs en Instellingen bereikbaar in alle zes missies.
+- Open en sluit bewijs/dossier uit iedere missie. Controleer dat de huidige opdracht zichtbaar en onveranderd blijft.
+- Vergroot de pagina met twee vingers en probeer Instellingen → Leesbaarheid → Grotere tekst. Controleer de leesbare bewijsdetails en dat scrollen bereikbaar blijft.
+- Zet geluid uit tijdens een stemfragment; controleer dat stem, muziek en effecten stoppen. Wissel een stem- of geluidspreset terwijl het geluid uit staat: dit hoort geen geluid te starten. Test de aparte geluidsknop met geluid aan.
+- Herlaad dezelfde tablet en controleer de lokale leesbaarheids- en geluidsvoorkeur. Instellingen wijzigen nooit de puzzel, score of serverklok.
+- Controleer de bevestigingsknoppen en alle selecties met aanraking, ook in de finale. Speel ten minste één volledige ronde met deelnemers zonder technische voorkennis.

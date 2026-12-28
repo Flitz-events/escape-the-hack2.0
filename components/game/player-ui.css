@@ -1,0 +1,106 @@
+/* One compact, consistent toolbar for the workday and all six missions. */
+.app-shell .topbar.eth-controlbar {
+  display: grid;
+  grid-template-columns: minmax(110px, .75fr) minmax(155px, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 14px;
+  min-height: 64px;
+  padding: 8px 12px;
+  overflow: visible;
+  flex: 0 0 auto;
+  background: #0a1622;
+  color: #e8f4fb;
+  border-bottom: 1px solid #2a4357;
+}
+.eth-control-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.eth-control-brand > div { min-width: 0; }
+.eth-control-brand strong { display: block; font-size: 13px; line-height: 1.25; letter-spacing: .045em; overflow-wrap: anywhere; }
+.eth-control-brand small { display: block; color: #b6c8d7; font-size: 12px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+.eth-control-mark { flex: 0 0 12px; height: 28px; border-radius: 3px; background: #55d5ed; }
+.eth-control-progress, .eth-control-title { min-width: 0; }
+.eth-control-title { display: flex; align-items: baseline; gap: 5px 8px; flex-wrap: wrap; }
+.eth-control-title span { flex: none; font-size: 12px; color: #a9c5d6; }
+.eth-control-title strong { font-size: 14px; line-height: 1.25; color: #eaf8ff; overflow-wrap: anywhere; }
+.eth-control-segments { display: flex; gap: 6px; list-style: none; padding: 0; margin: 4px 0 0; }
+.eth-control-segments li { flex: 1 1 0; max-width: 30px; min-width: 19px; height: 20px; border: 1px solid #385266; border-radius: 5px; background: #172a3a; color: #b7c8d5; display: grid; place-items: center; font-size: 11px; line-height: 1; }
+.eth-control-segments li.done { background: #164b3a; color: #d3ffe2; border-color: #3aab78; }
+.eth-control-segments li.current { background: #58d5e9; color: #07222d; border-color: #9af4ff; font-weight: 700; }
+.eth-control-metrics { display: flex; gap: 12px; align-items: center; }
+.eth-control-metrics small { display: block; font-size: 11px; color: #aac3d5; white-space: nowrap; line-height: 1.15; }
+.eth-control-points strong { display: block; font-size: 17px; line-height: 1.35; white-space: nowrap; }
+.eth-control-points strong span { font-size: 12px; }
+.eth-control-clock strong { display: block; color: #95edff; font-size: 25px; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.eth-control-clock.warn strong { color: #ffd07d; }
+.eth-control-clock.late strong { color: #ff9aab; }
+.eth-control-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; flex-wrap: wrap; }
+.eth-control-btn { appearance: none; min-height: 44px; min-width: 44px; padding: 8px 11px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid #36576d; border-radius: 9px; background: #14283a; color: #e7f6ff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.eth-control-btn[aria-expanded="true"] { border-color: #75e7fb; background: #214153; }
+.eth-control-btn.eth-control-help { border-color: #72d6ec; background: #1c4c62; color: #effbff; }
+.eth-control-btn:disabled { opacity: .6; cursor: default; }
+.eth-control-settings i { width: 8px; height: 8px; border: 1px solid #acc1d3; border-radius: 50%; background: #63788d; flex: none; }
+.eth-control-settings i.on { background: #4cd8a3; border-color: #4cd8a3; }
+.app-shell .eth-controlbar :is(button):focus-visible, .eth-settings-dialog :is(button,select):focus-visible, .eth-rail-heading button:focus-visible { outline: 3px solid #b1f4ff; outline-offset: 2px; }
+.office-root .topbar.eth-controlbar { background: #e6eff7; color: #17364b; border-color: #c1d1df; }
+.office-root .eth-control-brand small, .office-root .eth-control-title span, .office-root .eth-control-metrics small { color: #456477; }
+.office-root .eth-control-title strong, .office-root .eth-control-clock strong { color: #174e6e; }
+.office-root .eth-control-mark { background: #267d9f; }
+.office-root .eth-control-btn { background: #fff; color: #174e6e; border-color: #9bb9cb; }
+.office-root .eth-control-clock strong { font-size: 18px; }
+
+@media (max-width: 1160px) {
+  .app-shell .topbar.eth-controlbar { gap: 7px 10px; grid-template-columns: minmax(120px, .7fr) minmax(155px, 1fr) auto auto; }
+  .eth-control-btn { padding: 7px 9px; }
+  .eth-control-metrics { gap: 9px; }
+}
+@media (max-width: 880px) {
+  .app-shell .topbar.eth-controlbar { grid-template-columns: minmax(100px,.7fr) minmax(145px,1fr) auto; gap: 7px 10px; }
+  .eth-control-actions { grid-column: 1 / -1; justify-content: flex-end; }
+  .eth-control-title strong { font-size: 13px; }
+}
+@media (max-width: 560px) {
+  .app-shell .topbar.eth-controlbar { grid-template-columns: minmax(0,1fr) auto; }
+  .eth-control-progress { grid-row: 2; grid-column: 1 / -1; }
+  .eth-control-actions { grid-row: 3; justify-content: flex-start; }
+  .eth-control-btn { flex: 1 1 auto; }
+}
+
+/* Settings are device-local and never pause or mutate the server's timer. */
+.eth-settings-scrim { position: fixed; inset: 0; display: grid; place-items: safe center; background: #030b15b8; padding: 16px; overflow: auto; z-index: 60; }
+.eth-settings-dialog { width: min(570px,100%); max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain; background: #102334; border: 1px solid #41657b; border-radius: 16px; color: #eaf6ff; box-shadow: 0 20px 60px #0008; padding: 20px; display: grid; gap: 12px; color-scheme: dark; }
+.eth-settings-dialog header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.eth-settings-dialog h2 { font-size: 23px; }
+.eth-settings-dialog h3, .eth-settings-dialog label strong { font-weight: 600; font-size: 15px; }
+.eth-settings-dialog p, .eth-settings-dialog small { color: #c1d6e5; font-size: 14px; line-height: 1.45; display: block; margin-top: 3px; }
+.eth-setting { display: grid; grid-template-columns: minmax(0,1fr) minmax(135px, auto); align-items: center; gap: 12px; border-top: 1px solid #2f4d61; padding: 12px 0 0; }
+.eth-settings-dialog :is(button,select) { min-height: 44px; min-width: 44px; border-radius: 9px; }
+.eth-settings-dialog select { width: 100%; max-width: 220px; padding: 7px 10px; background: #0b1b2b; color: #edf7ff; border: 1px solid #426177; font: inherit; font-size: 14px; }
+.eth-settings-dialog .btn-primary { background: #62d8ef; border-color: #9aeafa; color: #0a2230; }
+.eth-settings-dialog .btn[aria-pressed="true"] { border-color: #6ae6ae; color: #b7f9d5; }
+.eth-settings-dialog .btn:disabled { opacity: .55; cursor: default; }
+@media (max-width: 480px) { .eth-setting { grid-template-columns: 1fr; gap: 8px; } .eth-settings-dialog select { max-width: none; } }
+
+/* The task areas keep their existing visual identity and layouts; increase
+   the touch surface and text only where the previous compact controls needed it. */
+.play-root .eth-rail-heading { position: sticky; top: 0; z-index: 2; background: #0d1d2b; display: flex; justify-content: space-between; gap: 8px; align-items: center; padding-bottom: 8px; }
+.eth-rail-heading h2 { font-size: 16px; line-height: 1.3; }
+.eth-rail-heading .btn { min-height: 44px; padding: 6px 12px; }
+.play-root .stage :is(.m1-list,.m1-read,.m1-pick,.sp-inbox,.sp-read,.soc-table,.soc-ask,.soc-inspect,.m4-pane,.m6-detail,.m6-scroll,.in .fp-side) { overscroll-behavior: contain; scroll-padding-block: 8px; }
+.play-root .stage :is(button,select,input):focus-visible { outline: 2px solid #a1edff; outline-offset: 2px; }
+.play-root .stage :is(.m1-filters button,.m1-search input,.m1-pick-list button,.m1-unlink,.m1-row article button,.sp-filters button,.sp-headbtn,.sp-filecard .btn,.sp-vendor button,.soc-tabs button,.soc-play,.soc-search input,.soc-filters button,.soc-picks button,.soc-table > button,.soc-ticks button,.soc-go,.m4-nora summary,.m4-damage button,.m4-x,.m4-shapes button,.m4-mini,.m4-mark,.m6-filters button,.m6-chip,.m6-mini,.fp-file header .btn) {
+  min-height: 44px;
+}
+.play-root .stage :is(.m1-filters button,.m1-pick-list strong,.sp-filters button,.soc-filters button,.soc-picks button,.soc-table > button,.m4-mini,.m6-chip,.m6-filters button) { font-size: 13px; }
+.play-root .stage :is(.sp-go,.soc-go,.m4-go,.m6-go,.btn-mint) { min-height: 48px; font-weight: 600; }
+.play-root .stage :is(.sp-headers dd,.sp-log pre,.fp-file .doc,.m6-detail pre,.m6-detail p,.rv-doc pre,.in-people q,.in-time p) { overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; }
+.play-root .stage :is(.sp-copy,.m1-read p,.m4-text p,.in-note,.soc-inspect dl div,.m4-card p) { font-size: 14px; line-height: 1.5; }
+.play-root .stage :is(.m1-pick-list button,.m4-snap,.soc-ticks button,.m6-row) { scroll-margin-block: 6px; }
+.play-root .stage :is(.m1-now,.m4-cue,.m6-cue,.soc-cue,.fp-cue) { line-height: 1.5; font-size: 15px; }
+.play-root .stage .task-readiness { font-size: 14px; }
+.play-root .assist-foot .ia-coach-copy strong { font-size: 15px; line-height: 1.35; }
+.play-root .assist-foot .ia-coach-copy small { font-size: 12px; }
+.play-root .assist-foot .ia-now .btn { min-height: 44px; max-width: 170px; }
+.play-root .assist-foot .note { line-height: 1.45; font-size: 13px; }
+.play-root .ia-clock-notice .btn, .eth-player-offline .btn { min-height: 44px; }
+.app-shell[data-reading="large"] .stage :is(.sp-copy,.m1-read p,.m4-text p,.in-note,.in-time p,.in-people q,.rv-doc pre,.sp-headers dd,.sp-log pre,.fp-file .doc,.m6-detail p,.m6-detail pre,.soc-inspect dl div,.m4-card p,.m1-now,.m4-cue,.m6-cue,.soc-cue,.fp-cue,.task-readiness) { font-size: 17px; line-height: 1.5; }
+.app-shell[data-reading="large"] .ia-dialog :is(p,li), .app-shell[data-reading="large"] .assist-foot .ia-coach-copy strong { font-size: 16px; line-height: 1.45; }
+.office-root[data-reading="large"] :is(.os-detail p,.os-note,.ia-office-start small,.mail-body,.doc p) { font-size: 17px; line-height: 1.5; }

@@ -307,7 +307,7 @@ function Files({
         </label>
         <div className="m4-filters">
           {folders.map((id) => (
-            <button key={id} className={folder === id ? "on" : ""} type="button" onClick={() => setFolder(id)}>
+            <button key={id} className={folder === id ? "on" : ""} type="button" aria-pressed={folder === id} onClick={() => setFolder(id)}>
               {id === "all" ? "Alle" : asSector(sector, id)}
             </button>
           ))}
@@ -609,7 +609,7 @@ function Copies({
         <header><h2>Beschikbare kopieën</h2></header>
         <div className="m4-list">
           {backupReports.map((report) => (
-            <button key={report.id} className={`m4-snap${compare.includes(report.id) || copy === report.id ? " on" : ""}`} type="button" onClick={() => onCompare(report.id)}>
+            <button key={report.id} className={`m4-snap${compare.includes(report.id) || copy === report.id ? " on" : ""}`} type="button" aria-pressed={compare.includes(report.id) || copy === report.id} onClick={() => onCompare(report.id)}>
               <b>{report.title}</b>
               <small>{report.time}</small>
               <small>{report.check}</small>
@@ -631,7 +631,7 @@ function Copies({
               <p><b>Verschil</b> {report.diff}</p>
               <p><b>Controle</b> {report.check}</p>
               {choosing && (
-                <button className={`m4-mini${copy === report.id ? " on" : ""}`} type="button" onClick={() => onChoose(report.id)}>
+                <button className={`m4-mini${copy === report.id ? " on" : ""}`} type="button" aria-pressed={copy === report.id} onClick={() => onChoose(report.id)}>
                   {copy === report.id ? "Deze kopie is gekozen" : "Kies deze kopie"}
                 </button>
               )}
@@ -718,7 +718,7 @@ function RestoreConsole({
             <>
               <div className="m4-picks">
                 {points.map((item) => (
-                  <button key={item.id} className={checkpoint === item.id ? "on" : ""} type="button" onClick={() => setCheckpoint(item.id)}>{item.label}</button>
+                  <button key={item.id} className={checkpoint === item.id ? "on" : ""} type="button" aria-pressed={checkpoint === item.id} onClick={() => setCheckpoint(item.id)}>{item.label}</button>
                 ))}
               </div>
               {!ran && <button className="m4-go" type="button" disabled={!checkpoint} onClick={start}>Integriteit en herstel</button>}
@@ -742,7 +742,7 @@ function RestoreConsole({
                 <>
                   <div className="m4-picks">
                     {passes.map((item) => (
-                      <button key={item.id} className={pass === item.id ? "on" : ""} type="button" onClick={() => setPass(item.id)}>{item.label}</button>
+                      <button key={item.id} className={pass === item.id ? "on" : ""} type="button" aria-pressed={pass === item.id} onClick={() => setPass(item.id)}>{item.label}</button>
                     ))}
                   </div>
                   <button className="m4-go" type="button" disabled={busy || solved || !ready} onClick={onSolve}>Spoor vastleggen</button>

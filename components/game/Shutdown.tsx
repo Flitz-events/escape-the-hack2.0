@@ -286,7 +286,7 @@ function Sessions({ step, busy, onAccess }: { step: Step; busy: boolean; onAcces
         <header><h2>Actieve sessies</h2><span className="m6-count">{finaleSessions.length}</span></header>
         <div className="m6-scroll">
           {finaleSessions.map((item) => (
-            <button key={item.id} className={`m6-card${session === item.id ? " on" : ""}`} type="button" onClick={() => setSession(item.id)}>
+            <button key={item.id} className={`m6-card${session === item.id ? " on" : ""}`} type="button" aria-pressed={session === item.id} onClick={() => setSession(item.id)}>
               <b>{item.title}</b>
               <span>{item.where}</span>
               <small>{item.note}</small>
@@ -430,7 +430,7 @@ function Revoke({ busy, onRevoke }: { busy: boolean; onRevoke: () => void }) {
   return (
     <>
       <p>De gekozen sessie hangt aan EDGE, AUTH en de export-node. De log blijft bewaard.</p>
-      <button className={`m6-chip${sure ? " on" : ""}`} type="button" onClick={() => setSure(true)}>Ik trek deze sessie in</button>
+      <button className={`m6-chip${sure ? " on" : ""}`} type="button" aria-pressed={sure} onClick={() => setSure(true)}>Ik trek deze sessie in</button>
       <button className="m6-go" type="button" disabled={busy || !sure} onClick={onRevoke}>Lijn verbreken</button>
     </>
   );
@@ -456,7 +456,7 @@ function Seals({ busy, inventory, onSolve }: { busy: boolean; inventory: Token[]
       <p>{picked ? `Gekozen: ${inventory.find((token) => token.id === picked)?.label ?? picked}. Kies nu een systeem.` : "Kies een token."}</p>
       <div className="m6-chips">
         {inventory.map((token) => (
-          <button key={token.id} className={`m6-chip${picked === token.id ? " on" : ""}`} type="button" draggable onDragStart={(event) => event.dataTransfer.setData("token", token.id)} onClick={() => setPicked(token.id)}>{token.label}</button>
+          <button key={token.id} className={`m6-chip${picked === token.id ? " on" : ""}`} type="button" aria-pressed={picked === token.id} draggable onDragStart={(event) => event.dataTransfer.setData("token", token.id)} onClick={() => setPicked(token.id)}>{token.label}</button>
         ))}
       </div>
       {sealNodes.map((node) => (
@@ -488,7 +488,7 @@ function Checks({ busy, onBackup }: { busy: boolean; onBackup: (checks: string[]
       <p>Vink wat klopt. Er staat nog één lijn open die niet bij de schone set hoort.</p>
       <div className="m6-chips">
         {restoreChecks.map((item) => (
-          <button key={item.id} className={`m6-chip${checks.includes(item.id) ? " on" : ""}`} type="button" onClick={() => toggle(item.id)}>{item.label}</button>
+          <button key={item.id} className={`m6-chip${checks.includes(item.id) ? " on" : ""}`} type="button" aria-pressed={checks.includes(item.id)} onClick={() => toggle(item.id)}>{item.label}</button>
         ))}
       </div>
       <button className="m6-go" type="button" disabled={busy || checks.length === 0} onClick={() => onBackup(checks)}>Controle vastleggen</button>
@@ -545,7 +545,7 @@ function CloseStep({ step, busy, inventory, onSolve }: { step: Step; busy: boole
           <p>{picked ? `Gekozen: ${inventory.find((token) => token.id === picked)?.label ?? picked}` : "Kies een vondst."}</p>
           <div className="m6-chips">
             {inventory.map((token) => (
-              <button key={token.id} className={`m6-chip${picked === token.id ? " on" : ""}`} type="button" draggable onDragStart={(event) => event.dataTransfer.setData("token", token.id)} onClick={() => setPicked(token.id)}>{token.label}</button>
+              <button key={token.id} className={`m6-chip${picked === token.id ? " on" : ""}`} type="button" aria-pressed={picked === token.id} draggable onDragStart={(event) => event.dataTransfer.setData("token", token.id)} onClick={() => setPicked(token.id)}>{token.label}</button>
             ))}
           </div>
           <TaskReadiness ready={ready} missing={`${order.filter(Boolean).length}/${shutdownSteps.length} plekken ingevuld.`} />
