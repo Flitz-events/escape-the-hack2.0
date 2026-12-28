@@ -504,6 +504,7 @@ export function AdminApp() {
               {item.label}
             </button>
           ))}
+        <a className="gcc-doc-link" href="/admin/documenten" data-testid="admin-documents">Documentencentrum</a>
         </nav>
         <button className="gcc-quit" type="button" onClick={() => void fetch("/api/admin/logout", { method: "POST" }).then(() => setAuthed(false))}>Afmelden</button>
       </aside>

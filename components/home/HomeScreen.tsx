@@ -44,7 +44,10 @@ export function HomeScreen() {
           <input id="code" data-testid="join-code" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={12} value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} placeholder="K7MP4Q2R" />
           {error && <p className="note">{error}</p>}
           <button className="btn btn-primary" data-testid="join-submit" type="submit">Systeem openen</button>
-          <a className="linkish" href="/admin">Instructeur</a>
+          <div className="home-staff-links">
+            <a className="linkish" href="/admin">Instructeur</a>
+            <a className="linkish" href="/admin/documenten" data-testid="documents-entry">Documentencentrum</a>
+          </div>
           <DemoJumps />
         </form>
       </div>
