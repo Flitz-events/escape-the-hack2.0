@@ -15,6 +15,10 @@ export function linkArchiveSource(pins: ArchivePin[], claim: string, id: string)
   return [...pins.filter(pin=>pin.claim!==claim),{id,claim}];
 }
 
+export function unlinkArchiveSource(pins: ArchivePin[], claim: string) {
+  return pins.filter(pin=>pin.claim!==claim);
+}
+
 export function archiveFilled(pins: ArchivePin[]) {
   return claims.filter(q=>pins.some(pin=>pin.claim===q.id)).length;
 }

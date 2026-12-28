@@ -133,3 +133,14 @@ test("visible office tasks match the existing 3-of-4 trigger",async()=>{
   assert.equal(phishReady(["astra","doc-contract"]),false);
   assert.equal(phishDue(0,PHISH_AFTER_MS),true);
 });
+
+
+test("een gekoppelde bron kan veilig worden vrijgemaakt en opnieuw gekoppeld",async()=>{
+  const {unlinkArchiveSource,linkArchiveSource}=await import("../lib/game/archive-guide");
+  const pins=[{id:"dock-shot",claim:"who"},{id:"mara-lead",claim:"where"}];
+  const cleared=unlinkArchiveSource(pins,"where");
+  assert.deepEqual(cleared,[pins[0]]);
+  const corrected=linkArchiveSource(cleared,"who","mara-lead");
+  assert.deepEqual(linkArchiveSource(corrected,"where","dock-shot"),[{id:"mara-lead",claim:"who"},{id:"dock-shot",claim:"where"}]);
+  assert.equal(pins.length,2);
+});

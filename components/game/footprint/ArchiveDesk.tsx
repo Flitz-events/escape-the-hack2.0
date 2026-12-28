@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { claims, sources } from "@/lib/game/footprint";
-import { archiveFilled, archiveQuestions, archiveSources, linkArchiveSource, type ArchivePin } from "@/lib/game/archive-guide";
+import { archiveFilled, archiveQuestions, archiveSources, linkArchiveSource, unlinkArchiveSource, type ArchivePin } from "@/lib/game/archive-guide";
 import { asSector } from "@/lib/game/sector";
 import { useSector } from "../SectorSkin";
 import { clearDraft, useDraft } from "./draft";
@@ -49,7 +49,7 @@ export function ArchivePuzzle({solved,busy,onSolve}:{solved:boolean;busy:boolean
     </header>
     <div className="eth-archive-scroll" ref={scroll}>
       {review ? <ol className="eth-archive-review">
-        {claims.map((q,n)=><li key={q.id}><div><strong>{skin(q.label)}</strong><span>{skin(sources.find(s=>s.id===pins.find(pin=>pin.claim===q.id)?.id)?.title??"Nog niet gekoppeld")}</span></div><button className="btn" type="button" onClick={()=>go(n)}>Wijzigen</button></li>)}
+        {claims.map((q,n)=><li key={q.id}><div><strong>{skin(q.label)}</strong><span>{skin(sources.find(s=>s.id===pins.find(pin=>pin.claim===q.id)?.id)?.title??"Nog niet gekoppeld")}</span></div><div className="eth-archive-review-actions"><button className="btn" type="button" onClick={()=>go(n)}>Wijzigen</button>{!solved&&!busy&&pins.some(pin=>pin.claim===q.id)&&<button className="btn" type="button" onClick={()=>setPins(unlinkArchiveSource(pins,q.id))}>Verwijderen</button>}</div></li>)}
       </ol> : open ? <div className="eth-archive-source">
         <button type="button" className="btn" onClick={()=>setSelected(null)}>← Alle bronnen</button>
         <Mission1SourceContent source={open}/>

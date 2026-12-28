@@ -192,6 +192,7 @@
 .eth-archive-review { list-style:none;padding:0;display:grid;gap:8px; }
 .eth-archive-review li { display:flex;align-items:center;justify-content:space-between;gap:12px;background:#13283a;border:1px solid #34566e;border-radius:9px;padding:10px; }
 .eth-archive-review li span,.eth-archive-review li strong { display:block;line-height:1.4; }
+.eth-archive-review-actions { display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;flex-shrink:0; }
 .eth-archive-review li span { color:#bdd7e5; }
 .eth-archive-foot { display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:9px;background:#102436;border-radius:10px;flex:none; }
 .eth-archive-foot button,.eth-archive-review button { min-height:48px; }
