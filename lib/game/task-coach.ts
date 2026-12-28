@@ -3,7 +3,7 @@ import { chapters } from "./content";
 
 /** Free instructions about the interface and approach, not the answer key. */
 export const taskSteps: Record<string, readonly string[]> = {
-  "ch1-bays": ["Lees een bron links en kijk welke vraag die beantwoordt.", "Koppel één bron aan één vraag. Herhaal voor de zes vragen.", "Open Onderzoeksbord en kies Verbanden indienen."],
+  "ch1-bays": ["Lees de vraag bovenaan. Open een bericht uit de beschikbare bronnen.", "Lees de informatie en kies Bron koppelen als die past. Herhaal voor de zes vragen.", "Controleer jullie zes koppelingen en kies Verbanden indienen."],
   "ch1-login": ["Vergroot de foto met + en bekijk de details.", "Tik de plekken met informatie aan. Tik nog eens om een markering te wissen.", "Kies Details vastleggen."],
   "ch1-nodes": ["Lees één vraag en zoek het bewijsstuk dat daar bij past.", "Tik het bewijsstuk en daarna de vraag aan. Herhaal voor alle vragen.", "Kies Bord controleren."],
   "ch1-ports": ["Gebruik de informatie die jullie al hebben verzameld.", "Kies het evenement, de naam en de volgende stap.", "Kies Reconstructie vastleggen."],

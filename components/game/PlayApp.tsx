@@ -213,9 +213,11 @@ export function PlayApp({ code }: { code: string }) {
     setMusic(scene);
     // Browsers may require a real user gesture before starting media.
     const retry = () => setMusic(scene);
+    window.addEventListener("click", retry);
     window.addEventListener("pointerdown", retry);
     window.addEventListener("keydown", retry);
     return () => {
+      window.removeEventListener("click", retry);
       window.removeEventListener("pointerdown", retry);
       window.removeEventListener("keydown", retry);
       stopMusic();

@@ -22,7 +22,7 @@ export type AwarenessState = {
 export const PULSE = [
   {
     id: "mail",
-    prompt: "Een bekende naam vraagt per mail om een bestand te openen. Wat doe je eerst?",
+    prompt: "Je krijgt onverwacht een bijlage van iemand die je kent. Wat doe je eerst?",
     choices: [
       { id: "open", label: "De bijlage openen, de naam is bekend" },
       { id: "check", label: "Controleren via een kanaal dat je al kent" },
@@ -31,7 +31,7 @@ export const PULSE = [
   },
   {
     id: "public",
-    prompt: "Een collega wil een foto van de interne planning én van een badge op social media zetten voor het bedrijfsfeest. Wat doe je?",
+    prompt: "Een collega wil de interne planning en een toegangspas op sociale media plaatsen. Wat doe je?",
     choices: [
       { id: "post", label: "Plaatsen, er staat geen wachtwoord op" },
       { id: "hold", label: "Niet plaatsen. Planning en badges blijven intern" },
@@ -40,7 +40,7 @@ export const PULSE = [
   },
   {
     id: "supplier",
-    prompt: "Een leverancier vraagt om een extra account.",
+    prompt: "Een leverancier vraagt per mail om een extra account. Wat doe je?",
     choices: [
       { id: "grant", label: "Het account meteen aanmaken" },
       { id: "known", label: "Alleen via het bekende contact, met beperkte rechten" },
@@ -49,7 +49,7 @@ export const PULSE = [
   },
   {
     id: "backup",
-    prompt: "Bestanden zijn onbruikbaar. Iemand stuurt een onbekend herstelprogramma.",
+    prompt: "Bestanden werken niet meer. Iemand stuurt een onbekend herstelprogramma. Wat doe je?",
     choices: [
       { id: "run", label: "Het programma starten om tijd te winnen" },
       { id: "procedure", label: "De incidentprocedure volgen en het programma niet starten" },

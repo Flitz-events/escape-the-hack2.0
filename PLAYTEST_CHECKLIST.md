@@ -125,6 +125,18 @@ Het rapport maakt onderscheid tussen 'bereikbaar' (voorgaande puzzels voltooid),
 - Open NORA vanuit iedere missie, lees één stap, klik vooruit en achteruit en sluit de uitleg. De gekozen puzzelinvoer moet blijven staan; er is geen hintstraf en de klok loopt door.
 - Controleer de begrippen in de hulp en de teamtip; die zijn optioneel en veranderen geen oplossing.
 - Navigeer bewust naar een andere bron in missies 2–6. De tab met het label Opdracht blijft herkenbaar. Naar de opdracht brengt jullie terug zonder bronnen te verbergen.
-- In het archief van missie 1 verschijnt het label bij Bronnen, en bij het Onderzoeksbord zodra alle koppelingen gevuld zijn. Dit betekent niet dat de koppelingen correct zijn.
+- In het archief van missie 1 is één vraag actief. Open een bron, koppel, en wijzig indien nodig. Indienen wordt pas mogelijk na alle zes koppelingen; dit bevestigt niet dat de antwoorden correct zijn.
 - Controleer uitleg bij een nog niet actieve bevestigingsknop. De aanwijzing gaat over ontbrekende invoer, niet over de juistheid.
 - Noteer voor elk team waar zij de opdracht niet begrepen, tijd per missie, gevraagde hints, en wat de instructeur moest uitleggen. Vergelijk bij een volgende pilot.
+
+
+## Hertest feedback 28 december 2026
+
+- [ ] Trainingsvariant: vier meetvragen één voor één; vorige/volgende; antwoord bij teruggaan blijft geselecteerd; laatste bevestiging bereikbaar. Herhaal de nameting.
+- [ ] Mara: start video met native bediening op een echte iPad. Pauzeer, hervat, zet geluid aan/uit en controleer één ondertitel. Blokkeer de media tijdelijk en probeer de leesversie. Startknop blijft bereikbaar.
+- [ ] Instellingen → Geluid testen: hoor beide tonen of laat de deelnemer aangeven dat geluid ontbreekt. Geen automatisch bewijs dat het geluid hoorbaar is.
+- [ ] Kantoor: NORA toont de eerstvolgende bron en teller; directe bronknop opent de juiste informatie. Controleer drie groepen en de drie-minutenfallback afzonderlijk.
+- [ ] Verdachte mail: vergelijk de volledige adressen, de tijdsdruk en de ongewone bijlage. Melden geeft +200; KADE legt uit dat dit de aanval niet heeft veroorzaakt.
+- [ ] Missie 1: lees één vraag en één bron tegelijk. Alle dertien bronnen bereikbaar zonder geneste scrollkolommen; een gekoppelde bron kan niet dubbel worden gebruikt. Wijzig een koppeling, dien bewust een foute set in, herstel daarna de fout.
+- [ ] Onderzoeksbord en recon: opties niet in antwoordvolgorde; de bestaande juiste antwoorden worden nog wel geaccepteerd.
+- [ ] Daarna alle missies 2–6 met deelnemers zonder voorkennis. Noteer tijd, hintniveau en concrete blokkades per opdracht. Beoordeel pas na die ronde of verdere vereenvoudiging nodig is.

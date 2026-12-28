@@ -1,129 +1,74 @@
 "use client";
-
-import { useEffect, useState } from "react";
-import { puzzleCues } from "@/lib/game/content";
+import { useEffect, useRef, useState } from "react";
 import { claims, sources } from "@/lib/game/footprint";
-import { Mission1Briefing } from "./Briefing";
+import { archiveFilled, archiveQuestions, archiveSources, linkArchiveSource, unlinkArchiveSource, type ArchivePin } from "@/lib/game/archive-guide";
+import { asSector } from "@/lib/game/sector";
+import { useSector } from "../SectorSkin";
 import { clearDraft, useDraft } from "./draft";
-import { Mission1EvidenceBoard } from "./EvidenceBoard";
-import type { DeskMode, FilterId, Pin } from "./meta";
-import { Mission1SourceExplorer } from "./SourceExplorer";
-import { Mission1Intro, Mission1SourceViewer } from "./SourceViewer";
+import { Mission1SourceContent } from "./SourceViewer";
+import { typeLabel } from "./meta";
 import "./desk.css";
 
-export function ArchivePuzzle({
-  solved,
-  busy,
-  onSolve,
-}: {
-  solved: boolean;
-  busy: boolean;
-  onSolve: (payload: unknown) => void;
-}) {
-  const [pins, setPins] = useDraft<Pin[]>("ch1-bays", []);
-  const [seen, setSeen] = useDraft<string[]>("ch1-bays-seen", []);
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [mode, setMode] = useState<DeskMode>("sources");
-  const [linking, setLinking] = useState(false);
-  const [filter, setFilter] = useState<FilterId>("all");
-  const [query, setQuery] = useState("");
-  const [more, setMore] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const open = sources.find((source) => source.id === openId) ?? null;
-  const cue = puzzleCues["ch1-bays"];
-  const filled = claims.filter((item) => pins.some((pin) => pin.claim === item.id)).length;
+const ordered = archiveSources();
 
-  useEffect(() => {
-    if (solved) clearDraft("ch1-bays");
-  }, [solved]);
+export function ArchivePuzzle({solved,busy,onSolve}:{solved:boolean;busy:boolean;onSolve:(payload:unknown)=>void}) {
+  const sector = useSector();
+  const skin = (text:string)=>asSector(sector,text);
+  const [pins,setPins] = useDraft<ArchivePin[]>("ch1-bays",[]);
+  const [index,setIndex] = useState(0);
+  const [selected,setSelected] = useState<string|null>(null);
+  const [review,setReview] = useState(false);
+  const scroll = useRef<HTMLDivElement>(null);
+  const question = claims[index];
+  const linked = pins.find(pin=>pin.claim===question.id);
+  const open = sources.find(source=>source.id===selected);
+  const filled = archiveFilled(pins);
+  const unavailable = open && pins.some(pin=>pin.id===open.id && pin.claim!==question.id);
 
-  useEffect(() => {
-    if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(null), 2200);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
+  useEffect(()=>{ if(solved)clearDraft("ch1-bays"); },[solved]);
+  useEffect(()=>{scroll.current?.scrollTo({top:0});},[index,selected,review]);
 
-  function openSource(id: string, link = !pins.some((pin) => pin.id === id)) {
-    setOpenId(id);
-    setMode("sources");
-    setLinking(link);
-    setSeen((current) => (current.includes(id) ? current : [...current, id]));
-  }
-
-  function linkTo(claimId: string) {
-    if (!open || solved) return;
-    const label = claims.find((item) => item.id === claimId)?.label ?? "deze vraag";
-    const already = pins.some((pin) => pin.id === open.id && pin.claim === claimId);
-    if (!already) {
-      setPins((current) => [
-        ...current.filter((item) => item.id !== open.id && item.claim !== claimId),
-        { id: open.id, claim: claimId },
-      ]);
+  function go(n:number) { setIndex(n);setSelected(null);setReview(false); }
+  function link() {
+    if(!open || unavailable || solved || busy) return;
+    const next = linkArchiveSource(pins,question.id,open.id);
+    setPins(next);
+    if(archiveFilled(next)===claims.length){setReview(true);setSelected(null);}
+    else {
+      const firstMissing = claims.findIndex(q=>!next.some(pin=>pin.claim===q.id));
+      go(firstMissing<0?index:firstMissing);
     }
-    setLinking(false);
-    setNotice(`Gekoppeld aan: ${label}`);
   }
 
-  function unlink(claimId: string) {
-    setPins((current) => current.filter((row) => row.claim !== claimId));
-    setLinking(false);
-    setNotice("Koppeling verwijderd");
-  }
-
-  return (
-    <div className="m1-desk" data-mode={mode}>
-      <Mission1Briefing
-        filled={filled}
-        total={claims.length}
-        open={more}
-        mode={mode}
-        text={cue?.text}
-        action={cue?.action}
-        onToggle={() => setMore((value) => !value)}
-        onMode={setMode}
-      />
-      {mode === "board" ? (
-        <Mission1EvidenceBoard
-          pins={pins}
-          filled={filled}
-          busy={busy}
-          solved={solved}
-          onOpen={(id) => openSource(id)}
-          onRevise={(id) => openSource(id, true)}
-          onUnlink={unlink}
-          onSources={() => setMode("sources")}
-          onSubmit={() => onSolve({ pins })}
-        />
-      ) : (
-        <div className="m1-work">
-          <Mission1SourceExplorer
-            query={query}
-            filter={filter}
-            openId={openId}
-            seen={seen}
-            pins={pins}
-            onQuery={setQuery}
-            onFilter={setFilter}
-            onOpen={openSource}
-          />
-          <div className="m1-stage">
-            {open ? (
-              <Mission1SourceViewer
-                source={open}
-                pins={pins}
-                solved={solved}
-                linking={linking}
-                notice={notice}
-                onToggleLink={() => setLinking((value) => !value)}
-                onAssign={linkTo}
-                onUnlink={unlink}
-              />
-            ) : (
-              <Mission1Intro filled={filled} total={claims.length} />
-            )}
-          </div>
-        </div>
-      )}
+  return <section className="eth-archive" aria-label="Wat wist KADE?">
+    <header className="eth-archive-head">
+      <div><p className="kicker">NORA · Wat wist KADE?</p>
+        <h2>{review?"Controleer jullie zes verbanden":skin(archiveQuestions[question.id])}</h2>
+        <p>{review?"Bekijk jullie keuzes en pas ze aan als dat nodig is.":"KADE gebruikte openbare informatie. Zoek de bron die deze vraag beantwoordt."}</p></div>
+      <div className="eth-archive-counter"><strong>{filled}/6 gekoppeld</strong><progress value={filled} max={claims.length} aria-label="Bronnen gekoppeld"/><span>{review?"Controle":"Vraag "+(index+1)+" van "+claims.length}</span></div>
+    </header>
+    <div className="eth-archive-scroll" ref={scroll}>
+      {review ? <ol className="eth-archive-review">
+        {claims.map((q,n)=><li key={q.id}><div><strong>{skin(q.label)}</strong><span>{skin(sources.find(s=>s.id===pins.find(pin=>pin.claim===q.id)?.id)?.title??"Nog niet gekoppeld")}</span></div><div className="eth-archive-review-actions"><button className="btn" type="button" onClick={()=>go(n)}>Wijzigen</button>{!solved&&!busy&&pins.some(pin=>pin.claim===q.id)&&<button className="btn" type="button" onClick={()=>setPins(unlinkArchiveSource(pins,q.id))}>Verwijderen</button>}</div></li>)}
+      </ol> : open ? <div className="eth-archive-source">
+        <button type="button" className="btn" onClick={()=>setSelected(null)}>← Alle bronnen</button>
+        <Mission1SourceContent source={open}/>
+        {unavailable && <p role="status">Deze bron is al aan een andere vraag gekoppeld. Kies een andere bron of wijzig de eerdere koppeling.</p>}
+      </div> : <div className="eth-archive-grid">
+        {ordered.map(source=>{
+          const other = pins.some(pin=>pin.id===source.id&&pin.claim!==question.id);
+          return <button key={source.id} type="button" className={linked?.id===source.id?"on":""} aria-pressed={linked?.id===source.id} onClick={()=>setSelected(source.id)}>
+            <small>{typeLabel[source.kind]}</small><strong>{skin(source.title)}</strong><span>{skin(source.author)}</span>{other&&<small>Al gekoppeld</small>}
+          </button>;
+        })}
+      </div>}
     </div>
-  );
+    <footer className="eth-archive-foot">
+      {review ? <><button className="btn" type="button" onClick={()=>go(0)}>Terug naar vragen</button><button type="button" className="btn btn-primary" disabled={busy||solved||filled!==claims.length} onClick={()=>onSolve({pins})}>Verbanden indienen</button></> :
+        <><button className="btn" type="button" disabled={index===0||busy} onClick={()=>go(index-1)}>Vorige vraag</button>
+        <button className="btn" type="button" onClick={()=>{setReview(true);setSelected(null);}}>Bekijk koppelingen</button>
+        {open?<button className="btn btn-primary" type="button" disabled={busy||solved||Boolean(unavailable)} onClick={link}>Bron koppelen</button>:
+          linked?<button className="btn btn-primary" type="button" onClick={()=>index===claims.length-1?setReview(true):go(index+1)}>Volgende vraag</button>:<span>Kies eerst een bron.</span>}</>}
+    </footer>
+  </section>;
 }

@@ -99,3 +99,48 @@ test("begrippen horen uitsluitend bij bestaande opdrachten en hebben korte defin
     for(const term of terms) assert.ok(term.term && term.meaning.length>0 && term.meaning.length<200);
   }
 });
+
+test("guided archive retains all 13 original sources in mixed order and six original questions",async()=>{
+  const {archiveSources,archiveQuestions,archiveFilled,linkArchiveSource}=await import("../lib/game/archive-guide");
+  const {sources,claims}=await import("../lib/game/footprint");
+  const {grade}=await import("../lib/game/grade");
+  assert.equal(archiveSources().length,sources.length);
+  assert.equal(new Set(archiveSources().map(x=>x.id)).size,13);
+  assert.notDeepEqual(archiveSources().map(x=>x.id),sources.map(x=>x.id));
+  assert.equal(Object.keys(archiveQuestions).length,claims.length);
+  let pins: {id:string;claim:string}[]=[];
+  pins=linkArchiveSource(pins,"who","mara-lead");
+  assert.equal(archiveFilled(pins),1);
+  assert.deepEqual(linkArchiveSource(pins,"where","mara-lead"),pins);
+  pins=linkArchiveSource(pins,"who","news-week");
+  assert.equal(archiveFilled(pins),1);
+  pins=linkArchiveSource(pins,"who","mara-lead");
+  for(const [claim,id] of [["where","dock-shot"],["vendor","helix-floor"],["leak","adler-table"],["trust","helix-card"],["public","berg-vrij"]]) pins=linkArchiveSource(pins,claim,id);
+  assert.equal(archiveFilled(pins),6);
+  assert.equal(grade("ch1-bays",{pins}).ok,true);
+  assert.equal(grade("ch1-bays",{pins:linkArchiveSource(pins,"who","news-week")}).ok,false);
+});
+test("moving options never removes or adds an answer",async()=>{
+  const {reorderChoices}=await import("../lib/game/archive-guide");
+  assert.deepEqual(reorderChoices(["A","B","C"],[1,2,0]),["B","C","A"]);
+  assert.deepEqual(reorderChoices(["A","B","C"],[1,1,0]),["A","B","C"]);
+});
+test("visible office tasks match the existing 3-of-4 trigger",async()=>{
+  const {officeProgress,phishReady,phishDue,PHISH_AFTER_MS}=await import("../lib/game/office");
+  assert.equal(officeProgress([]).filter(task=>task.done).length,0);
+  assert.equal(officeProgress(["mail-helix","vendor-helix","doc-contract"]).filter(task=>task.done).length,1);
+  assert.equal(phishReady(["astra","doc-plan","doc-contract"]),true);
+  assert.equal(phishReady(["astra","doc-contract"]),false);
+  assert.equal(phishDue(0,PHISH_AFTER_MS),true);
+});
+
+
+test("een gekoppelde bron kan veilig worden vrijgemaakt en opnieuw gekoppeld",async()=>{
+  const {unlinkArchiveSource,linkArchiveSource}=await import("../lib/game/archive-guide");
+  const pins=[{id:"dock-shot",claim:"who"},{id:"mara-lead",claim:"where"}];
+  const cleared=unlinkArchiveSource(pins,"where");
+  assert.deepEqual(cleared,[pins[0]]);
+  const corrected=linkArchiveSource(cleared,"who","mara-lead");
+  assert.deepEqual(linkArchiveSource(corrected,"where","dock-shot"),[{id:"mara-lead",claim:"who"},{id:"dock-shot",claim:"where"}]);
+  assert.equal(pins.length,2);
+});

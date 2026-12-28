@@ -8,7 +8,7 @@ Kies bij het aanmaken de modus **Escape Room**. De modi Cyber Awareness en NIS2 
 
 1. Start de app op de laptop (`npm run dev` of, na een build, `npm start`). De server luistert op het hele netwerk, niet alleen op localhost.
 2. Open op de laptop **`/admin`**. Dat is het instructeurscherm. De link staat ook op de startpagina als **Instructeur**.
-3. Wachtwoord: de waarde van **`ADMIN_PASSWORD`** in de omgeving van de laptop (zie `.env.example`). Staat die variabele leeg, dan toont het inlogscherm zelf het ingebouwde standaardwachtwoord. Zet `ADMIN_PASSWORD` voordat de laptop buiten het evenement-wifi bereikbaar is. Het wachtwoord staat hier niet.
+3. Wachtwoord: de waarde van **`ADMIN_PASSWORD`** in de omgeving van de laptop (zie `.env.example`). In productie is deze variabele verplicht; alleen lokaal ontwikkelen kent een ontwikkelwachtwoord. Zet `ADMIN_PASSWORD` voordat de laptop buiten het evenement-wifi bereikbaar is. Het wachtwoord staat hier niet.
 4. Maak een sessie:
    - Naam, bijvoorbeeld de naam van het bedrijf.
    - Duur: standaard 60 minuten. Knoppen: 30, 45, 60, 75, 90. Toegestaan is 10 tot 180.
@@ -50,7 +50,7 @@ Het team moet **drie van deze vier groepen** openen. Bewaren in het dossier is n
 3. Eén van deze drie: mail **Crew voor de bijeenkomst**, leverancier **Helix Events**, of document **Overeenkomst vloerpartner**.
 4. Agenda **Over 3 dagen · Nexora Day**.
 
-Daarna: stip op de bel en op Mail. De nieuwe mail heet **Definitieve planning Nexora Day**. Afzender oogt als Helix, het adres is `planning@helix-event.co`.
+Daarna: stip op de bel en op Mail. De nieuwe mail heet **URGENT: Definitieve planning Nexora Day**. Afzender oogt als Helix, het adres is `planning@helix-event.co`.
 
 - **Melden als verdacht:** de aanval start, KADE zegt dat ze de mail herkenden, en bij NORA staat **Verdachte mail gemeld · +200**. Die 200 punten zitten in de score.
 - **Bijlage openen:** dezelfde aanval, langere KADE-tekst, geen 200 punten. Op het eindscherm staat dan **niet gemeld**.
@@ -59,7 +59,7 @@ Een fout antwoord later kost geen tijd. Alleen een hint van het team kost tijd, 
 
 ### Tussen de missies
 
-Na **Onderzoek starten** slaat het spel de eerste KADE- en missie-1-tekst over. Die zaten al in de film. Daarna, steeds met de klok aan:
+Na **Onderzoek starten** volgt de introductie bij missie 1. Daarna, steeds met de klok aan:
 
 - Na missie 1: KADE **Wat hij al wist**, NORA **Openbare informatie**, dan missie 2.
 - Midden in missie 2, na de afzender en vóór de bijlage: KADE **Het teken**.
@@ -84,7 +84,7 @@ Tokens die het team bewaart: **N74192**, **DOCK-244**, **ROUTE-7**, **SEAL**, **
 
 ### Missie 1 — Digital Footprint
 
-**1. Wat wist KADE?** Twaalf openbare kaarten. Per bron één verband, daarna **Verbanden indienen**. Vijf juiste koppels:
+**1. Wat wist KADE?** Dertien openbare bronnen. Eén actieve vraag tegelijk: open een bron, koppel hem en ga verder. Na zes koppelingen kun je **Verbanden indienen**. Zes juiste koppels:
 
 | Bron op het scherm | Verband |
 | --- | --- |
@@ -93,10 +93,11 @@ Tokens die het team bewaart: **N74192**, **DOCK-244**, **ROUTE-7**, **SEAL**, **
 | Vloer en rigging | Welke partner meebouwt |
 | Run-of-show (S. Adler, planning op tafel) | Wie te veel deelde |
 | Helix Events (partnergids) | Waarom een mail van die partner geloofwaardig is |
+| Twee weken de bergen in | Openbaar, zonder bedrijfsinformatie |
 
 Nieuws, Vale, de kantine, de kwartaalpost, de parkloop, de late shift en de pas bij de koffie horen er niet in. Fout: NORA, niets vastgelegd. Geen token.
 
-Vastgelopen: “Vijf verschillende bronnen. Mara leidt. De foto noemt de zaal. De partnerpost noemt Helix. Adler fotografeerde de planning. De partnergids maakt een mail van die naam geloofwaardig.”
+Vastgelopen: “Zes verschillende bronnen. De bergpost is openbaar zonder interne bedrijfsdetails. Mara leidt. De foto noemt de zaal. De partnerpost noemt Helix. Adler fotografeerde de planning. De partnergids maakt een mail van die naam geloofwaardig.”
 
 **2. De foto.** Inzoomen op de tafel. Markeer **bord**, **vel** (de planning), **pas** en **keycord**. Niet de mok, niet de plant. Fout als een van die vier mist of als mok of plant mee is gemarkeerd. Geen token.
 
@@ -214,7 +215,7 @@ Vastgelopen: “Niet het laatste getal herhalen. Kijk hoe het gat tussen de geta
 
 Vastgelopen: “ROUTE-7: zet de rotor op 07 tot er SEAL staat, en kies vierkant.”
 
-**16. Back-up.** Kies **Nachtelijke Kluis** (gisteren 03:10, generatie 22, alleen backup-svc van VAULT naar LOG). Niet Live Mirror (vandaag 09:40, generatie 23, waarde wijkt af). Niet Shared Recovery (hash lijkt goed, maar er ging een kopie naar planning@helix-event.co). Geen token. Dit is de enige back-upkeuze in de gewone flow. Het id dat het spel bewaart is **kluis-nacht**.
+**16. Back-up.** Kies **Nachtelijke Kluis** (gisteren 03:10, generatie 22, alleen backup-svc van VAULT naar LOG). Niet Live Mirror (vandaag 09:40, generatie 23, waarde wijkt af). Niet Shared Recovery (hash lijkt goed, maar er ging een kopie naar planning@helix-event.co). Geen token. Bij het afzonderlijke herstelvervolg kies je zo nodig opnieuw Nachtelijke Kluis. Het id dat het spel bewaart is **kluis-nacht**.
 
 Vastgelopen: “Nieuw is hier slechter. Gelijk uitziende hash is niet genoeg als de log een kopie naar buiten toont.”
 
