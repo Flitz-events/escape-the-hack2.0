@@ -73,6 +73,8 @@ function gradePhoto(body: Record<string, unknown>): Grade {
   return { ok: true };
 }
 
+const boardLabels: Record<string, string> = { lead: "wie leidt het evenement", place: "waar het plaatsvindt", vendor: "wie de leverancier is", leak: "welk spoor gelekt is", trust: "waarom de leverancier geloofwaardig leek" };
+
 function gradeBoard(body: Record<string, unknown>): Grade {
   const links = record(body.links);
   const keys = Object.keys(boardKey);
@@ -206,13 +208,15 @@ function gradePlaces(body: Record<string, unknown>): Grade {
   return ok ? { ok: true } : nora(`${[text(places.vale)==="kantine",text(places.crew)==="dok",text(places.okonkwo)==="rek",text(places.crowe)==="kantoor"].filter(Boolean).length} van de 4 personen staan op de juiste plek. Vergelijk de beelden en verklaringen opnieuw.`, "mismatch");
 }
 
+const shareKey = { setting: "19:04", opened: "19:06", message: "19:05" } as const;
+
 function gradeShare(body: Record<string, unknown>): Grade {
   if (!text(body.setting) || !text(body.opened) || !text(body.message)) return nora("Koppel de deelinstelling, de openingsregel en het chatbericht.", "incomplete");
   if (text(body.opened) === "02:14" || text(body.opened) === "02:44") {
     return nora("Dat tijdstip hoort bij de latere aanval, niet bij het eerste moment waarop het bestand buiten stond.", "mismatch");
   }
   if (text(body.setting) === "18:12") return nora("Die instelling hield het bestand bij één adres.", "mismatch");
-  const ok = text(body.setting) === "19:04" && text(body.opened) === "19:06" && text(body.message) === "19:05";
+  const ok = Object.entries(shareKey).every(([key, value]) => text(body[key]) === value);
   return ok ? { ok: true } : nora("Die drie regels horen niet bij dezelfde deelactie.", "mismatch");
 }
 
@@ -231,8 +235,11 @@ function gradeReport(body: Record<string, unknown>): Grade {
   return ok ? { ok: true, token: "INSIDER:ADLER" } : nora("Die combinatie legt het delen nog niet uit. Kijk wie de link wijzigde.", "mismatch");
 }
 
+const cableKey = { DNS: "53", AUTH: "443", LOG: "514", TRAP: "PARK" } as const;
+const sealKey = { perimeter: "SEAL", trace: "DOCK-244", lockout: "HX-19" } as const;
+
 function gradeCables(body: Record<string, unknown>): Grade {
-  const portsOk = body.DNS === "53" && body.AUTH === "443" && body.LOG === "514" && body.TRAP === "PARK";
+  const portsOk = Object.entries(cableKey).every(([key, value]) => body[key] === value);
   const order = list(body.order);
   if (!portsOk && order.length < 3) return nora("De kast en de startvolgorde zijn nog niet compleet.", "incomplete");
   if (!portsOk) return nora(`${[body.DNS === "53",body.AUTH === "443",body.LOG === "514",body.TRAP === "PARK"].filter(Boolean).length} van de 4 verbindingen kloppen. Controleer de aansluitingen in het schema.`, "mismatch");
@@ -301,7 +308,7 @@ export function grade(puzzleId: string, payload: unknown): Grade {
       return gradeReport(body);
     case "ch6-seals":
       if (!upper(body.perimeter) || !upper(body.trace) || !upper(body.lockout)) return nora("Elk systeem wacht nog op een token.", "incomplete");
-      return upper(body.perimeter) === "SEAL" && upper(body.trace) === "DOCK-244" && upper(body.lockout) === "HX-19"
+      return Object.entries(sealKey).every(([key, value]) => upper(body[key]) === value)
         ? { ok: true }
         : nora(`${[upper(body.perimeter)==="SEAL",upper(body.trace)==="DOCK-244",upper(body.lockout)==="HX-19"].filter(Boolean).length} van de 3 tokens zitten goed. Bekijk het bewijs in jullie inventaris.`, "mismatch");
     case "ch6-shutdown":
@@ -311,5 +318,36 @@ export function grade(puzzleId: string, payload: unknown): Grade {
         : nora("Die volgorde volgt de missies niet.", "mismatch");
     default:
       return { ok: false, reason: "mismatch" };
+  }
+}
+
+
+// Only for a rejected submission in Awareness eenvoudig. Give the first
+// area to revisit, never the expected value. The ordinary grade stays decisive.
+export function guidedRetry(puzzleId: string, payload: unknown): string | undefined {
+  const body = record(payload);
+  const mismatch = (values: Record<string, unknown>, expected: Record<string, string>, normalize: (value: unknown) => string = (value) => String(value ?? "")) =>
+    Object.keys(expected).find((key) => normalize(values[key]) !== expected[key]);
+  switch (puzzleId) {
+    case "ch1-nodes": {
+      const field = mismatch(record(body.links), boardKey);
+      return field ? `Begin met de vraag: ${boardLabels[field]}. De eerdere bronnen staan in jullie dossier.` : undefined;
+    }
+    case "ch3-cables": {
+      const field = mismatch(body, cableKey);
+      return field ? `Controleer aansluiting ${field} in het schema. Laat de andere aansluitingen voorlopig staan.` : "Controleer alleen de startvolgorde.";
+    }
+    case "ch5-share": {
+      const field = mismatch(body, shareKey, text);
+      const labels: Record<string, string> = { setting: "de deelinstelling", opened: "de externe opening", message: "het chatbericht" };
+      return field ? `Bekijk eerst ${labels[field]} in de geschiedenis.` : undefined;
+    }
+    case "ch6-seals": {
+      const field = mismatch(body, sealKey, upper);
+      const labels: Record<string, string> = { perimeter: "het perimeterzegel", trace: "het exportspoor", lockout: "de toegangsblokkade" };
+      return field ? `Controleer ${labels[field]} in jullie inventaris. De andere velden hoef je nu niet te wijzigen.` : undefined;
+    }
+    default:
+      return undefined;
   }
 }

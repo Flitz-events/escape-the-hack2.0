@@ -1,20 +1,28 @@
 export const mediaSlots = [
   { id: "mara-intro", role: "Mara", kind: "video", path: "/mara-intro.mp4", note: "Bestaande intro." },
-  { id: "kade-voice", role: "KADE", kind: "stem", path: null, note: "Donkere stem. Tot die er is, spreekt de dreigende apparaatstem." },
-  { id: "nora-voice", role: "NORA", kind: "stem", path: null, note: "Rustige stem. Tot die er is, spreekt de gekozen apparaatstem." },
-  { id: "bed-office", role: "Werkvloer", kind: "muziek", path: null, note: "Zachte achtergrond tijdens het kantoor." },
-  { id: "bed-crisis", role: "Crisis", kind: "muziek", path: null, note: "Spanning tijdens de missies." },
-  { id: "bed-finale", role: "Finale", kind: "muziek", path: null, note: "Eindscène." },
+  { id: "kade-voice", role: "KADE", kind: "stem", path: "/audio/eth-film/m1.mp3", note: "Zes opgenomen missie-introducties; apparaatstem voor overige scènes." },
+  { id: "nora-voice", role: "NORA", kind: "stem", path: "/audio/eth-film/d1.mp3", note: "Vijf opgenomen terugkoppelingen; apparaatstem voor overige scènes." },
+  { id: "bed-office", role: "Werkvloer", kind: "muziek", path: "/audio/eth-film/office.mp3", note: "Zachte achtergrond tijdens het kantoor." },
+  { id: "bed-crisis", role: "Crisis", kind: "muziek", path: "/audio/eth-film/crisis.mp3", note: "Spanning tijdens de missies." },
+  { id: "bed-finale", role: "Finale", kind: "muziek", path: "/audio/eth-film/finale.mp3", note: "Eindscène." },
 ] as const;
 
 export type MediaSlot = (typeof mediaSlots)[number];
 
+// Existing optional replacement slots are distinct from the newly bundled
+// recordings. Keep this accessor for callers that inspect custom overrides.
 export function mediaFile(id: string) {
-  const slot = mediaSlots.find((item) => item.id === id);
-  return slot?.path ?? null;
+  return id === "mara-intro" ? "/mara-intro.mp4" : null;
 }
 
-const sceneVoices: Record<string, string> = {};
+// Bundled defaults are playable even when no custom replacement is set.
+export function effectiveMediaFile(id: string) {
+  return mediaFile(id) ?? mediaSlots.find((item) => item.id === id)?.path ?? null;
+}
+
+const sceneVoices: Record<string, string> = Object.fromEntries(
+  ["m1", "m2", "m3", "m4", "m5", "m6", "d1", "d2", "d3", "d4", "d5"].map((id) => [id, `/audio/eth-film/${id}.mp3`]),
+);
 
 export function sceneVoice(id: string) {
   return sceneVoices[id] ?? null;
@@ -23,4 +31,10 @@ export function sceneVoice(id: string) {
 export function musicLevel(percent: number, ducked: boolean) {
   const base = Math.min(1, Math.max(0, percent / 100));
   return ducked ? base * 0.22 : base;
+}
+
+export function mixVolumeSetting(value: string | null, fallback: number) {
+  if (value === null || value.trim() === "") return fallback;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? Math.min(100, Math.max(0, Math.round(parsed))) : fallback;
 }

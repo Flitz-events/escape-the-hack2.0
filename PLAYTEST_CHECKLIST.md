@@ -88,3 +88,13 @@ Het halen van deze doelen is een interne acceptatietest, geen certificering, mar
 - Open Hulp in de bovenbalk of NORA onderaan: hetzelfde venster. Bekijk de drie gratis stappen, de teamtip en de hint met eventuele tijdstraf. In Awareness eenvoudig staan de drie bestaande aanwijzingen al gratis klaar en is extra hulp direct beschikbaar voor uitsluitend de actieve puzzel.
 - Laat teams bij een missieovergang van tabletbediener wisselen. Geen verplichte rolkeuze of nieuwe score.
 - Noteer voor 5–10 echte beginnersteams: tijd per missie, hints, waar ze vastlopen, finale bereikt ja/nee, plezier 1–5 en begrijpelijkheid 1–5. Streef naar minstens 80% finale bereikt; pas daarna de inhoud aan op basis van gemeten knelpunten.
+
+## Filmgeluid en gerichte herkansing
+
+- [ ] Op de echte iPad en Android-tablet: start met geluid uit en controleer dat alle tekst direct zichtbaar is en doorgaan werkt. Zet geluid aan, speel KADE opnieuw af en hoor de opgenomen stem. Herhaal voor NORA. Controleer ook pauzeren, hervatten, doorgaan en snel wisselen.
+- [ ] In Game Control > Instellingen: beluister de zes mediavoorbeelden. Controleer in het spel de werkvloermuziek (pas na de briefing), crisismuziek en finalemuziek. Tijdens opgenomen dialoog wordt muziek gedempt. De oorspronkelijke aanvalsfilm en de proloog blijven intact.
+- [ ] Herhaal zonder internet, maar met verbinding naar de lokale spelserver. Verbreek kort de verbinding tijdens een gesprek: reeds zichtbare tekst en doorgaan blijven bruikbaar, en een ontbrekende opname valt terug op de beschikbare apparaatstem.
+- [ ] Awareness eenvoudig: geef een verkeerd antwoord bij onderzoeksbord, kabelkast, deelgeschiedenis of finalezegels. NORA wijst één onderdeel aan om te controleren, zonder correcte waarde te noemen. Dezelfde onjuiste selectie telt nog steeds als een afwijzing; hints, score en vereiste bewijsstukken blijven ongewijzigd.
+- [ ] Noteer **werkelijke** tijd per missie, hulpvragen en of geluid verstaanbaar was. Test ook de normale Escape Room: die krijgt niet de extra veldgerichte herkansing.
+
+De media zijn originele gegenereerde fictieve stemmen en muziek (geen opname van echte personen); MP3's staan lokaal bij de applicatie. Elf gesproken scènes zijn opgenomen: m1–m6 en d1–d5. De overige dialogen gebruiken de bestaande apparaatstem. Controleer verschillen in uitspraak en gebruiksgemak tijdens de pilot.

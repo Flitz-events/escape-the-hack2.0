@@ -1,6 +1,6 @@
 "use client";
 
-import { mediaFile, musicLevel, sceneVoice } from "@/lib/game/media";
+import { effectiveMediaFile, musicLevel, sceneVoice, mixVolumeSetting } from "@/lib/game/media";
 
 export type MusicScene = "office" | "crisis" | "finale";
 
@@ -12,26 +12,21 @@ let music: HTMLAudioElement | null = null;
 let musicScene: MusicScene | null = null;
 let ducked = false;
 let fade = 0;
-
-function clamp(value: string | null, fallback: number) {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed)) return fallback;
-  return Math.min(100, Math.max(0, Math.round(parsed)));
-}
+let fading: HTMLAudioElement | null = null;
 
 export function readMusicVolume() {
   if (typeof window === "undefined") return 40;
-  return clamp(localStorage.getItem(MUSIC_KEY), 40);
+  return mixVolumeSetting(localStorage.getItem(MUSIC_KEY), 40);
 }
 
 export function readVoiceVolume() {
   if (typeof window === "undefined") return 100;
-  return clamp(localStorage.getItem(VOICE_KEY), 100);
+  return mixVolumeSetting(localStorage.getItem(VOICE_KEY), 100);
 }
 
 export function readFxVolume() {
   if (typeof window === "undefined") return 70;
-  return clamp(localStorage.getItem(FX_KEY), 70);
+  return mixVolumeSetting(localStorage.getItem(FX_KEY), 70);
 }
 
 export function setMixVolume(kind: "music" | "voice" | "fx", value: number) {
@@ -40,6 +35,7 @@ export function setMixVolume(kind: "music" | "voice" | "fx", value: number) {
   localStorage.setItem(key, String(next));
   window.dispatchEvent(new Event("eth-mix"));
   if (kind === "music") applyMusicVolume();
+  if (kind === "voice" && clip) clip.volume = next / 100;
 }
 
 function applyMusicVolume() {
@@ -54,10 +50,13 @@ export function duckMusic(on: boolean) {
 
 export function stopMusic() {
   fade += 1;
+  fading?.pause();
+  fading = null;
   const current = music;
   music = null;
   musicScene = null;
   if (!current) return;
+  fading = current;
   const token = fade;
   const started = current.volume;
   const steps = 8;
@@ -66,25 +65,28 @@ export function stopMusic() {
     step += 1;
     if (token !== fade) {
       window.clearInterval(timer);
+      current.pause();
       return;
     }
     current.volume = Math.max(0, started * (1 - step / steps));
     if (step >= steps) {
       window.clearInterval(timer);
       current.pause();
+      if (fading === current) fading = null;
     }
   }, 40);
 }
 
 export function setMusic(scene: MusicScene) {
   if (typeof window === "undefined") return;
-  const path = mediaFile(`bed-${scene}`);
+  const path = effectiveMediaFile(`bed-${scene}`);
   if (!path) {
     if (music) stopMusic();
     return;
   }
   if (music && musicScene === scene) {
     applyMusicVolume();
+    if (music.paused) void music.play().catch(() => undefined);
     return;
   }
   stopMusic();
@@ -96,7 +98,6 @@ export function setMusic(scene: MusicScene) {
   const token = fade;
   void next.play().then(() => {
     if (token !== fade || music !== next) return;
-    const target = musicLevel(readMusicVolume(), ducked);
     const steps = 10;
     let step = 0;
     const timer = window.setInterval(() => {
@@ -105,7 +106,7 @@ export function setMusic(scene: MusicScene) {
         window.clearInterval(timer);
         return;
       }
-      next.volume = target * (step / steps);
+      next.volume = musicLevel(readMusicVolume(), ducked) * (step / steps);
       if (step >= steps) window.clearInterval(timer);
     }, 40);
   }).catch(() => undefined);
@@ -119,21 +120,23 @@ export function stopSceneVoice() {
   duckMusic(false);
 }
 
-export function playSceneVoice(sceneId: string, index: number, onDone: () => void) {
-  const path = sceneVoice(`${sceneId}:${index}`);
+export function playSceneRecording(sceneId: string, onError: () => void) {
+  const path = sceneVoice(sceneId);
   if (!path || typeof window === "undefined") return false;
   stopSceneVoice();
   duckMusic(true);
   const next = new Audio(path);
   clip = next;
   next.volume = readVoiceVolume() / 100;
-  const finish = () => {
-    if (clip === next) clip = null;
+  const finish = (failed: boolean) => {
+    if (clip !== next) return;
+    clip = null;
+    next.pause();
     duckMusic(false);
-    onDone();
+    if (failed) onError();
   };
-  next.addEventListener("ended", finish, { once: true });
-  next.addEventListener("error", finish, { once: true });
-  void next.play().catch(finish);
+  next.addEventListener("ended", () => finish(false), { once: true });
+  next.addEventListener("error", () => finish(true), { once: true });
+  void next.play().catch(() => finish(true));
   return true;
 }

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Speech } from "@/lib/game/story";
 import { playMessage } from "./audio";
-import { playSceneVoice, stopSceneVoice } from "./mix";
+import { playSceneRecording, stopSceneVoice } from "./mix";
 import { narrate, stopNarration } from "./narrate";
+import { sceneVoice } from "@/lib/game/media";
 
 export function KadeTransmission({
   scene,
@@ -17,54 +18,34 @@ export function KadeTransmission({
   onDone: () => void;
   videoSrc?: string;
 }) {
-  const [index, setIndex] = useState(0);
   const [replay, setReplay] = useState(0);
-  const last = index >= scene.lines.length - 1;
   const nora = scene.speaker === "nora";
 
   useEffect(() => {
-    setIndex(0);
-  }, [scene.id, replay]);
-
-  const replayTick = useRef(replay);
-
-  useEffect(() => {
-    const line = scene.lines[index] ?? "";
-    if (replayTick.current !== replay) {
-      replayTick.current = replay;
-      stopNarration();
-    }
+    stopNarration();
+    stopSceneVoice();
+    if (!audio) return;
     let alive = true;
-    if (audio && scene.id === "m2" && index === 0) playMessage();
-    if (audio && playSceneVoice(scene.id, index, () => {
-      if (!alive || index >= scene.lines.length - 1) return;
-      setIndex((value) => value + 1);
-    })) {
-      return () => {
-        alive = false;
-        stopSceneVoice();
-        stopNarration();
+    const playDevice = () => {
+      if (!alive) return;
+      let index = 0;
+      const next = () => {
+        if (!alive || index >= scene.lines.length) return;
+        narrate(scene.lines[index++], true, next, nora ? "nora" : "kade");
       };
-    }
-    if (audio) {
-      narrate(line, true, () => {
-        if (!alive || index >= scene.lines.length - 1) return;
-        setIndex((value) => value + 1);
-      }, nora ? "nora" : "kade");
-      return () => {
-        alive = false;
-      };
-    }
-    narrate(line, false);
-    if (index >= scene.lines.length - 1) return;
-    const timer = window.setTimeout(() => setIndex((value) => value + 1), 3200);
-    return () => window.clearTimeout(timer);
-  }, [audio, scene.id, replay, index, scene.lines, nora]);
-
-  useEffect(() => () => { stopSceneVoice(); stopNarration(); }, []);
+      next();
+    };
+    if (scene.id === "m2") playMessage();
+    if (!sceneVoice(scene.id) || !playSceneRecording(scene.id, playDevice)) playDevice();
+    return () => {
+      alive = false;
+      stopSceneVoice();
+      stopNarration();
+    };
+  }, [audio, scene.id, replay, scene.lines, nora]);
 
   if (scene.id === "m2") {
-    return <SupplierBrief scene={scene} onReplay={() => setReplay((value) => value + 1)} onDone={onDone} />;
+    return <SupplierBrief scene={scene} onReplay={audio ? () => setReplay((value) => value + 1) : undefined} onDone={onDone} />;
   }
 
   return (
@@ -85,30 +66,27 @@ export function KadeTransmission({
       <div className="stack kade-copy">
         <p className="kicker">{scene.kicker} · {nora ? "NORA" : "KADE"}</p>
         <h2>{scene.title}</h2>
-        {scene.lines.slice(0, index + 1).map((line) => (
+        {scene.lines.map((line) => (
           <p key={line}>{line}</p>
         ))}
-        {scene.id === "k3" && last && (
+        {scene.id === "k3" && (
           <div className="stack">
             {["planning-nexora-day.xlsx", "contracten-nexora.pdf", "crew-dokzaal.xlsx"].map((file) => (
               <div key={file} className="token"><small>Vergrendeld</small>{file}</div>
             ))}
           </div>
         )}
-        {scene.learn && last && (
+        {scene.learn && (
           <div className="stack">
             <div className="token"><small>Wat gebeurde er?</small>{scene.learn.deed}</div>
             <div className="token"><small>Waarom was dit gevaarlijk?</small>{scene.learn.hoe}</div>
             <div className="token"><small>Wat doe je op je eigen werk anders?</small>{scene.learn.voorkom}</div>
           </div>
         )}
-        {(nora || last) && (
-          <div className="row">
-            {nora && <button className="btn" type="button" onClick={onDone}>Overslaan</button>}
-            {last && <button className="btn" type="button" onClick={() => setReplay((value) => value + 1)}>Opnieuw afspelen</button>}
-            {last && <button className="btn btn-primary" type="button" onClick={onDone}>{scene.continueLabel}</button>}
-          </div>
-        )}
+        <div className="row">
+          {audio && <button className="btn" type="button" onClick={() => setReplay((value) => value + 1)}>Opnieuw afspelen</button>}
+          <button className="btn btn-primary" type="button" onClick={onDone}>{scene.continueLabel}</button>
+        </div>
       </div>
     </div>
   );
@@ -129,7 +107,7 @@ function SupplierBrief({
   onDone,
 }: {
   scene: Speech;
-  onReplay: () => void;
+  onReplay?: () => void;
   onDone: () => void;
 }) {
   return (
@@ -165,7 +143,7 @@ function SupplierBrief({
           <span><b>Let op details</b><small>Afzender, links en bijlagen</small></span>
         </div>
         <div className="m2-actions">
-          <button className="btn" type="button" onClick={onReplay}>Opnieuw afspelen</button>
+          {onReplay && <button className="btn" type="button" onClick={onReplay}>Opnieuw afspelen</button>}
           <button className="btn btn-primary" type="button" onClick={onDone}>{scene.continueLabel}</button>
         </div>
       </div>

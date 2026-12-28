@@ -4,7 +4,7 @@ import { allSolved, currentChapterId } from "../scoring";
 import { elapsedSec, inOffice, teamRemainingSec } from "../time";
 import type { Session, Team } from "../types";
 import { puzzles } from "./content";
-import { grade } from "./grade";
+import { grade, guidedRetry } from "./grade";
 import { hintText, rescueHint } from "./hints";
 import { DEMO_CODE, demoProgress, type DemoStop } from "./demo";
 import { emptyAwareness, gradeDecision, gradeEval, includesTraining, markPrologue, parseMode, recordDecision, recordEval, recordPulse, type PulseWhen } from "./awareness";
@@ -62,7 +62,8 @@ export async function solve(code: string, puzzleId: string, payload: unknown) {
     const result = grade(puzzleId, payload);
     if (!result.ok) {
       team.fails += 1;
-      return { team, mismatch: true, note: result.note };
+      const guidance = session.mode === "eenvoudig" ? guidedRetry(puzzleId, payload) : undefined;
+      return { team, mismatch: true, note: [result.note, guidance].filter(Boolean).join(" ") || undefined };
     }
     team.solved = [...team.solved, puzzleId];
     if (result.token && !team.inventory.includes(result.token)) team.inventory = [...team.inventory, result.token];

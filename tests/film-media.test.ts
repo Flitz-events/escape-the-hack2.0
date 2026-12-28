@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+import { existsSync, statSync } from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import { effectiveMediaFile, mediaFile, sceneVoice, mixVolumeSetting, musicLevel } from "../lib/game/media";
+import { guidedRetry } from "../lib/game/grade";
+
+test("Alle filmmedia staan lokaal; optionele vervangbestanden zijn niet vereist", () => {
+  const paths = [
+    ...["m1", "m2", "m3", "m4", "m5", "m6", "d1", "d2", "d3", "d4", "d5"].map(sceneVoice),
+    ...["bed-office", "bed-crisis", "bed-finale"].map(effectiveMediaFile),
+  ];
+  assert.equal(new Set(paths).size, 14);
+  for (const asset of paths) {
+    assert.ok(asset);
+    const file = path.join(process.cwd(), "public", asset);
+    assert.ok(existsSync(file), file);
+    assert.ok(statSync(file).size > 10000, file);
+  }
+  assert.equal(mediaFile("bed-office"), null);
+  assert.equal(sceneVoice("incident"), null);
+});
+
+test("De standaardvolumes werken, ook wanneer iemand expliciet 0 kiest", () => {
+  assert.equal(mixVolumeSetting(null, 40), 40);
+  assert.equal(mixVolumeSetting("0", 40), 0);
+  assert.equal(mixVolumeSetting("bad", 70), 70);
+  assert.equal(mixVolumeSetting("150", 40), 100);
+  assert.ok(musicLevel(40, true) < musicLevel(40, false));
+});
+
+test("Gerichte herkansing wijst naar een onderdeel, zonder antwoorden te publiceren", () => {
+  assert.match(guidedRetry("ch1-nodes", { links: {} }) ?? "", /wie leidt/);
+  assert.match(guidedRetry("ch3-cables", { DNS: "onbekend" }) ?? "", /DNS/);
+  assert.match(guidedRetry("ch5-share", {}) ?? "", /deelinstelling/);
+  assert.match(guidedRetry("ch6-seals", {}) ?? "", /perimeterzegel/);
+  assert.equal(guidedRetry("onbekende-opdracht", {}), undefined);
+});

@@ -50,6 +50,7 @@ export function PlayApp({ code }: { code: string }) {
   const [mode, setMode] = useState<"puzzle" | "file">("puzzle");
   const [rail, setRail] = useState<"mission" | "evidence" | null>(null);
   const [audio, setAudio] = useState(false);
+  const [officeReady, setOfficeReady] = useState(false);
   const [cine, setCine] = useState(false);
   const [cineResume, setCineResume] = useState(false);
   const [alertsSeen, setAlertsSeen] = useState(false);
@@ -196,15 +197,25 @@ export function PlayApp({ code }: { code: string }) {
   }, [event]);
 
   useEffect(() => {
-    if (!audio) {
+    const scene = !audio || snap?.session.status === "paused" || cine ? null
+      : snap?.finished ? (snap.finished.outcome === "completed" ? "finale" : null)
+      : snap?.phase === "crisis" ? "crisis"
+      : snap?.phase === "office" && officeReady ? "office" : null;
+    if (!scene) {
       stopMusic();
       return;
     }
-    if (snap?.finished?.outcome === "completed") setMusic("finale");
-    else if (snap?.phase === "crisis") setMusic("crisis");
-    else if (snap?.phase === "office") setMusic("office");
-    else stopMusic();
-  }, [audio, snap?.finished, snap?.phase]);
+    setMusic(scene);
+    // Browsers may require a real user gesture before starting media.
+    const retry = () => setMusic(scene);
+    window.addEventListener("pointerdown", retry);
+    window.addEventListener("keydown", retry);
+    return () => {
+      window.removeEventListener("pointerdown", retry);
+      window.removeEventListener("keydown", retry);
+      stopMusic();
+    };
+  }, [audio, snap?.finished?.outcome, snap?.phase, snap?.session.status, officeReady, cine]);
 
   useEffect(() => {
     if (!snap || snap.phase !== "crisis" || snap.finished) return;
@@ -559,6 +570,7 @@ export function PlayApp({ code }: { code: string }) {
           audio={audio}
           onToggleAudio={() => { const next = !audio; setAudio(next); setSound(next); }}
           onBreach={beginBreach}
+          onDeskReady={setOfficeReady}
         />
       )}
 
@@ -621,7 +633,7 @@ export function PlayApp({ code }: { code: string }) {
               ) : spoken ? (
                 <KadeTransmission
                   scene={spoken}
-                  audio={audio}
+                  audio={audio && snap.session.status !== "paused"}
                   onDone={() => {
                     if (spoken.id === "incident") {
                       setCineResume(true);
