@@ -87,7 +87,7 @@ const hints: Record<string, [string, string, string]> = {
     "Niet de Nexora-badge en niet de geweigerde cateringpas. De crewpas van de leverancier op de dokpoort.",
   ],
   "ch5-camera": [
-    "Niet elk fragment is leeg. Bewaar het moment waarop er iemand of een pas te zien is.",
+    "Kies één relevant moment per camera. Vergelijk in de kantine wat blijft liggen nadat de persoon weg is.",
     "Vergelijk 02:31 in de dokzaal met de kantine ervoor en erna. Kijk ook naar de zijpoort en naar wie later de hal in komt.",
     "Bewaar het kantinebeeld waarop de pas blijft liggen, het dokbeeld van 02:31, de aankomst bij de zijpoort en de persoon uit de kantoren. De lege fragmenten niet.",
   ],

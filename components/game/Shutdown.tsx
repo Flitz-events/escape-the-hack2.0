@@ -1,5 +1,7 @@
 "use client";
 
+import { setUniqueAssignment, setUniqueSlot } from "@/lib/game/guided-ui";
+import { useTeamScope, useTeamDraft } from "./TeamDraft";
 import { useEffect, useRef, useState } from "react";
 import { files, network, puzzleCues } from "@/lib/game/content";
 import { flows, nodeInfo } from "@/lib/game/network";
@@ -19,25 +21,7 @@ import { ReturnToTask, TaskReadiness, TaskTabLabel } from "./puzzles/ui";
 import { playGlitch, playLock, playOk } from "./audio";
 import "./shutdown/desk.css";
 
-function useDraft<T>(id: string, initial: T) {
-  const key = `eth-m6-${id}`;
-  const [value, setValue] = useState<T>(initial);
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(key);
-      if (raw) setValue(JSON.parse(raw) as T);
-    } catch {
-      /* keep the empty case file */
-    }
-    setReady(true);
-  }, [key]);
-  useEffect(() => {
-    if (!ready) return;
-    localStorage.setItem(key, JSON.stringify(value));
-  }, [key, ready, value]);
-  return [value, setValue] as const;
-}
+function useDraft<T>(id:string,initial:T) { return useTeamDraft("m6",id,initial); }
 
 const phases = [
   { id: "overview", label: "Overzicht" },
@@ -131,10 +115,11 @@ export function ShutdownDesk({
   onBackup: (checks: string[]) => void;
   onSolve: (payload: unknown) => void;
 }) {
+  const animationKey=useTeamScope()+":eth-m6-react";
   const preferred: Phase = step === "access" ? "sessions" : step === "shutdown" ? "close" : "actions";
   const [section, setSection] = useState<Phase>(preferred);
   const [node, setNode] = useState<string | null>(null);
-  const [flowId, setFlowId] = useState<string | null>(flows.find((row) => row.account === "helix-svc")?.id ?? null);
+  const [flowId, setFlowId] = useState<string | null>(null);
   const [flash, setFlash] = useState("");
   const [cut, setCut] = useState(false);
   const [kade, setKade] = useState(false);
@@ -162,7 +147,7 @@ export function ShutdownDesk({
   }, [step]);
 
   useEffect(() => {
-    if (step !== "seals" || sessionStorage.getItem("eth-m6-react")) return;
+    if (step !== "seals" || sessionStorage.getItem(animationKey)) return;
     setKade(true);
   }, [step]);
 
@@ -174,6 +159,7 @@ export function ShutdownDesk({
           <span className="up">LOG online</span>
           <span className={step === "shutdown" ? "up" : "warn"}>{step === "shutdown" ? "Herstel gecontroleerd" : "Herstel open"}</span>
         </div>
+        <ol className="eth-finale-progress" aria-label="Vijf stappen van het herstel">{["Sessie kiezen","Verbinding sluiten","Systemen beveiligen","Herstel controleren","Afsluiten"].map((label,index)=><li key={label} aria-current={index===actionOrder.indexOf(step)?"step":undefined} className={index<actionOrder.indexOf(step)?"done":index===actionOrder.indexOf(step)?"now":""}><span>{index<actionOrder.indexOf(step)?"✓":index+1}</span>{label}</li>)}</ol>
         {cue && <p className="m6-cue"><b>Nu doen. </b>{cue.text}</p>}
         {step === "access" && (
           <details className="m6-kade">
@@ -181,7 +167,7 @@ export function ShutdownDesk({
             <p>{noraShutdown}</p>
           </details>
         )}
-        {kade && <KadeNote onDone={() => { sessionStorage.setItem("eth-m6-react", "1"); setKade(false); }} />}
+        {kade && <KadeNote onDone={() => { sessionStorage.setItem(animationKey, "1"); setKade(false); }} />}
       </div>
       <nav className="m6-tabs" aria-label="Commandocentrale">
         {phases.map((item, index) => (
@@ -286,7 +272,7 @@ function Sessions({ step, busy, onAccess }: { step: Step; busy: boolean; onAcces
         <header><h2>Actieve sessies</h2><span className="m6-count">{finaleSessions.length}</span></header>
         <div className="m6-scroll">
           {finaleSessions.map((item) => (
-            <button key={item.id} className={`m6-card${session === item.id ? " on" : ""}`} type="button" aria-pressed={session === item.id} onClick={() => setSession(item.id)}>
+            <button key={item.id} className={`m6-card${session === item.id ? " on" : ""}`} type="button" aria-pressed={session === item.id} disabled={locked||busy} onClick={() => {setSession(item.id);if(item.id!==session)setClues([]);}}>
               <b>{item.title}</b>
               <span>{item.where}</span>
               <small>{item.note}</small>
@@ -304,10 +290,14 @@ function Sessions({ step, busy, onAccess }: { step: Step; busy: boolean; onAcces
             <>
               <p><b>Plaats</b>{open.where}</p>
               <p><b>Wat de log zegt</b>{open.note}</p>
+              <details className="eth-source-details"><summary>Bekijk de bijbehorende nachtregels</summary>
+                {flows.filter(row=>row.account===open.title).map(row=><p key={row.id}>{row.time} · {row.source} → {row.dest} · {row.note}</p>)}
+                <p><b>Exportlog (alle accounts)</b></p><pre>{exportLog.join("\n")}</pre>
+              </details>
               <p className="m6-count">Sporen {clues.length} · minstens 2</p>
               <div className="m6-chips">
                 {finaleClues.map((clue) => (
-                  <button key={clue.id} className={`m6-chip${clues.includes(clue.id) ? " on" : ""}`} type="button" disabled={locked} onClick={() => toggle(clue.id)}>{clue.label}</button>
+                  <button key={clue.id} className={`m6-chip${clues.includes(clue.id) ? " on" : ""}`} type="button" aria-pressed={clues.includes(clue.id)} disabled={locked||busy} onClick={() => toggle(clue.id)}>{clue.label}</button>
                 ))}
               </div>
               {!locked && <TaskReadiness ready={Boolean(session) && clues.length >= 2} missing={!session ? "Kies een sessie." : "Kies minstens twee aanwijzingen."} />}
@@ -430,53 +420,25 @@ function Revoke({ busy, onRevoke }: { busy: boolean; onRevoke: () => void }) {
   return (
     <>
       <p>De gekozen sessie hangt aan EDGE, AUTH en de export-node. De log blijft bewaard.</p>
-      <button className={`m6-chip${sure ? " on" : ""}`} type="button" aria-pressed={sure} onClick={() => setSure(true)}>Ik trek deze sessie in</button>
+      <button className={`m6-chip${sure ? " on" : ""}`} type="button" aria-pressed={sure} onClick={() => setSure(value=>!value)}>Ik trek deze sessie in</button>
       <TaskReadiness ready={sure} missing="Bevestig eerst dat jullie de sessie intrekken." />
       <button className="m6-go" type="button" disabled={busy || !sure} onClick={onRevoke}>Lijn verbreken</button>
     </>
   );
 }
 
-function Seals({ busy, inventory, onSolve }: { busy: boolean; inventory: Token[]; onSolve: (payload: unknown) => void }) {
-  const [picked, setPicked] = useDraft("seal-pick", "");
-  const [placed, setPlaced] = useDraft<Record<string, string>>("seal-placed", {});
-  const ready = Boolean(placed.perimeter && placed.trace && placed.lockout);
-  function place(id: string, token = picked) {
-    setPlaced((current) => {
-      const next = { ...current };
-      if (!token) { delete next[id]; return next; }
-      for (const key of Object.keys(next)) if (next[key] === token) delete next[key];
-      next[id] = token;
-      return next;
-    });
-    setPicked("");
-  }
-  return (
-    <>
-      <p>Tik eerst een token aan, daarna het systeem. Tik een ingevuld systeem zonder gekozen token aan om het leeg te maken.</p>
-      <p>{picked ? `Gekozen: ${inventory.find((token) => token.id === picked)?.label ?? picked}. Kies nu een systeem.` : "Kies een token."}</p>
-      <div className="m6-chips">
-        {inventory.map((token) => (
-          <button key={token.id} className={`m6-chip${picked === token.id ? " on" : ""}`} type="button" aria-pressed={picked === token.id} draggable onDragStart={(event) => event.dataTransfer.setData("token", token.id)} onClick={() => setPicked(token.id)}>{token.label}</button>
-        ))}
-      </div>
-      {sealNodes.map((node) => (
-        <button
-          key={node.id}
-          className="m6-slot"
-          type="button"
-          onDragOver={(event) => event.preventDefault()}
-          onDrop={(event) => { event.preventDefault(); place(node.id, event.dataTransfer.getData("token")); }}
-          onClick={() => place(node.id)}
-        >
-          <b>{node.label}</b>
-          <span>{inventory.find((token) => token.id === placed[node.id])?.label ?? "leeg"}</span>
-        </button>
-      ))}
-      <TaskReadiness ready={ready} missing={`${sealNodes.filter((node) => Boolean(placed[node.id])).length}/${sealNodes.length} systemen ingevuld.`} />
-      <button className="m6-go" type="button" disabled={busy || !ready} onClick={() => onSolve(placed)}>Systemen vastzetten</button>
-    </>
-  );
+function TokenAssignment({label,value,inventory,onChange}:{label:string;value:string;inventory:Token[];onChange:(value:string)=>void}){
+  return <label className="eth-token-assignment"><b>{label}</b><select aria-label={label} value={value} onChange={event=>onChange(event.target.value)}><option value="">Kies een gevonden token</option>{inventory.map(token=><option key={token.id} value={token.id}>{token.label}</option>)}</select></label>;
+}
+function Seals({busy,inventory,onSolve}:{busy:boolean;inventory:Token[];onSolve:(payload:unknown)=>void}){
+  const [placed,setPlaced]=useDraft<Record<string,string>>("seal-placed",{});
+  const ready=sealNodes.every(node=>inventory.some(token=>token.id===placed[node.id]));
+  const descriptions:Record<string,string>={perimeter:"Beveiliging van de buitenkant",trace:"Bewijs van de export",lockout:"Toegang blokkeren"};
+  return <><p>Koppel elk systeem aan een gevonden bewijs of zegel. Een token kan maar op één systeem liggen. Je kunt je keuze altijd wijzigen.</p>
+    {sealNodes.map(node=><TokenAssignment key={node.id} label={`${node.label} · ${descriptions[node.id]}`} value={placed[node.id]??""} inventory={inventory} onChange={value=>setPlaced(current=>setUniqueAssignment(current,node.id,value))}/>)}
+    <TaskReadiness ready={ready} missing={`${sealNodes.filter(node=>Boolean(placed[node.id])).length}/3 systemen ingevuld.`}/>
+    <button className="m6-go" type="button" disabled={busy||!ready} onClick={()=>onSolve(placed)}>Systemen vastzetten</button>
+  </>;
 }
 
 function Checks({ busy, onBackup }: { busy: boolean; onBackup: (checks: string[]) => void }) {
@@ -486,7 +448,7 @@ function Checks({ busy, onBackup }: { busy: boolean; onBackup: (checks: string[]
   }
   return (
     <>
-      <p>Vink wat klopt. Er staat nog één lijn open die niet bij de schone set hoort.</p>
+      <p>Controleer wat al hersteld is en welke laatste actie jullie nog moeten uitvoeren. Kies alleen wat bij veilig herstel hoort.</p>
       <div className="m6-chips">
         {restoreChecks.map((item) => (
           <button key={item.id} className={`m6-chip${checks.includes(item.id) ? " on" : ""}`} type="button" aria-pressed={checks.includes(item.id)} onClick={() => toggle(item.id)}>{item.label}</button>
@@ -498,62 +460,16 @@ function Checks({ busy, onBackup }: { busy: boolean; onBackup: (checks: string[]
   );
 }
 
-function CloseStep({ step, busy, inventory, onSolve }: { step: Step; busy: boolean; inventory: Token[]; onSolve: (payload: unknown) => void }) {
-  const [picked, setPicked] = useDraft("order-pick", "");
-  const [order, setOrder] = useDraft<(string | null)[]>("order", [null, null, null, null]);
-  const ready = order.every(Boolean);
-  function place(index: number, token = picked) {
-    setOrder((current) => current.map((item, itemIndex) => (itemIndex === index ? token || null : token && item === token ? null : item)));
-    setPicked("");
-  }
-  function finish() {
-    onSolve({ order });
-  }
-  if (step !== "shutdown") {
-    return (
-      <section className="m6-pane" style={{ flex: 1 }}>
-        <header><h2>Afsluiten</h2></header>
-        <div className="m6-detail">
-          <p>De afsluitvolgorde opent pas nadat de sessie is ingetrokken, de systemen zijn vastgezet en de herstelcontrole klopt.</p>
-        </div>
-      </section>
-    );
-  }
-  return (
-    <div className="m6-split">
-      <section className="m6-pane">
-        <header><h2>Volgorde van de missies</h2></header>
-        <div className="m6-scroll">
-          {shutdownSteps.map((item, index) => (
-            <button
-              key={item.id}
-              className={`m6-slot${order[index] ? " on" : ""}`}
-              type="button"
-              onDragOver={(event) => event.preventDefault()}
-              onDrop={(event) => { event.preventDefault(); place(index, event.dataTransfer.getData("token")); }}
-              onClick={() => place(index)}
-            >
-              <b>{index + 1}. {item.label}</b>
-              <span>{inventory.find((token) => token.id === order[index])?.label ?? "leeg"}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-      <section className="m6-pane">
-        <header><h2>Vondsten</h2></header>
-        <div className="m6-detail">
-          {noraReady.map((item) => <p key={item}>{item}</p>)}
-          <p>Tik een vondst aan en daarna de bijbehorende plek in de volgorde. Zonder gekozen vondst kun je een plek leegmaken.</p>
-          <p>{picked ? `Gekozen: ${inventory.find((token) => token.id === picked)?.label ?? picked}` : "Kies een vondst."}</p>
-          <div className="m6-chips">
-            {inventory.map((token) => (
-              <button key={token.id} className={`m6-chip${picked === token.id ? " on" : ""}`} type="button" aria-pressed={picked === token.id} draggable onDragStart={(event) => event.dataTransfer.setData("token", token.id)} onClick={() => setPicked(token.id)}>{token.label}</button>
-            ))}
-          </div>
-          <TaskReadiness ready={ready} missing={`${order.filter(Boolean).length}/${shutdownSteps.length} plekken ingevuld.`} />
-          <button className="m6-go" type="button" disabled={busy || !ready} onClick={finish}>Bevestig afsluiten</button>
-        </div>
-      </section>
+function CloseStep({step,busy,inventory,onSolve}:{step:Step;busy:boolean;inventory:Token[];onSolve:(payload:unknown)=>void}){
+  const [order,setOrder]=useDraft<(string|null)[]>("order",[null,null,null,null]);
+  const ready=order.length===shutdownSteps.length&&order.every(id=>inventory.some(token=>token.id===id));
+  if(step!=="shutdown")return <section className="m6-pane"><header><h2>Afsluiten</h2></header><div className="m6-detail"><p>Maak eerst de voorgaande herstelstappen af.</p></div></section>;
+  return <section className="eth-guided-work" aria-label="Finale afsluitvolgorde"><header className="eth-guided-intro"><h2>Laatste bevestiging</h2><p>Jullie hebben de systemen hersteld. Zet de vier vondsten op de bijbehorende plek uit het onderzoek.</p></header>
+    <div className="eth-guided-scroll eth-final-slots">
+      {shutdownSteps.map((item,index)=><TokenAssignment key={item.id} label={`${index+1}. ${item.label}`} value={order[index]??""} inventory={inventory} onChange={value=>setOrder(current=>setUniqueSlot(current,index,value))}/>)}
+      <button className="btn btn-ghost" type="button" onClick={()=>setOrder([null,null,null,null])}>Opnieuw invullen</button>
+      <details className="eth-source-details"><summary>Wat is al veilig?</summary>{noraReady.map(item=><p key={item}>{item}</p>)}</details>
     </div>
-  );
+    <footer className="eth-guided-confirm"><TaskReadiness ready={ready} missing={`${order.filter(Boolean).length}/4 plekken ingevuld.`}/><button className="m6-go" type="button" disabled={busy||!ready} onClick={()=>onSolve({order})}>Bevestig afsluiten</button></footer>
+  </section>;
 }

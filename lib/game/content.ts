@@ -136,7 +136,7 @@ export const puzzleCues: Record<string, { text: string; action: string }> = {
     action: "Kies, daarna vastleggen",
   },
   "ch5-camera": {
-    text: "Bewaar de stills waarop een persoon of een pas te zien is. Lege beelden laat je liggen. Druk daarna op Beelden vastleggen.",
+    text: "Kies per camera één relevant fragment. Vergelijk in de kantine wat er blijft liggen. Druk daarna op Beelden vastleggen.",
     action: "Bewaar, daarna vastleggen",
   },
   "ch5-places": {

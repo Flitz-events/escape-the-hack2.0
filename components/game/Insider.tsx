@@ -1,5 +1,8 @@
 "use client";
 
+import { QuestionStepper } from "./QuestionStepper";
+import { nextCameraFrame, toggleCameraSelection } from "@/lib/game/guided-ui";
+import { useTeamScope, useTeamDraft, useClearTeamDraft } from "./TeamDraft";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   accessRows,
@@ -27,25 +30,7 @@ function ChoiceGroup({ title, hint, children }: { title: string; hint: string; c
   );
 }
 
-function useDraft<T>(id: string, initial: T) {
-  const key = `eth-m5-${id}`;
-  const [value, setValue] = useState<T>(initial);
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(key);
-      if (raw) setValue(JSON.parse(raw) as T);
-    } catch {
-      /* keep the empty case file */
-    }
-    setReady(true);
-  }, [key]);
-  useEffect(() => {
-    if (!ready) return;
-    localStorage.setItem(key, JSON.stringify(value));
-  }, [key, ready, value]);
-  return [value, setValue] as const;
-}
+function useDraft<T>(id:string,initial:T) { return useTeamDraft("m5",id,initial); }
 
 const blankPlaces = { vale: "", crew: "", okonkwo: "", crowe: "" };
 
@@ -60,11 +45,12 @@ export function InsiderDesk({
   busy: boolean;
   onSolve: (payload: unknown) => void;
 }) {
+  const animationKey=useTeamScope()+":eth-m5-intro";
+  const clearDraft=useClearTeamDraft("m5");
   const preferred = puzzleId === "ch5-places" ? "time" : (puzzleId === "ch5-share" || puzzleId === "ch5-accuse") ? "doc" : "wall";
   const [section, setSection] = useState(preferred);
   const [intro, setIntro] = useState(false);
   const [zoom, setZoom] = useState<string | null>(null);
-  const [index, setIndex] = useDraft<Record<string, number>>("ch5-camera-index", {});
   const [frames, setFrames] = useDraft<string[]>("ch5-camera", []);
   const [places, setPlaces] = useDraft<Record<string, string>>("ch5-places", blankPlaces);
   const [badge, setBadge] = useDraft("ch5-places-badge", "");
@@ -84,24 +70,22 @@ export function InsiderDesk({
 
   useEffect(() => {
     if (puzzleId !== "ch5-camera") return;
-    if (sessionStorage.getItem("eth-m5-intro")) return;
+    if (sessionStorage.getItem(animationKey)) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      sessionStorage.setItem("eth-m5-intro", "1");
+      sessionStorage.setItem(animationKey, "1");
       return;
     }
     setIntro(true);
     const timer = window.setTimeout(() => {
       setIntro(false);
-      sessionStorage.setItem("eth-m5-intro", "1");
+      sessionStorage.setItem(animationKey, "1");
     }, 1200);
     return () => window.clearTimeout(timer);
   }, [puzzleId]);
 
   useEffect(() => {
     if (!solved) return;
-    for (const key of Object.keys(localStorage)) {
-      if (key.startsWith(`eth-m5-${puzzleId}`)) localStorage.removeItem(key);
-    }
+    clearDraft(puzzleId);
   }, [puzzleId, solved]);
 
   const camera = wall.find((item) => item.stills.some((still) => still.id === zoom));
@@ -132,16 +116,16 @@ export function InsiderDesk({
           />
         ) : section === "wall" ? (
           <div className="in-wall">
-            <p className="in-note">Vier camera's, elk met twee beelden. Een persoon is iemand in beeld. Een pas is een badge die blijft liggen, ook als die persoon weg is. Er is geen aparte afteller: gebruik de gewone speelklok.</p>
+            <p className="in-note">Bekijk per camera de twee fragmenten. Kies per camera één relevant fragment. Vergelijk vooral waar de pas blijft liggen nadat iemand vertrekt.</p>
             {wall.map((item) => (
               <article key={item.id}>
                 <span><b>{item.code}</b> {item.place}</span>
                 <div className="in-pair">
                   {item.stills.map((still) => (
-                    <button key={still.id} type="button" onClick={() => setZoom(still.id)}>
-                      <img src={still.image} alt="" />
-                      <small>{still.time} · {still.caption}{frames.includes(still.id) ? " · bewaard" : ""}</small>
-                    </button>
+                    <div className="eth-camera-card" key={still.id}>
+                      <button type="button" onClick={()=>setZoom(still.id)}><img src={still.image} alt={still.caption}/><small>{still.time} · {still.caption}</small></button>
+                      {puzzleId==="ch5-camera"&&<Pick many className="fp-chip" on={frames.includes(still.id)} onClick={()=>toggleFrame(still.id)}>{frames.includes(still.id)?"Bewaard · verwijderen":"Dit beeld bewaren"}</Pick>}
+                    </div>
                   ))}
                 </div>
               </article>
@@ -157,6 +141,7 @@ export function InsiderDesk({
                 <p>{row.text}</p>
               </li>
             ))}
+            {puzzleId==="ch5-places"&&<li><b>Verklaringen</b><div>{people.map(item=><p key={item.id}><strong>{item.name}:</strong> {item.quote}</p>)}</div></li>}
           </ol>
         ) : section === "people" ? (
           <div className="in-people">
@@ -178,6 +163,7 @@ export function InsiderDesk({
                 <li key={row.id}><b>{row.time}</b><p>{row.text}</p></li>
               ))}
             </ul>
+            {(puzzleId==="ch5-share"||puzzleId==="ch5-accuse")&&<><h3>Bijbehorende chat</h3><div className="in-chat">{chatLines.map(line=><p key={line.id}><b>{line.time} {line.who}</b>{line.text}</p>)}</div></>}
           </article>
         ) : section === "chat" ? (
           <div className="in-chat">
@@ -195,13 +181,13 @@ export function InsiderDesk({
       {puzzleId === "ch5-camera" && (
         <aside className="fp-side">
           <p className="kicker">Momentopnames</p>
-          <p>Bewaar het beeld waarop een persoon óf een pas een plek bewijst. Een pasregistratie noemt een naam. Een camera laat een plek zien. Dat hoeft niet dezelfde persoon te zijn. Meerdere beelden mogen. Tik nog eens om een bewaard beeld weg te halen.</p>
-          <p>{frames.length} bewaard</p>
+          <p>Bewaar het beeld waarop een persoon óf een pas een plek bewijst. Een pasregistratie noemt een naam. Een camera laat een plek zien. Dat hoeft niet dezelfde persoon te zijn. Kies één beeld per camera; een andere keuze vervangt het eerste beeld.</p>
+          <p>{wall.filter(cam=>cam.stills.some(still=>frames.includes(still.id))).length}/4 camera’s gekozen</p>
           {wall.flatMap((camera) => camera.stills.filter((still) => frames.includes(still.id)).map((still) => (
             <button key={still.id} className="fp-chip on" type="button" onClick={() => toggleFrame(still.id)}>{camera.code} · {still.time} · {still.caption} — verwijderen</button>
           )))}
-          <TaskReadiness ready={frames.length > 0} missing="Open een camerabeeld en bewaar een momentopname." />
-          <button className="btn btn-mint" type="button" disabled={busy || solved || frames.length === 0} onClick={() => onSolve({ frames })}>Beelden vastleggen</button>
+          <TaskReadiness ready={wall.every(cam=>cam.stills.some(still=>frames.includes(still.id)))} missing="Kies bij iedere camera één fragment." />
+          <button className="btn btn-mint" type="button" disabled={busy || solved || !wall.every(cam=>cam.stills.some(still=>frames.includes(still.id)))} onClick={() => onSolve({ frames })}>Beelden vastleggen</button>
         </aside>
       )}
       {puzzleId === "ch5-places" && (
@@ -233,16 +219,13 @@ export function InsiderDesk({
   function shift(cameraId: string, delta: number) {
     const item = wall.find((entry) => entry.id === cameraId);
     if (!item) return;
-    setIndex((current) => {
-      const next = ((current[cameraId] ?? 0) + delta + item.stills.length) % item.stills.length;
-      const id = item.stills[next].id;
-      setZoom(id);
-      return { ...current, [cameraId]: next };
-    });
+    const next=nextCameraFrame(item.stills.map(still=>still.id),zoom??"",delta);
+    if(next)setZoom(next);
   }
 
   function toggleFrame(id: string) {
-    setFrames((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
+    const cam=wall.find(item=>item.stills.some(still=>still.id===id));
+    if(cam)setFrames(current=>toggleCameraSelection(current,cam.stills.map(still=>still.id),id));
   }
 }
 
@@ -278,7 +261,7 @@ function StillView({
         <button className="btn" type="button" onClick={onPrev}>Vorig fragment</button>
         <button className="btn" type="button" onClick={onNext}>Volgend fragment</button>
         <button className="btn btn-mint" type="button" onClick={onSave}>{saved ? "Bewaard" : "Dit fragment bewaren"}</button>
-        <p className="in-note">Meerdere fragmenten mogen. Elk fragment kies je apart.</p>
+        <p className="in-note">Kies één fragment per camera. Je kunt het weer verwijderen.</p>
       </div>
     </figure>
   );
@@ -307,51 +290,13 @@ function PlaceCase({
     { id: "okonkwo", label: "M. Okonkwo", hint: "Netwerk" },
     { id: "crowe", label: "L. Crowe", hint: "Analist" },
   ];
-  const filled = slots.filter((slot) => places[slot.id]).length;
-  const ready = filled === slots.length && Boolean(badge);
-  return (
-    <aside className="fp-side">
-      <p className="kicker">Waar was wie</p>
-      <ol className="in-steps">
-        <li>Lees links de Tijdlijn of de Dossiers.</li>
-        <li>Tik bij elke persoon één plek. Die plek licht blauw op.</li>
-        <li>Kies daarna of pas 4418 en het beeld van 02:31 hetzelfde laten zien.</li>
-      </ol>
-      <p className="in-count">{filled} van {slots.length} gekoppeld{badge ? " · pasvergelijking gekozen" : ""}</p>
-      {slots.map((slot, index) => {
-        const chosen = placeChoices.find((place) => place.id === places[slot.id]);
-        return (
-          <div key={slot.id} className={`in-slot${chosen ? " done" : ""}`}>
-            <b>{index + 1}. {slot.label}</b>
-            <small>{slot.hint}</small>
-            <div className="in-picks" role="group" aria-label={`Plek voor ${slot.label}`}>
-              {placeChoices.map((place) => (
-                <Pick
-                  key={place.id}
-                  className="fp-chip"
-                  on={places[slot.id] === place.id}
-                  onClick={() => setPlaces((current) => ({ ...current, [slot.id]: place.id }))}
-                >
-                  {place.label}
-                </Pick>
-              ))}
-            </div>
-            <small>{chosen ? `Gekozen: ${chosen.label}` : "Tik een plek"}</small>
-          </div>
-        );
-      })}
-      <div className={`in-slot${badge ? " done" : ""}`}>
-        <b>5. Pas 4418 om 02:31</b>
-        <small>Vergelijk de pasregistratie met het beeld van datzelfde moment. Kies één.</small>
-        <div className="in-picks" role="group" aria-label="Vergelijking van pas en beeld">
-          <Pick className="fp-chip" on={badge === "same"} onClick={() => setBadge("same")}>Ze horen bij elkaar</Pick>
-          <Pick className="fp-chip" on={badge === "apart"} onClick={() => setBadge("apart")}>Ze wijken af</Pick>
-        </div>
-      </div>
-      <button className="btn btn-mint" type="button" disabled={busy || solved || !ready} onClick={() => onSolve({ places, badge })}>Plekken vastleggen</button>
-      {!ready && <p className="in-note">{filled < slots.length ? "Elke persoon heeft nog een plek nodig." : "Kies nog of de pas en het beeld overeenkomen."}</p>}
-    </aside>
-  );
+  const questions=slots.map(slot=>({
+    label:slot.label,summary:placeChoices.find(place=>place.id===places[slot.id])?.label??"",filled:Boolean(places[slot.id]),
+    content:<ChoiceGroup title={`Waar was ${slot.label}?`} hint={slot.hint}>{placeChoices.map(place=><Pick key={place.id} className="fp-chip" on={places[slot.id]===place.id} onClick={()=>setPlaces(current=>({...current,[slot.id]:place.id}))}>{place.label}</Pick>)}</ChoiceGroup>
+  }));
+  return <aside className="fp-side eth-guided-side"><p className="in-note">Gebruik de tijdlijn en verklaringen. Vergelijk de pasregistratie met wat er werkelijk op beeld staat.</p>
+    <QuestionStepper steps={[...questions,{label:"Pas en beeld",summary:badge==="same"?"Horen bij elkaar":badge==="apart"?"Wijken af":"",filled:Boolean(badge),content:<ChoiceGroup title="Pas 4418 om 02:31" hint="Laten de registratie en het beeld dezelfde situatie zien?"><Pick className="fp-chip" on={badge==="same"} onClick={()=>setBadge("same")}>Ze horen bij elkaar</Pick><Pick className="fp-chip" on={badge==="apart"} onClick={()=>setBadge("apart")}>Ze wijken af</Pick></ChoiceGroup>}]} submitLabel="Plekken vastleggen" busy={busy} solved={solved} onSubmit={()=>onSolve({places,badge})}/>
+  </aside>;
 }
 
 function ShareCase({
@@ -375,30 +320,14 @@ function ShareCase({
   busy: boolean;
   onSolve: (payload: unknown) => void;
 }) {
-  const ready = Boolean(setting && opened && message);
-  return (
-    <aside className="fp-side">
-      <p className="kicker">Delen</p>
-      <p>Drie aparte vragen. Bij elke vraag kies je één regel. De ronde stip toont de keuze.</p>
-      <ChoiceGroup title="1. Deelregel" hint="Kies één wijziging">
-        {shareHistory.map((row) => (
-          <Pick key={row.id} className="fp-chip" on={setting === row.id} onClick={() => setSetting(row.id)}>{row.time} · {row.text}</Pick>
-        ))}
-      </ChoiceGroup>
-      <ChoiceGroup title="2. Opening" hint="Kies één opening">
-        {shareHistory.map((row) => (
-          <Pick key={row.id} className="fp-chip" on={opened === row.id} onClick={() => setOpened(row.id)}>{row.time} · {row.text}</Pick>
-        ))}
-      </ChoiceGroup>
-      <ChoiceGroup title="3. Chat" hint="Kies één bericht">
-        {chatLines.map((line) => (
-          <Pick key={line.id} className="fp-chip" on={message === line.id} onClick={() => setMessage(line.id)}>{line.time} {line.who} · {line.text}</Pick>
-        ))}
-      </ChoiceGroup>
-      <TaskReadiness ready={ready} missing={`Beantwoord nog ${[setting, opened, message].filter((value) => !value).length} van de drie vragen.`} />
-      <button className="btn btn-mint" type="button" disabled={busy || solved || !ready} onClick={() => onSolve({ setting, opened, message })}>Delen vastleggen</button>
-    </aside>
-  );
+  const history= (value:string)=>shareHistory.find(row=>row.id===value)?.time??"";
+  return <aside className="fp-side eth-guided-side">
+    <QuestionStepper steps={[
+      {label:"Deelinstelling",summary:history(setting),filled:Boolean(setting),content:<ChoiceGroup title="Wanneer werd de deelinstelling ruimer?" hint="Kies één regel uit de geschiedenis.">{shareHistory.map(row=><Pick key={row.id} className="fp-chip" on={setting===row.id} onClick={()=>setSetting(row.id)}>{row.time} · {row.text}</Pick>)}</ChoiceGroup>},
+      {label:"Externe opening",summary:history(opened),filled:Boolean(opened),content:<ChoiceGroup title="Wanneer werd de link van buiten geopend?" hint="Kies één regel.">{shareHistory.map(row=><Pick key={row.id} className="fp-chip" on={opened===row.id} onClick={()=>setOpened(row.id)}>{row.time} · {row.text}</Pick>)}</ChoiceGroup>},
+      {label:"Chatbericht",summary:chatLines.find(line=>line.id===message)?.time??"",filled:Boolean(message),content:<ChoiceGroup title="Welk chatbericht verklaart de wijziging?" hint="Kies één bericht.">{chatLines.map(line=><Pick key={line.id} className="fp-chip" on={message===line.id} onClick={()=>setMessage(line.id)}>{line.time} {line.who} · {line.text}</Pick>)}</ChoiceGroup>}
+    ]} submitLabel="Delen vastleggen" busy={busy} solved={solved} onSubmit={()=>onSolve({setting,opened,message})}/>
+  </aside>;
 }
 
 function ReportCase({
@@ -430,41 +359,19 @@ function ReportCase({
   busy: boolean;
   onSolve: (payload: unknown) => void;
 }) {
-  const ready = Boolean(person && documentId && cause && intent && evidence.length > 0);
-  function toggle(id: string) {
-    setEvidence((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
-  }
-  return (
-    <aside className="fp-side">
-      <p className="kicker">Rapport</p>
-      <p>Vier keer één antwoord, en daarna de bewijsstukken. Een camera alleen is geen bewijs van delen.</p>
-      <ChoiceGroup title="Persoon" hint="Kies één">
-        {people.map((item) => (
-          <Pick key={item.id} className="fp-chip" on={person === item.id} onClick={() => setPerson(item.id)}>{item.name}</Pick>
-        ))}
-      </ChoiceGroup>
-      <ChoiceGroup title="Document" hint="Kies één">
-        {documents.map((item) => (
-          <Pick key={item.id} className="fp-chip" on={documentId === item.id} onClick={() => setDocumentId(item.id)}>{item.label}</Pick>
-        ))}
-      </ChoiceGroup>
-      <ChoiceGroup title="Oorzaak" hint="Kies één">
-        {causes.map((item) => (
-          <Pick key={item.id} className="fp-chip" on={cause === item.id} onClick={() => setCause(item.id)}>{item.label}</Pick>
-        ))}
-      </ChoiceGroup>
-      <ChoiceGroup title="Opzet" hint="Kies één">
-        {intents.map((item) => (
-          <Pick key={item.id} className="fp-chip" on={intent === item.id} onClick={() => setIntent(item.id)}>{item.label}</Pick>
-        ))}
-      </ChoiceGroup>
-      <ChoiceGroup title="Bewijsstukken" hint={`Kies er één of meer. ${evidence.length} aangevinkt. Tik nog eens om te wissen.`}>
-        {proof.map((item) => (
-          <Pick key={item.id} many className="fp-chip" on={evidence.includes(item.id)} onClick={() => toggle(item.id)}>{item.label}</Pick>
-        ))}
-      </ChoiceGroup>
-      <TaskReadiness ready={ready} missing={`Nog open: ${[!person && "persoon", !documentId && "document", !cause && "oorzaak", !intent && "opzet", !evidence.length && "bewijs"].filter(Boolean).join(", ")}.`} />
-      <button className="btn btn-mint" type="button" disabled={busy || solved || !ready} onClick={() => onSolve({ person, document: documentId, cause, intent, evidence })}>Rapport vastleggen</button>
-    </aside>
-  );
+  function toggle(id:string){setEvidence(current=>current.includes(id)?current.filter(item=>item!==id):[...current,id]);}
+  const choice=(label:string,title:string,value:string,set:(id:string)=>void,items:{id:string;label:string}[])=>({
+    label,summary:items.find(item=>item.id===value)?.label??"",filled:Boolean(value),
+    content:<ChoiceGroup title={title} hint="Kies één op basis van het bewijs.">{items.map(item=><Pick key={item.id} className="fp-chip" on={value===item.id} onClick={()=>set(item.id)}>{item.label}</Pick>)}</ChoiceGroup>
+  });
+  return <aside className="fp-side eth-guided-side">
+    <p className="in-note">Trek pas een conclusie als de bronnen het aantonen. Een camera alleen bewijst niet wie een document deelde.</p>
+    <QuestionStepper steps={[
+      choice("Persoon","Wie wijzigde de deling?",person,setPerson,people.map(item=>({id:item.id,label:item.name}))),
+      choice("Document","Welk document kwam buiten de organisatie?",documentId,setDocumentId,documents),
+      choice("Oorzaak","Hoe kwam het document beschikbaar?",cause,setCause,causes),
+      choice("Opzet","Wat blijkt over de bedoeling?",intent,setIntent,intents),
+      {label:"Bewijs",summary:proof.filter(item=>evidence.includes(item.id)).map(item=>item.label).join(" · "),filled:evidence.length>0,content:<ChoiceGroup title="Welke bronnen onderbouwen dit rapport?" hint="Kies meerdere bewijsstukken. Tik opnieuw om een keuze te verwijderen.">{proof.map(item=><Pick key={item.id} many className="fp-chip" on={evidence.includes(item.id)} onClick={()=>toggle(item.id)}>{item.label}</Pick>)}</ChoiceGroup>}
+    ]} submitLabel="Rapport vastleggen" busy={busy} solved={solved} onSubmit={()=>onSolve({person,document:documentId,cause,intent,evidence})}/>
+  </aside>;
 }

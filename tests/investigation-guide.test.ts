@@ -144,3 +144,36 @@ test("een gekoppelde bron kan veilig worden vrijgemaakt en opnieuw gekoppeld",as
   assert.deepEqual(linkArchiveSource(corrected,"where","dock-shot"),[{id:"mara-lead",claim:"who"},{id:"dock-shot",claim:"where"}]);
   assert.equal(pins.length,2);
 });
+
+
+test("conceptantwoorden zijn gescheiden per sessie, team en missie",async()=>{
+  const {draftKey,draftPrefix}=await import("../lib/game/draft-key");
+  const a=draftKey("session-a:ABCD","m2","ch2-acrostic");
+  assert.notEqual(a,draftKey("session-a:EFGH","m2","ch2-acrostic"));
+  assert.notEqual(a,draftKey("session-b:ABCD","m2","ch2-acrostic"));
+  assert.notEqual(a,draftKey("session-a:ABCD","m3","ch2-acrostic"));
+  assert.ok(a.startsWith(draftPrefix("session-a:ABCD","m2")));
+  assert.ok(!a.startsWith(draftPrefix("session-a:EFGH","m2")));
+});
+
+test("stap voor stap controleren en unieke keuzen wijzigen zonder antwoorden te verraden",async()=>{
+  const {firstMissingStep,setUniqueAssignment,setUniqueSlot,routeComplete}=await import("../lib/game/guided-ui");
+  assert.equal(firstMissingStep([true,false,true]),1);
+  assert.equal(firstMissingStep([true,true]),2);
+  assert.deepEqual(setUniqueAssignment({A:"1",B:"2"},"B","1"),{B:"1"});
+  assert.deepEqual(setUniqueAssignment({B:"1"},"B",""),{});
+  assert.deepEqual(setUniqueSlot(["a","b",null,null],2,"a"),[null,"b","a",null]);
+  assert.deepEqual(setUniqueSlot([null,"b","a",null],1,""),[null,null,"a",null]);
+  assert.equal(routeComplete(["CRU","EDGE"],"CRU","VAULT"),false);
+  assert.equal(routeComplete(["CRU","EDGE","VAULT"],"CRU","VAULT"),true); // completeness, not route correctness
+});
+
+test("cameranavigatie volgt het geopende fragment en één keuze per camera",async()=>{
+  const {nextCameraFrame,toggleCameraSelection}=await import("../lib/game/guided-ui");
+  assert.equal(nextCameraFrame(["a","b"],"b",1),"a");
+  assert.equal(nextCameraFrame(["a","b"],"b",-1),"a");
+  assert.equal(nextCameraFrame(["a","b"],"a",1),"b");
+  assert.deepEqual(toggleCameraSelection(["a","c"],["a","b"],"b"),["c","b"]);
+  assert.deepEqual(toggleCameraSelection(["b","c"],["a","b"],"b"),["c"]);
+  assert.deepEqual(toggleCameraSelection(["b","c"],["a","b"],"z"),["b","c"]);
+});

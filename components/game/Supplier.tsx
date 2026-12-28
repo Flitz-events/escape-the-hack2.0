@@ -1,5 +1,7 @@
 "use client";
 
+import { QuestionStepper } from "./QuestionStepper";
+import { useTeamDraft, useClearTeamDraft } from "./TeamDraft";
 import { useEffect, useState } from "react";
 import { asSector } from "@/lib/game/sector";
 import { useSector } from "./SectorSkin";
@@ -24,25 +26,7 @@ import { toggleTimelineCard } from "@/lib/game/task-input";
 import { puzzleCues } from "@/lib/game/content";
 import { Pick, TaskReadiness, ReturnToTask, TaskTabLabel } from "./puzzles/ui";
 
-function useDraft<T>(id: string, initial: T) {
-  const key = `eth-m2-${id}`;
-  const [value, setValue] = useState<T>(initial);
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(key);
-      if (raw) setValue(JSON.parse(raw) as T);
-    } catch {
-      /* keep the empty case file */
-    }
-    setReady(true);
-  }, [key]);
-  useEffect(() => {
-    if (!ready) return;
-    localStorage.setItem(key, JSON.stringify(value));
-  }, [key, ready, value]);
-  return [value, setValue] as const;
-}
+function useDraft<T>(id:string,initial:T) { return useTeamDraft("m2",id,initial); }
 
 export function SupplierDesk({
   puzzleId,
@@ -56,6 +40,7 @@ export function SupplierDesk({
   onSolve: (payload: unknown) => void;
 }) {
   const sector = useSector();
+  const clearDraft=useClearTeamDraft("m2");
   const preferred = puzzleId === "ch2-meta" ? "file" : puzzleId === "ch2-timeline" ? "time" : puzzleId === "ch2-trace" ? "log" : "mail";
   const [section, setSection] = useState(preferred);
   const [openId, setOpenId] = useState<string>("prior");
@@ -83,9 +68,7 @@ export function SupplierDesk({
   }, [note]);
   useEffect(() => {
     if (!solved) return;
-    for (const key of Object.keys(localStorage)) {
-      if (key.startsWith(`eth-m2-${puzzleId}`)) localStorage.removeItem(key);
-    }
+    clearDraft(puzzleId);
   }, [puzzleId, solved]);
 
   function selectMail(id: string) {
@@ -119,6 +102,8 @@ export function SupplierDesk({
     const hay = `${mail.subject} ${mail.from} ${mail.body} ${senderName(mail.from)}`.toLowerCase();
     return hay.includes(query.trim().toLowerCase());
   });
+
+  if(investigating)return <MailInvestigation suspect={suspect} setSuspect={id=>{if(id!==suspect)setEvidence(current=>current.filter(item=>item!=="header"&&item!=="logo"));setSuspect(id);}} evidence={evidence} setEvidence={setEvidence} busy={busy} solved={solved} onSolve={()=>onSolve({mail:suspect,evidence})}/>;
 
   return (
     <div className={`sp sp-app${puzzleId === "ch2-timeline" ? " sp-time" : ""}`}>
@@ -221,6 +206,7 @@ export function SupplierDesk({
               <pre>{accessLog.join("\n")}</pre>
               <h3>Export</h3>
               <pre>{exportLog.join("\n")}</pre>
+              {puzzleId==="ch2-trace"&&<><h3>Bijlage bij het bericht</h3><ul>{fakePlan.map(line=><li key={line}>{asSector(sector,line)}</li>)}</ul><p>Vergelijk de bijlage met de exportregistratie.</p></>}
             </article>
           )}
           {section === "time" && (
@@ -258,6 +244,41 @@ export function SupplierDesk({
       </div>
     </div>
   );
+}
+
+function MailInvestigation({suspect,setSuspect,evidence,setEvidence,busy,solved,onSolve}:{
+  suspect:string;setSuspect:(id:string)=>void;evidence:string[];setEvidence:(value:string[]|((current:string[])=>string[]))=>void;busy:boolean;solved:boolean;onSolve:()=>void;
+}) {
+  const sector=useSector();
+  const [query,setQuery]=useState("");
+  const [listOpen,setListOpen]=useState(true);
+  const message=mails.find(mail=>mail.id===suspect);
+  const prior=mails.find(mail=>mail.id==="prior");
+  const visible=mails.filter(mail=>`${mail.from} ${mail.subject} ${mail.body}`.toLowerCase().includes(query.toLowerCase().trim()));
+  function toggle(id:string){setEvidence(current=>current.includes(id)?current.filter(item=>item!==id):[...current,id]);}
+  const excerpts:Record<string,string>={
+    contract:`${contract.party} · ${contract.ref} · ${contract.contact}`,
+    prior:prior?`${prior.from} · ${prior.subject}`:"",
+    header:message?.headers.map(row=>`${row.label}: ${row.value}`).join("\n")??"",
+    logo:message?.body??""
+  };
+  return <section className="eth-guided-work" aria-label="Leveranciersmail onderzoeken">
+    <header className="eth-guided-intro"><h2>Welke leveranciersmail is niet echt?</h2><p>Vergelijk het volledige afzenderadres met het bekende adres uit het contract. Onderbouw daarna jullie keuze met bewijs.</p></header>
+    <div className="eth-guided-scroll">
+      <QuestionStepper steps={[
+        {label:"Bericht aanwijzen",summary:message?`${message.subject} · ${message.from}`:"",filled:Boolean(message),content:<div className="eth-mail-question">
+          <div className="eth-evidence-note"><b>Bekend contact uit het contract</b><span>{contract.contact}</span><small>{contract.party} · {contract.ref}</small></div>
+          {listOpen||!message?<><label className="eth-guided-search">Zoek in alle e-mails<input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Onderwerp of afzender"/></label>
+          <div className="eth-mail-grid">{visible.map(mail=><Pick key={mail.id} className="eth-mail-pick" on={suspect===mail.id} onClick={()=>{setSuspect(mail.id);setListOpen(false);}}><b>{asSector(sector,mail.subject)}</b><small>{mail.from}</small><small>{mail.when}</small></Pick>)}</div>
+          {!visible.length&&<p>Geen berichten gevonden.</p>}</>:<button className="btn" type="button" onClick={()=>setListOpen(true)}>← Andere e-mail kiezen</button>}
+          {message&&!listOpen&&<article className="eth-evidence-note"><h3>{asSector(sector,message.subject)}</h3><span>Van: {message.from}</span><span>Aan: {asSector(sector,message.to)}</span><p>{asSector(sector,message.body)}</p>{message.file&&<p>Bijlage: {message.file} · alleen lezen</p>}</article>}
+        </div>},
+        {label:"Bewijs kiezen",summary:supports.filter(item=>evidence.includes(item.id)).map(item=>item.label).join(" · "),filled:evidence.length>=2,content:<div className="eth-proof-list"><p>Jullie onderzoeken: <b>{message?.subject??"Nog geen bericht"}</b>. Kies minstens twee bronnen die de afzender echt helpen controleren.</p>
+          {supports.map(item=><Pick key={item.id} many className="eth-proof-pick" on={evidence.includes(item.id)} onClick={()=>toggle(item.id)}><b>{item.label}</b><small>{asSector(sector,excerpts[item.id])}</small></Pick>)}
+        </div>}
+      ]} busy={busy} solved={solved} submitLabel="Conclusie vastleggen" onSubmit={onSolve}/>
+    </div>
+  </section>;
 }
 
 function Letter({
@@ -597,7 +618,7 @@ function TraceCase({ cue, solved, busy, onSolve }: { cue?: string; solved: boole
     <div className="sp-case">
       <Invest kicker="Spoor" cue={cue} />
       <div className="sp-ask">
-        <p className="sp-q">Welke job verliet het dok?</p>
+        <p className="sp-q">Welke exportopdracht (job) verliet het dok?</p>
         <div className="sp-picks">
           {jobs.map((item) => (
             <button key={item.id} className={`fp-chip${job === item.id ? " on" : ""}`} type="button" onClick={() => setJob(item.id)}>

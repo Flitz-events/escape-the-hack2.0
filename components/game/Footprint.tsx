@@ -6,7 +6,7 @@ import { asSector } from "@/lib/game/sector";
 import { useSector } from "./SectorSkin";
 import { reorderChoices } from "@/lib/game/archive-guide";
 import { TaskCue, TaskReadiness } from "./puzzles/ui";
-import { clearDraft, useDraft } from "./footprint/draft";
+import { useClearDraft, useDraft } from "./footprint/draft";
 
 export { ArchivePuzzle } from "./footprint/ArchiveDesk";
 
@@ -28,6 +28,7 @@ export function PhotoPuzzle({
   busy: boolean;
   onSolve: (payload: unknown) => void;
 }) {
+  const clearDraft=useClearDraft();
   const [spots, setSpots] = useDraft<string[]>("ch1-login", []);
   const [zoom, setZoom] = useState(1);
   const lens = useRef<HTMLDivElement>(null);
@@ -98,6 +99,7 @@ export function BoardPuzzle({
   onSolve: (payload: unknown) => void;
 }) {
   const sector = useSector();
+  const clearDraft=useClearDraft();
   const [links, setLinks] = useDraft<Record<string, string>>("ch1-nodes", {});
   const [picked, setPicked] = useState<string | null>(null);
   useEffect(() => {
@@ -185,6 +187,7 @@ export function ReconPuzzle({
   onSolve: (payload: unknown) => void;
 }) {
   const sector = useSector();
+  const clearDraft=useClearDraft();
   const [file, setFile] = useDraft<{ event: string; name: string; step: string }>("ch1-ports", { event: "", name: "", step: "" });
   useEffect(() => {
     if (solved) clearDraft("ch1-ports");

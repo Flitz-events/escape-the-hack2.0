@@ -140,3 +140,13 @@ Het rapport maakt onderscheid tussen 'bereikbaar' (voorgaande puzzels voltooid),
 - [ ] Missie 1: lees één vraag en één bron tegelijk. Alle dertien bronnen bereikbaar zonder geneste scrollkolommen; een gekoppelde bron kan niet dubbel worden gebruikt. Wijzig een koppeling, dien bewust een foute set in, herstel daarna de fout.
 - [ ] Onderzoeksbord en recon: opties niet in antwoordvolgorde; de bestaande juiste antwoorden worden nog wel geaccepteerd.
 - [ ] Daarna alle missies 2–6 met deelnemers zonder voorkennis. Noteer tijd, hintniveau en concrete blokkades per opdracht. Beoordeel pas na die ronde of verdere vereenvoudiging nodig is.
+
+
+## Hertest vereenvoudigde missies 2–6
+
+- [ ] Missie 2: alle e-mails leesbaar, geselecteerde mail direct zichtbaar; wissel afzender en controleer dat gekoppelde berichtgegevens worden vrijgemaakt. Leg twee bewijsbronnen vast, controleer en wijzig een antwoord. Bij export staan nachtlog en dokregel bij elkaar.
+- [ ] Missie 3: accountoverzicht toont alle accounts en werkelijke logregels, zonder vooraf gekozen sessie; volledige kaart/logbronnen blijven beschikbaar. Route begint bij NEX en eindigt bij VAULT. Verwijder/wijzig een kabelpoort; een dubbele poort vervangt de eerdere aansluiting. Controleer ook de oude tikbediening.
+- [ ] Missie 4: na markeren van bestanden is Schade vastleggen direct bereikbaar; alle drie back-ups vergelijkbaar; bij herstel is het doklog rechtstreeks te openen. Controleer zowel cijferinvoer als toetsen bij cyclus.
+- [ ] Missie 5: één beeld per camera; wissel het fragment, open het vergrote beeld en ga naar volgende/vorige. Eén vraag tegelijk bij plekken, deling en rapport; review wijzigen, bewust fout indienen, vervolgen met correct antwoord.
+- [ ] Missie 6: vijf stappen op basis van servervoortgang, geen vooraf aangewezen account. Via keuzevelden tokens plaatsen, verwijderen, wisselen en afsluiten. Controleer dat verkeerd bewijs niet door de server wordt geaccepteerd.
+- [ ] Team A kiest half ingevulde antwoorden; herlaad A en controleer behoud. Open daarna team B op dezelfde iPad: geen antwoorden van A. Oude half ingevulde, niet-gesynchroniseerde concepten uit eerdere versies worden niet geïmporteerd. De servervoortgang blijft behouden.

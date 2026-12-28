@@ -4,7 +4,7 @@ import { claims, sources } from "@/lib/game/footprint";
 import { archiveFilled, archiveQuestions, archiveSources, linkArchiveSource, unlinkArchiveSource, type ArchivePin } from "@/lib/game/archive-guide";
 import { asSector } from "@/lib/game/sector";
 import { useSector } from "../SectorSkin";
-import { clearDraft, useDraft } from "./draft";
+import { useClearDraft, useDraft } from "./draft";
 import { Mission1SourceContent } from "./SourceViewer";
 import { typeLabel } from "./meta";
 import "./desk.css";
@@ -14,6 +14,7 @@ const ordered = archiveSources();
 export function ArchivePuzzle({solved,busy,onSolve}:{solved:boolean;busy:boolean;onSolve:(payload:unknown)=>void}) {
   const sector = useSector();
   const skin = (text:string)=>asSector(sector,text);
+  const clearDraft=useClearDraft();
   const [pins,setPins] = useDraft<ArchivePin[]>("ch1-bays",[]);
   const [index,setIndex] = useState(0);
   const [selected,setSelected] = useState<string|null>(null);
