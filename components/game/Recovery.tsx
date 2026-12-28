@@ -17,7 +17,7 @@ import {
 } from "@/lib/game/recovery";
 import type { Token } from "@/lib/types";
 import { RecoveryAwareness } from "./AwarenessBeats";
-import { Shape } from "./puzzles/ui";
+import { Shape, ReturnToTask, TaskReadiness } from "./puzzles/ui";
 import "./recovery/desk.css";
 
 function useDraft<T>(id: string, initial: T) {
@@ -156,7 +156,7 @@ export function RecoveryDesk({
           <span className="up">LOG online</span>
         </div>
         {cue && <p className="m4-cue"><b>Nu doen. </b>{cue.text}</p>}
-        <details className="m4-nora" open>
+        <details className="m4-nora">
           <summary>Uitleg</summary>
           <p>{noraRecovery} {cue?.text}</p>
         </details>
@@ -171,6 +171,7 @@ export function RecoveryDesk({
             <span>{item.label}</span>
           </button>
         ))}
+        {section !== preferred && <ReturnToTask onClick={() => setSection(preferred)} />}
       </nav>
       <div className="m4-stage">
         {section === "files" && (
@@ -297,7 +298,7 @@ function Files({
           <h2>Bestandsverkenner</h2>
           {marking && (
             <button className="m4-mini" type="button" aria-expanded={damageOpen} onClick={onDamage}>
-              Schade {damaged.length}
+              {damageOpen ? "Schadeoverzicht sluiten" : `Schade controleren (${damaged.length})`}
             </button>
           )}
         </header>
@@ -350,6 +351,7 @@ function Files({
               </article>
             );
           })}
+          <TaskReadiness ready={damaged.length > 0} missing="Open een bestand en markeer de schade." />
           <button className="m4-go" type="button" disabled={busy || solved || damaged.length === 0} onClick={onSolve}>Schade vastleggen</button>
         </aside>
       )}
@@ -561,12 +563,17 @@ function Protocol({
             </div>
             <div className="m4-rotor">
               <button type="button" onClick={() => setShift((value) => value - 1)} aria-label="Rotor terug">−</button>
-              <strong>{String(step).padStart(2, "0")}</strong>
+              <label className="task-rotor">Rotorstand
+                <select value={step} onChange={(event) => setShift(Number(event.target.value))}>
+                  {Array.from({ length: 26 }, (_, value) => <option key={value} value={value}>{String(value).padStart(2, "0")}</option>)}
+                </select>
+              </label>
               <button type="button" onClick={() => setShift((value) => value + 1)} aria-label="Rotor vooruit">+</button>
             </div>
             <p className="m4-word">{cipherText} → {turn(shift)}</p>
             {canSeal && (
               <div className="m4-actions" style={{ padding: "0 12px 12px" }}>
+                <TaskReadiness ready={Boolean(shape)} missing="Kies een symbool en stel de rotor in." />
                 <button className="m4-go" type="button" disabled={busy || solved || !shape} onClick={onSeal}>Protocol bevestigen</button>
               </div>
             )}

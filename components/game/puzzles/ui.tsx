@@ -22,6 +22,15 @@ export function Pick({
   );
 }
 
+// This reports input completeness, never whether a solution is correct.
+export function TaskReadiness({ ready, missing }: { ready: boolean; missing: string }) {
+  return <p className="task-readiness" role="status">{ready ? "Invoer gereed om te controleren." : missing}</p>;
+}
+
+export function ReturnToTask({ onClick }: { onClick: () => void }) {
+  return <button className="task-return" type="button" onClick={onClick}>Terug naar huidige opdracht</button>;
+}
+
 export function Seal() {
   return <div className="seal mono">LAAG HERSTELD</div>;
 }

@@ -2,6 +2,7 @@
 
 import { claims, sources } from "@/lib/game/footprint";
 import { asSector } from "@/lib/game/sector";
+import { TaskReadiness } from "../puzzles/ui";
 import { useSector } from "../SectorSkin";
 import { sourcePhoto, typeLabel, type Pin } from "./meta";
 
@@ -35,8 +36,9 @@ export function Mission1EvidenceBoard({
           <span>Een lijn is een koppeling, nog geen oordeel.</span>
         </div>
         <strong>{filled}/{claims.length} verbanden</strong>
-        <button className="m1-submit" type="button" disabled={busy || solved} onClick={onSubmit}>Verbanden indienen</button>
+        <button className="m1-submit" type="button" disabled={busy || solved || filled !== claims.length} onClick={onSubmit}>Verbanden indienen</button>
       </header>
+      {!solved && <TaskReadiness ready={filled === claims.length} missing={`Koppel nog ${claims.length - filled} vraag/vragen aan een bron.`} />}
       <div className="m1-map">
         {claims.map((claim, index) => {
           const pin = pins.find((row) => row.claim === claim.id);

@@ -10,7 +10,6 @@ import { savedOfficePieces } from "./Intranet";
 import type { PlayFile, PlaySnapshot } from "@/lib/types";
 import { playAlert, playClick, playFinale, playMessage, playOk, setSound, soundOn } from "./audio";
 import { setMusic, stopMusic } from "./mix";
-import { EasyGuide } from "./EasyGuide";
 import { MissionSting } from "./MissionSting";
 import { PulseBoard } from "./Pulse";
 import { SoundSetButton, VoiceButton } from "./SoundSetButton";
@@ -24,7 +23,7 @@ import { BackupBoard, SocialBoard } from "./StoryBoards";
 import { FinaleAlerts, RestoreCine, ShutdownDesk } from "./Shutdown";
 import { PlayerResults } from "../results/ResultsApp";
 import { Pwa } from "../Pwa";
-import { investigationCue } from "@/lib/game/investigation-guide";
+import { investigationCue, shouldOfferHelp } from "@/lib/game/investigation-guide";
 import { InvestigationAssist } from "./InvestigationAssist";
 import "./lobby.css";
 
@@ -40,6 +39,7 @@ export function PlayApp({ code }: { code: string }) {
   const [error, setError] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [rejectedKey,setRejectedKey] = useState<string|null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [evalOpen, setEvalOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -186,6 +186,7 @@ export function PlayApp({ code }: { code: string }) {
   }, [snap, code]);
 
   const event = snap?.events[0];
+  const timedEvent = event && ["kade-30","kade-10","five-min"].includes(event.id);
   useEffect(() => {
     if (!event || event.id === seenEvent.current) return;
     seenEvent.current = event.id;
@@ -234,6 +235,8 @@ export function PlayApp({ code }: { code: string }) {
     playClick();
     setBusy(true);
     const before = snap?.progress.solved ?? 0;
+    const submitted = body && typeof body === "object" ? body as Record<string,unknown> : {};
+    const actionKey = path==="solve" ? String(submitted.puzzleId ?? "") : path==="story" ? (submitted.social ? "social" : submitted.backup ? "backup" : String(submitted.finale ?? "")) : "";
     try {
       const response = await fetch(`/api/play/${code}/${path}`, {
         method: "POST",
@@ -244,11 +247,12 @@ export function PlayApp({ code }: { code: string }) {
       if (data.snapshot) apply(data.snapshot);
       else if (data.team) apply(data as PlaySnapshot);
       if (!response.ok) {
-        setNote(data.error ?? "Mislukt.");
-        setShaking(true);
-        window.setTimeout(() => setShaking(false), 400);
+        setNote(data.error ?? "De keuze is nog niet opgeslagen. Probeer opnieuw.");
+        if (actionKey && (response.status === 422 || response.status === 400)) setRejectedKey(actionKey);
+        else { setShaking(true); window.setTimeout(() => setShaking(false), 400); }
         return false;
       }
+      if(actionKey) setRejectedKey(null);
       if (typeof data.feedback === "string" && data.feedback) {
         const id = body && typeof body === "object" && "id" in body ? String((body as { id: unknown }).id) : "";
         if (id) setFeedback({ id, text: data.feedback });
@@ -419,6 +423,8 @@ export function PlayApp({ code }: { code: string }) {
   const missionTwo = spoken?.id === "m2" || (snap.phase === "crisis" && missionId === 2 && !snap.finished && !spoken);
   const assist = snap.phase === "crisis" && !snap.finished && !cine && !gate && !held && snap.session.status !== "paused" ? investigationCue(beat,stagePuzzle ?? undefined) : null;
 
+  const offerHelp = !!assist && shouldOfferHelp({running:snap.session.running,offline,busy,activityAgeSec:snap.activityAgeSec,rejected:rejectedKey===assist.key});
+
   function requestHint() {
     if (!stagePuzzle) return;
     if (stagePuzzle.hintLevel >= 3) {
@@ -530,7 +536,6 @@ export function PlayApp({ code }: { code: string }) {
         )}
       </header>
       {offline && <div className="eth-player-offline" role="status"><span>Verbinding verbroken. Voortgang blijft op dit toestel staan.</span><button type="button" className="btn" onClick={()=>void pull()}>Opnieuw verbinden</button></div>}
-      {snap.guide && stagePuzzle?.id === snap.guide.puzzleId && <EasyGuide guide={snap.guide} />}
 
 
       {showPulseBefore && (
@@ -703,9 +708,10 @@ export function PlayApp({ code }: { code: string }) {
               </div>
             </aside>
           </section>
+          {timedEvent && event && assist && <aside className="ia-clock-notice" role="status"><span><strong>{event.title}:</strong> {event.body}</span><button type="button" className="btn" disabled={busy} onClick={()=>void send("ack",{eventId:event.id})}>Begrepen</button></aside>}
           <footer className={`foot${assist ? " assist-foot" : ""}`}>
-            {assist && <div className="ia-now"><span>Nu aan de beurt<strong>{assist.action}</strong></span><button className="btn" type="button" aria-haspopup="dialog" onClick={()=>setAssistKey(assist.key)}>Wat moet ik doen?</button></div>}
-            <div className={`note${note === "Laag hersteld." || note === "Vastgelegd." ? " good" : ""}`}>{spoken ? "" : note ? asSector(snap.session.sector, note) : ""}</div>
+            {assist && <div className={`ia-now${offerHelp ? " ia-offer" : ""}`}><span>{offerHelp ? "NORA kan helpen" : "Nu aan de beurt"}<strong>{assist.action}</strong></span><button className="btn" type="button" aria-haspopup="dialog" onClick={()=>setAssistKey(assist.key)}>{snap.guide?.puzzleId === stagePuzzle?.id && snap.guide ? "Stap-voor-stap hulp" : offerHelp ? "Bekijk hulp van NORA" : "Wat moet ik doen?"}</button></div>}
+            <div className={`note${note === "Laag hersteld." || note === "Vastgelegd." ? " good" : ""}`} role="status">{spoken ? "" : note ? asSector(snap.session.sector, note) : ""}</div>
             <div className="grow" />
             {stagePuzzle && !stagePuzzle.solved && (
               <>
@@ -739,7 +745,7 @@ export function PlayApp({ code }: { code: string }) {
         />
       )}
 
-      {event && !snap.finished && !cine && snap.session.status !== "paused" && snap.phase === "crisis" && beat.kind !== "transmission" && beat.kind !== "discovery" && (
+      {event && !timedEvent && !snap.finished && !cine && snap.session.status !== "paused" && snap.phase === "crisis" && beat.kind !== "transmission" && beat.kind !== "discovery" && (
         <div className={`modal ${event.tone === "glitch" ? "glitch" : ""}`}>
           <div className="panel">
             <p className="kicker">{event.tone === "message" ? "Inkomend" : "Systeem"}</p>
@@ -756,6 +762,7 @@ export function PlayApp({ code }: { code: string }) {
         done={Math.min(snap.progress.chaptersDone,missionId-1)}
         discoveries={lessons.map(item=>({id:item.id,title:item.title,summary:asSector(snap.session.sector,item.learn?.deed ?? "")}))}
         hint={stagePuzzle&&!stagePuzzle.solved?{level:stagePuzzle.hintLevel,lines:stagePuzzle.hints.map(line=>asSector(snap.session.sector,line)),coach:stagePuzzle.coach,penaltySec:snap.session.hintPenalty?snap.session.hintPenaltySec:0,canExtra:stagePuzzle.hintLevel>=3&&stagePuzzle.coach.length===0}:null}
+        guide={snap.guide?.puzzleId===stagePuzzle?.id?snap.guide:null}
         busy={busy}
         feedback={note && note!=="Vastgelegd." && note!=="Laag hersteld." ? asSector(snap.session.sector,note) : null}
         onHint={()=>{if(stagePuzzle?.hintLevel===3)setAssistKey(null);requestHint();}}

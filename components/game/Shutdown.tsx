@@ -15,6 +15,7 @@ import {
   shutdownSteps,
 } from "@/lib/game/shutdown";
 import type { Token } from "@/lib/types";
+import { ReturnToTask, TaskReadiness } from "./puzzles/ui";
 import { playGlitch, playLock, playOk } from "./audio";
 import "./shutdown/desk.css";
 
@@ -130,7 +131,7 @@ export function ShutdownDesk({
   onBackup: (checks: string[]) => void;
   onSolve: (payload: unknown) => void;
 }) {
-  const preferred: Phase = step === "access" ? "sessions" : step === "shutdown" ? "close" : step === "revoke" ? "links" : "actions";
+  const preferred: Phase = step === "access" ? "sessions" : step === "shutdown" ? "close" : "actions";
   const [section, setSection] = useState<Phase>(preferred);
   const [node, setNode] = useState<string | null>(null);
   const [flowId, setFlowId] = useState<string | null>(flows.find((row) => row.account === "helix-svc")?.id ?? null);
@@ -143,7 +144,7 @@ export function ShutdownDesk({
 
   useEffect(() => {
     setSection(preferred);
-  }, [preferred]);
+  }, [preferred, step]);
 
   useEffect(() => {
     if (previous.current === step) return;
@@ -188,6 +189,7 @@ export function ShutdownDesk({
             {index + 1}. {item.label}
           </button>
         ))}
+        {section !== preferred && <ReturnToTask onClick={() => setSection(preferred)} />}
       </nav>
       <div className="m6-stage">
         {section === "overview" && <Overview revoked={revoked} node={node} onNode={setNode} step={step} />}
@@ -308,6 +310,7 @@ function Sessions({ step, busy, onAccess }: { step: Step; busy: boolean; onAcces
                   <button key={clue.id} className={`m6-chip${clues.includes(clue.id) ? " on" : ""}`} type="button" disabled={locked} onClick={() => toggle(clue.id)}>{clue.label}</button>
                 ))}
               </div>
+              {!locked && <TaskReadiness ready={Boolean(session) && clues.length >= 2} missing={!session ? "Kies een sessie." : "Kies minstens twee aanwijzingen."} />}
               {!locked && <button className="m6-go" type="button" disabled={busy || !session || clues.length < 2} onClick={() => { setMarked(session); onAccess(session, clues); }}>Sessie vastleggen</button>}
               {locked && <p>Deze aanwijzing is vastgelegd. De volgende actie staat onder Acties.</p>}
             </>
@@ -438,13 +441,19 @@ function Seals({ busy, inventory, onSolve }: { busy: boolean; inventory: Token[]
   const [placed, setPlaced] = useDraft<Record<string, string>>("seal-placed", {});
   const ready = Boolean(placed.perimeter && placed.trace && placed.lockout);
   function place(id: string, token = picked) {
-    if (!token) return;
-    setPlaced((current) => ({ ...current, [id]: token }));
+    setPlaced((current) => {
+      const next = { ...current };
+      if (!token) { delete next[id]; return next; }
+      for (const key of Object.keys(next)) if (next[key] === token) delete next[key];
+      next[id] = token;
+      return next;
+    });
     setPicked("");
   }
   return (
     <>
-      <p>Leg een token op het systeem dat daarbij past.</p>
+      <p>Tik eerst een token aan, daarna het systeem. Tik een ingevuld systeem zonder gekozen token aan om het leeg te maken.</p>
+      <p>{picked ? `Gekozen: ${inventory.find((token) => token.id === picked)?.label ?? picked}. Kies nu een systeem.` : "Kies een token."}</p>
       <div className="m6-chips">
         {inventory.map((token) => (
           <button key={token.id} className={`m6-chip${picked === token.id ? " on" : ""}`} type="button" draggable onDragStart={(event) => event.dataTransfer.setData("token", token.id)} onClick={() => setPicked(token.id)}>{token.label}</button>
@@ -463,6 +472,7 @@ function Seals({ busy, inventory, onSolve }: { busy: boolean; inventory: Token[]
           <span>{inventory.find((token) => token.id === placed[node.id])?.label ?? "leeg"}</span>
         </button>
       ))}
+      <TaskReadiness ready={ready} missing={`${sealNodes.filter((node) => Boolean(placed[node.id])).length}/${sealNodes.length} systemen ingevuld.`} />
       <button className="m6-go" type="button" disabled={busy || !ready} onClick={() => onSolve(placed)}>Systemen vastzetten</button>
     </>
   );
@@ -491,8 +501,7 @@ function CloseStep({ step, busy, inventory, onSolve }: { step: Step; busy: boole
   const [order, setOrder] = useDraft<(string | null)[]>("order", [null, null, null, null]);
   const ready = order.every(Boolean);
   function place(index: number, token = picked) {
-    if (!token) return;
-    setOrder((current) => current.map((item, itemIndex) => (itemIndex === index ? token : item === token ? null : item)));
+    setOrder((current) => current.map((item, itemIndex) => (itemIndex === index ? token || null : token && item === token ? null : item)));
     setPicked("");
   }
   function finish() {
@@ -532,19 +541,14 @@ function CloseStep({ step, busy, inventory, onSolve }: { step: Step; busy: boole
         <header><h2>Vondsten</h2></header>
         <div className="m6-detail">
           {noraReady.map((item) => <p key={item}>{item}</p>)}
+          <p>Tik een vondst aan en daarna de bijbehorende plek in de volgorde. Zonder gekozen vondst kun je een plek leegmaken.</p>
+          <p>{picked ? `Gekozen: ${inventory.find((token) => token.id === picked)?.label ?? picked}` : "Kies een vondst."}</p>
           <div className="m6-chips">
             {inventory.map((token) => (
               <button key={token.id} className={`m6-chip${picked === token.id ? " on" : ""}`} type="button" draggable onDragStart={(event) => event.dataTransfer.setData("token", token.id)} onClick={() => setPicked(token.id)}>{token.label}</button>
             ))}
           </div>
-          <button className="m6-go" type="button" disabled={busy || !ready} onPointerDown={(event) => {
-            if (!ready) return;
-            const target = event.currentTarget;
-            const timer = window.setTimeout(() => finish(), 700);
-            const stop = () => window.clearTimeout(timer);
-            target.addEventListener("pointerup", stop, { once: true });
-            target.addEventListener("pointerleave", stop, { once: true });
-          }}>Vasthouden om af te sluiten</button>
+          <TaskReadiness ready={ready} missing={`${order.filter(Boolean).length}/${shutdownSteps.length} plekken ingevuld.`} />
           <button className="m6-go" type="button" disabled={busy || !ready} onClick={finish}>Bevestig afsluiten</button>
         </div>
       </section>

@@ -43,7 +43,7 @@ export function ArchivePuzzle({
     return () => window.clearTimeout(timer);
   }, [notice]);
 
-  function openSource(id: string, link = false) {
+  function openSource(id: string, link = !pins.some((pin) => pin.id === id)) {
     setOpenId(id);
     setMode("sources");
     setLinking(link);

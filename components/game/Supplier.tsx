@@ -20,8 +20,9 @@ import {
   supports,
   traceSupports,
 } from "@/lib/game/supplier";
+import { toggleTimelineCard } from "@/lib/game/task-input";
 import { puzzleCues } from "@/lib/game/content";
-import { Pick } from "./puzzles/ui";
+import { Pick, TaskReadiness, ReturnToTask } from "./puzzles/ui";
 
 function useDraft<T>(id: string, initial: T) {
   const key = `eth-m2-${id}`;
@@ -62,8 +63,7 @@ export function SupplierDesk({
   const [query, setQuery] = useState("");
   const [lane, setLane] = useState<"all" | "intern" | "extern">("all");
   const [fileTab, setFileTab] = useState<"meta" | "body" | "compare" | "scan">("compare");
-  const [dossier, setDossier] = useState(false);
-  const [inspect, setInspect] = useState(false);
+  const [dossier, setDossier] = useState(puzzleId !== "ch2-acrostic");
   const [note, setNote] = useState<string | null>(null);
   const [seen, setSeen] = useDraft<string[]>("ch2-seen", []);
   const [suspect, setSuspect] = useDraft("ch2-acrostic-mail", "");
@@ -74,9 +74,8 @@ export function SupplierDesk({
 
   useEffect(() => {
     setSection(preferred);
-    setDossier(false);
-    setInspect(false);
-  }, [preferred]);
+    setDossier(puzzleId !== "ch2-acrostic");
+  }, [preferred, puzzleId]);
   useEffect(() => {
     if (!note) return;
     const timer = window.setTimeout(() => setNote(null), 2200);
@@ -92,7 +91,6 @@ export function SupplierDesk({
   function selectMail(id: string) {
     setOpenId(id);
     setHeaders(false);
-    setInspect(false);
     setSection("mail");
     setSeen((current) => (current.includes(id) ? current : [...current, id]));
   }
@@ -101,7 +99,6 @@ export function SupplierDesk({
     setEvidence((current) => (current.includes(id) ? current : [...current, id]));
     const label = supports.find((item) => item.id === id)?.label ?? "Bewijs";
     setNote(`Vastgelegd: ${label}`);
-    setInspect(false);
   }
 
   function showEvidence(id: string) {
@@ -134,11 +131,13 @@ export function SupplierDesk({
           </button>
         ))}
       </nav>
+      {section !== preferred && !investigating && <ReturnToTask onClick={() => { setSection(preferred); setDossier(true); }} />}
       <button className="sp-open-case" type="button" aria-expanded={dossier} onClick={() => setDossier((value) => !value)}>
-        Onderzoeksdossier
+        {dossier ? "Opdracht verbergen" : investigating && suspect && evidence.length >= 2 ? "Conclusie controleren" : "Opdracht / dossier openen"}
         {investigating && <b>{evidence.length}</b>}
       </button>
       </div>
+      <div className={`sp-work${dossier && section !== "mail" ? " task-open" : ""}`}>
       <div className={`sp-body${section === "mail" ? "" : " wide"}${section === "time" ? " time" : ""}`}>
         {section === "mail" && (
           <section className="sp-inbox" aria-label="E-mails">
@@ -178,7 +177,7 @@ export function SupplierDesk({
           </section>
         )}
         <section className="sp-read" aria-label="Bron">
-          <details className="sp-nora" open>
+          <details className="sp-nora">
             <summary>Uitleg</summary>
             <p>{noraSupplier}</p>
           </details>
@@ -186,13 +185,11 @@ export function SupplierDesk({
             <Letter
               mail={open}
               headers={headers}
-              inspect={inspect && investigating}
               noted={suspect === open.id}
               saved={evidence}
               onHeaders={() => setHeaders((value) => !value)}
               onFile={() => { setSection("file"); setFileTab("compare"); }}
-              onInspect={() => setInspect((value) => !value)}
-              onPoint={() => { setSuspect(open.id); setNote(`Aangewezen: ${open.subject}`); setInspect(false); }}
+              onPoint={() => { setSuspect(open.id); setNote(`Aangewezen: ${open.subject}`); }}
               onAdd={addEvidence}
               showInspect={investigating}
             />
@@ -230,14 +227,16 @@ export function SupplierDesk({
             <article className="sp-log">
               <p className="kicker">Tijdlijn</p>
               <h2>De nacht op volgorde</h2>
-              <p className="sp-quiet">De kaarten noemen geen tijdstip. De klok staat in de nachtlog, vastgelegd vóór de aanval van vandaag.</p>
+              <p className="sp-quiet">De kaarten noemen geen tijdstip. Vergelijk ze met onderstaande nachtlog.</p>
+              <h3>Toegang</h3><pre>{accessLog.join("\n")}</pre>
+              <h3>Export</h3><pre>{exportLog.join("\n")}</pre>
             </article>
           )}
         </section>
       </div>
       <div className="sp-drawer" hidden={!dossier}>
         <header>
-          <strong>Onderzoeksdossier</strong>
+          <strong>Jullie opdracht</strong>
           <button type="button" onClick={() => setDossier(false)}>Sluiten</button>
         </header>
         {investigating ? (
@@ -256,6 +255,7 @@ export function SupplierDesk({
           <Case puzzleId={puzzleId} cue={cue?.text} solved={solved} busy={busy} onSolve={onSolve} />
         )}
       </div>
+      </div>
     </div>
   );
 }
@@ -263,25 +263,21 @@ export function SupplierDesk({
 function Letter({
   mail,
   headers,
-  inspect,
   noted,
   saved,
   showInspect,
   onHeaders,
   onFile,
-  onInspect,
   onPoint,
   onAdd,
 }: {
   mail: (typeof mails)[number];
   headers: boolean;
-  inspect: boolean;
   noted: boolean;
   saved: string[];
   showInspect: boolean;
   onHeaders: () => void;
   onFile: () => void;
-  onInspect: () => void;
   onPoint: () => void;
   onAdd: (id: string) => void;
 }) {
@@ -305,11 +301,8 @@ function Letter({
       <p className="sp-copy">{asSector(sector, mail.body)}</p>
       <div className="sp-actions">
         <button className="sp-headbtn" type="button" aria-expanded={headers} onClick={onHeaders}>{headers ? "Bericht" : "Headers bekijken"}</button>
-        {showInspect && (
-          <button className="sp-headbtn" type="button" aria-expanded={inspect} onClick={onInspect}>Bewijs onderzoeken</button>
-        )}
       </div>
-      {inspect && (
+      {showInspect && (
         <div className="sp-inspect" role="group" aria-label="Bewijs vastleggen">
           <button type="button" onClick={onPoint}>{noted ? "Dit bericht is aangewezen" : "Dit bericht aanwijzen"}</button>
           {headers && <button type="button" onClick={() => onAdd("header")}>{saved.includes("header") ? "Headers staan in het dossier" : "Headers vastleggen"}</button>}
@@ -523,6 +516,7 @@ function MailDossier({
           );
         })}
       </div>
+      <TaskReadiness ready={ready} missing={!suspect ? "Wijs eerst een bericht aan." : `Leg nog minstens ${Math.max(0, 2 - evidence.length)} bewijsbron(nen) vast.`} />
       <button className="btn sp-go" type="button" disabled={busy || solved || !ready} onClick={onSolve}>
         Conclusie vastleggen
       </button>
@@ -557,25 +551,18 @@ function FileCase({ cue, solved, busy, onSolve }: { cue?: string; solved: boolea
 
 function TimeCase({ cue, solved, busy, onSolve }: { cue?: string; solved: boolean; busy: boolean; onSolve: (payload: unknown) => void }) {
   const [order, setOrder] = useDraft<string[]>("ch2-timeline", []);
-  const [picked, setPicked] = useState<string | null>(null);
-  function place(index: number) {
-    if (!picked) return;
-    setOrder((current) => {
-      const next = [current[0] ?? "", current[1] ?? "", current[2] ?? ""];
-      for (let slot = 0; slot < 3; slot += 1) if (next[slot] === picked) next[slot] = "";
-      next[index] = picked;
-      return next;
-    });
-    setPicked(null);
+  function pick(id: string) {
+    setOrder((current) => toggleTimelineCard(current, id, 3));
   }
   const filled = [0, 1, 2].every((index) => Boolean(order[index]));
   return (
     <div className="sp-case">
       <Invest kicker="Keten" cue={cue} />
       <div className="sp-ask">
+      <p>Tik de kaarten aan in volgorde, van vroeg naar laat. Tik een gekozen kaart opnieuw om die te verwijderen.</p>
       <div className="sp-picks">
         {nightCards.map((card) => (
-          <button key={card.id} className={`fp-chip${picked === card.id ? " on" : ""}${order.includes(card.id) ? " used" : ""}`} type="button" onClick={() => setPicked(card.id)}>
+          <button key={card.id} className={`fp-chip${order.includes(card.id) ? " on" : ""}`} aria-pressed={order.includes(card.id)} type="button" onClick={() => pick(card.id)}>
             {card.label}
           </button>
         ))}
@@ -583,14 +570,15 @@ function TimeCase({ cue, solved, busy, onSolve }: { cue?: string; solved: boolea
       {[0, 1, 2].map((index) => {
         const card = nightCards.find((item) => item.id === order[index]);
         return (
-          <button key={index} className={`fp-slot${card ? " filled" : ""}`} type="button" onClick={() => place(index)}>
+          <button key={index} className={`fp-slot${card ? " filled" : ""}`} type="button" onClick={() => card && pick(card.id)}>
             <small>{index + 1}</small>
-            <strong>{card?.label ?? (picked ? "plaatsen" : "—")}</strong>
+            <strong>{card?.label ?? "Nog leeg"}</strong>
           </button>
         );
       })}
       </div>
       <button className="btn btn-ghost" type="button" onClick={() => setOrder([])}>Leegmaken</button>
+      <TaskReadiness ready={filled} missing={`Nog ${3 - order.filter(Boolean).length} kaart(en) plaatsen.`} />
       <button className="btn sp-go" type="button" disabled={busy || solved || !filled} onClick={() => onSolve({ order: order.slice(0, 3) })}>
         Keten vastleggen
       </button>
@@ -626,6 +614,7 @@ function TraceCase({ cue, solved, busy, onSolve }: { cue?: string; solved: boole
           ))}
         </div>
       </div>
+      <TaskReadiness ready={ready} missing={!job ? "Kies een job." : "Selecteer minstens twee bijbehorende bewijsregels."} />
       <button className="btn sp-go" type="button" disabled={busy || solved || !ready} onClick={() => onSolve({ job, supports: supportsPicked })}>
         Spoor bevestigen
       </button>
