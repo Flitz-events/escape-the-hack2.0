@@ -3,12 +3,14 @@ import { useEffect, useRef } from "react";
 import { investigationProgress, missionGoals, type investigationCue } from "@/lib/game/investigation-guide";
 import "./investigation-assist.css";
 import { EasyGuide } from "./EasyGuide";
+import { taskSteps, teamPrompts } from "@/lib/game/task-coach";
+import { asSector, type Sector } from "@/lib/game/sector";
 
 type Cue = NonNullable<ReturnType<typeof investigationCue>>;
 type Hint = { level:number; lines:string[]; coach:string[]; penaltySec:number; canExtra:boolean };
 
-export function InvestigationAssist({cue, mission, done, discoveries, hint, busy, feedback, guide, onHint, onClose}:{
-  cue:Cue; mission:number; done:number;
+export function InvestigationAssist({cue, mission, sector, done, discoveries, hint, busy, feedback, guide, onHint, onClose}:{
+  cue:Cue; mission:number; sector:Sector; done:number;
   discoveries:{id:string;title:string;summary:string}[];
   hint:Hint|null; busy:boolean; feedback?:string|null; guide?:{title:string;action:string;text:string;steps:string[]}|null; onHint:()=>void; onClose:()=>void;
 }) {
@@ -30,21 +32,22 @@ export function InvestigationAssist({cue, mission, done, discoveries, hint, busy
   },[]);
   return <div className="ia-scrim" role="presentation" onClick={onClose}>
     <section ref={dialogRef} className="ia-dialog" role="dialog" aria-modal="true" aria-labelledby="ia-title" onClick={e=>e.stopPropagation()}>
-      <header className="ia-head"><div><p>Missie {mission} van 6</p><h2 id="ia-title">Hulp bij jullie onderzoek</h2></div><button ref={closeRef} type="button" className="btn ia-close" onClick={onClose}>Sluiten</button></header>
+      <header className="ia-head"><div><p>Missie {mission} van 6</p><h2 id="ia-title">NORA · hulp bij jullie onderzoek</h2></div><button ref={closeRef} type="button" className="btn ia-close" onClick={onClose}>Sluiten</button></header>
       <section className="ia-task">
         <h3>{cue.title}</h3>
         <p className="ia-goal">{missionGoals[mission]}</p>
-        <h4>Wat moet je nu doen?</h4>
-        <p>{cue.text}</p>
+        <h4>Zo pak je het aan</h4>
+        {taskSteps[cue.key] ? <ol className="ia-steps">{taskSteps[cue.key].map(step=><li key={step}>{asSector(sector,step)}</li>)}</ol> : <p>{cue.text}</p>}
+        {feedback && <p className="ia-hint" role="status"><strong>Bekijk nog even</strong>{feedback}</p>}
+        <p className="ia-team"><b>Teamtip:</b> {asSector(sector,teamPrompts[mission] ?? "Bespreek eerst de bewijsstukken en kies samen.")}</p>
         <p className="ia-free">Deze uitleg kost geen tijd of punten.</p>
       </section>
-      {guide && <EasyGuide guide={guide} />}
+      {guide && <EasyGuide guide={{...guide,steps:guide.steps.map(step=>asSector(sector,step))}} />}
       {hint && <section className="ia-help">
         <h3>Kom je er nog niet uit?</h3>
-        {feedback&&<p role="status" className="ia-hint">{feedback}</p>}
-        {hint.lines.map((line,i)=><p key={i} className="ia-hint"><strong>Hint {i+1}</strong>{line}</p>)}
+        {!guide && hint.lines.map((line,i)=><p key={i} className="ia-hint"><strong>Hint {i+1}</strong>{line}</p>)}
         {hint.coach.map((line,i)=><p key={i} className="ia-hint"><strong>Extra aanwijzing</strong>{line}</p>)}
-        {hint.level<3 ? <button className="btn btn-primary" type="button" disabled={busy} onClick={onHint}>{busy?"Hint ophalen…":`Hint ${hint.level+1} bekijken${hint.penaltySec>0?` · −${hint.penaltySec} sec`:" · gratis"}`}</button> :
+        {!guide && hint.level<3 ? <button className="btn btn-primary" type="button" disabled={busy} onClick={onHint}>{busy?"Hint ophalen…":`Hint ${hint.level+1} bekijken${hint.penaltySec>0?` · −${hint.penaltySec} sec`:" · gratis"}`}</button> :
           hint.canExtra ? <button className="btn btn-primary" type="button" disabled={busy} onClick={onHint}>Extra hint vragen · gratis</button> : <p className="muted">Vraag de instructeur om hulp als jullie nog vastlopen.</p>}
       </section>}
       <details className="ia-dossier">

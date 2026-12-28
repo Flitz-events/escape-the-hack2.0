@@ -54,3 +54,11 @@
 .ia-clock-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 12px;color:#ffe4a3;background:#2c2417;font-size:12px;flex:none}
 .ia-clock-notice .btn{min-height:36px;font-size:12px;white-space:nowrap}
 .ia-dialog .easy-guide{margin:0;padding:12px;border:1px solid #294f65;border-radius:12px;background:#102334;color:#e8f4fb}
+
+.ia-coach-copy small{color:#b4d7e5;font-size:11px;line-height:1.3}
+.ia-coach-copy strong{line-height:1.35}
+.ia-steps{margin:0;padding:0 0 0 1.4rem;display:grid;gap:8px;line-height:1.45}
+.ia-steps li::marker{color:#9be9c4;font-weight:700}
+.ia-team{font-size:13px;color:#c6dce9;border-top:1px solid #294f65;padding-top:8px}
+.ia-now .btn{min-height:44px;white-space:normal;max-width:180px}
+@media(max-width:900px){.ia-now .btn{max-width:140px}.ia-coach-copy strong{font-size:12px}}

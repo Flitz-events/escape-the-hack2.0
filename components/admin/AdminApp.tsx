@@ -707,7 +707,7 @@ export function AdminApp() {
                 <label>Bedrijfsnaam<input maxLength={80} value={client} onChange={(event) => setClient(event.target.value)} placeholder="Bijvoorbeeld Gemeente Havenstad" /></label>
                 <label>Datum<input type="date" value={eventDate} onChange={(event) => setEventDate(event.target.value)} /></label>
                 <h2 className="gcc-section-heading">Kies de spelvariant</h2>
-                <p className="gcc-note">Voor bedrijfsuitjes: Escape Room met gratis hints. Voor beginners met een trainingsdoel: Awareness eenvoudig. Geen ICT-kennis nodig.</p>
+                <p className="gcc-note">Voor een recreatief bedrijfsuitje: Escape Room met gratis hints. Voor groepen zonder ervaring of voorkennis: kies bij voorkeur Awareness eenvoudig (gratis stap-voor-stap hulp en meting).</p>
                 <div className="gcc-mode-grid">
                   {GAME_MODES.map((item) => (
                     <button key={item} className={`gcc-mode-card${mode === item ? " on" : ""}`} aria-pressed={mode===item} type="button" onClick={() => { setMode(item); if (item === "eenvoudig") setPenaltyOn(false); }}><strong>{modeLabel(item)}</strong><small>{MODE_PLAN[item]}</small></button>

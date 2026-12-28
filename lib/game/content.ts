@@ -100,7 +100,7 @@ export const puzzleCues: Record<string, { text: string; action: string }> = {
     action: "Kies, daarna bevestigen",
   },
   "ch3-logic": {
-    text: "Begin bij de nachtelijke sessie die niet bij de gewone back-up hoort. Kies die sessie en minstens twee aanwijzingen. Druk daarna op Conclusie vastleggen.",
+    text: "Vergelijk de nachtelijke sessies met de gewone back-up. Kies de afwijkende sessie en minstens twee aanwijzingen. Kies Conclusie vastleggen.",
     action: "Kies, daarna vastleggen",
   },
   "ch3-path": {
@@ -124,7 +124,7 @@ export const puzzleCues: Record<string, { text: string; action: string }> = {
     action: "Vul in, daarna vastzetten",
   },
   "ch4-rotor": {
-    text: "Zet de rotor met een token dat je al hebt en maak de vorm van de cassette af. Druk daarna op Protocol bevestigen.",
+    text: "Kies de ontbrekende vorm. Stel de rotorstand in met jullie routetoken. Kies Protocol bevestigen.",
     action: "Zet, daarna bevestigen",
   },
   "ch4-backup": {
@@ -140,7 +140,7 @@ export const puzzleCues: Record<string, { text: string; action: string }> = {
     action: "Bewaar, daarna vastleggen",
   },
   "ch5-places": {
-    text: "Rechts koppel je elke persoon aan één plek. Tik de plek aan, die licht op. De regels daarvoor staan links bij Tijdlijn en Dossiers. Daarna kies je of pas 4418 en het beeld van 02:31 hetzelfde laten zien. Druk daarna op Plekken vastleggen.",
+    text: "Vergelijk Tijdlijn en Dossiers. Koppel elke persoon aan één plek en beantwoord de vraag over pas 4418 en het beeld van 02:31. Kies Plekken vastleggen.",
     action: "Tik een plek, daarna vastleggen",
   },
   "ch5-share": {
@@ -148,7 +148,7 @@ export const puzzleCues: Record<string, { text: string; action: string }> = {
     action: "Wijs aan, daarna vastleggen",
   },
   "ch5-accuse": {
-    text: "Vul wie, welk document, de oorzaak, de bedoeling en het bewijs van een gedeeld bestand in. Een camera alleen is niet genoeg. Druk daarna op Rapport vastleggen.",
+    text: "Kies persoon, document, oorzaak, opzet en bewijs. Een camera alleen bewijst niet wie iets deelde. Kies Rapport vastleggen.",
     action: "Vul in, daarna vastleggen",
   },
   access: {

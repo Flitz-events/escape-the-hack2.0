@@ -26,6 +26,7 @@ export function MissionSting({
       <p className="kicker">Volgende missie</p>
       <strong>{title}</strong>
       <span>{subtitle}</span>
+      <small>Wissel wie de tablet bedient. Iedereen mag meedenken.</small>
     </button>
   );
 }

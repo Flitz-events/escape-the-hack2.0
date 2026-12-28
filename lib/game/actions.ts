@@ -292,7 +292,13 @@ export async function requestRescue(code: string, puzzleId: string) {
   const chapter = currentChapterId(team.solved);
   if (!puzzle || puzzle.chapterId > chapter || team.solved.includes(puzzle.id)) return { error: "Er is geen open opdracht." as const };
   const shown = Math.max(team.hints[puzzle.id] ?? 0, team.instructorHints[puzzle.id] ?? 0);
-  if (shown < 3) return { error: "De extra hint komt pas na de drie gewone hints." as const };
+  if (shown < 3) {
+    // In Awareness eenvoudig zijn de drie aanwijzingen al gratis in de gids.
+    // Laat de extra hulp uitsluitend toe voor de werkelijk actieve opdracht.
+    const beat = nextBeat(team.story ?? emptyStory(), team.solved, team.phishReported);
+    const guided = session.mode === "eenvoudig" && beat.kind === "puzzle" && beat.puzzleId === puzzleId;
+    if (!guided) return { error: "De extra hint komt pas na de drie gewone hints." as const };
+  }
   const line = rescueHint(puzzle.id);
   if (!line) return { error: "Voor deze opdracht is geen extra hint." as const };
   const saved = await addCoachNote(team.id, puzzle.id, line);

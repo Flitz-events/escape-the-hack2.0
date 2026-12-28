@@ -23,8 +23,10 @@ import { BackupBoard, SocialBoard } from "./StoryBoards";
 import { FinaleAlerts, RestoreCine, ShutdownDesk } from "./Shutdown";
 import { PlayerResults } from "../results/ResultsApp";
 import { Pwa } from "../Pwa";
-import { investigationCue, shouldOfferHelp } from "@/lib/game/investigation-guide";
+import { investigationCue } from "@/lib/game/investigation-guide";
 import { InvestigationAssist } from "./InvestigationAssist";
+import { TaskCoach } from "./TaskCoach";
+import { countRejection } from "@/lib/game/task-coach";
 import "./lobby.css";
 
 const missionStepLabels = ["Footprint", "Leverancier", "Netwerk", "Encryptie", "Insider", "Finale"];
@@ -39,7 +41,7 @@ export function PlayApp({ code }: { code: string }) {
   const [error, setError] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-  const [rejectedKey,setRejectedKey] = useState<string|null>(null);
+  const [rejection,setRejection] = useState<{key:string;count:number;text:string}|null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [evalOpen, setEvalOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -57,7 +59,6 @@ export function PlayApp({ code }: { code: string }) {
   const [sting, setSting] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
   const [dismissedHints, setDismissedHints] = useState<string[]>([]);
-  const [hintSheet, setHintSheet] = useState(true);
   const [assistKey,setAssistKey] = useState<string|null>(null);
   const [rescueAsk, setRescueAsk] = useState(false);
   const [inboxReady, setInboxReady] = useState(false);
@@ -248,11 +249,11 @@ export function PlayApp({ code }: { code: string }) {
       else if (data.team) apply(data as PlaySnapshot);
       if (!response.ok) {
         setNote(data.error ?? "De keuze is nog niet opgeslagen. Probeer opnieuw.");
-        if (actionKey && (response.status === 422 || response.status === 400)) setRejectedKey(actionKey);
+        if (actionKey && (response.status === 422 || response.status === 400)) setRejection(prev => ({...countRejection(prev,actionKey),text:data.error ?? "Bekijk de opdracht en probeer het opnieuw."}));
         else { setShaking(true); window.setTimeout(() => setShaking(false), 400); }
         return false;
       }
-      if(actionKey) setRejectedKey(null);
+      if(actionKey) setRejection(null);
       if (typeof data.feedback === "string" && data.feedback) {
         const id = body && typeof body === "object" && "id" in body ? String((body as { id: unknown }).id) : "";
         if (id) setFeedback({ id, text: data.feedback });
@@ -263,9 +264,7 @@ export function PlayApp({ code }: { code: string }) {
       }
       if (path === "decision" || path === "eval" || path === "origin" || path === "pulse") return true;
       const solvedNow = (data.progress?.solved ?? data.snapshot?.progress?.solved ?? before) > before;
-      const puzzleId = body && typeof body === "object" && "puzzleId" in body ? String((body as { puzzleId: unknown }).puzzleId) : "";
-      const early = puzzleId.startsWith("ch1-") || puzzleId.startsWith("ch2-") || puzzleId.startsWith("ch3-") || puzzleId.startsWith("ch4-") || puzzleId.startsWith("ch5-") || puzzleId.startsWith("ch6-");
-      setNote(solvedNow ? (early ? "Vastgelegd." : "Laag hersteld.") : null);
+      setNote(solvedNow ? "Goed gedaan! Bewijs vastgelegd." : null);
       if (solvedNow) playOk();
       return true;
     } catch {
@@ -423,16 +422,17 @@ export function PlayApp({ code }: { code: string }) {
   const missionTwo = spoken?.id === "m2" || (snap.phase === "crisis" && missionId === 2 && !snap.finished && !spoken);
   const assist = snap.phase === "crisis" && !snap.finished && !cine && !gate && !held && snap.session.status !== "paused" ? investigationCue(beat,stagePuzzle ?? undefined) : null;
 
-  const offerHelp = !!assist && shouldOfferHelp({running:snap.session.running,offline,busy,activityAgeSec:snap.activityAgeSec,rejected:rejectedKey===assist.key});
+  const currentRejection = assist && rejection?.key === assist.key ? rejection : null;
+
+  const guided = Boolean(snap.guide && snap.guide.puzzleId === stagePuzzle?.id);
 
   function requestHint() {
     if (!stagePuzzle) return;
-    if (stagePuzzle.hintLevel >= 3) {
+    if (guided || stagePuzzle.hintLevel >= 3) {
       if (stagePuzzle.coach.length > 0) return;
       setRescueAsk(true);
       return;
     }
-    setHintSheet(true);
     void send("hint", { puzzleId: stagePuzzle.id, level: stagePuzzle.hintLevel + 1 });
   }
 
@@ -481,9 +481,9 @@ export function PlayApp({ code }: { code: string }) {
             warn={remaining >= 120 && remaining < 600}
             audio={audio}
             rail={rail}
-            hint={stagePuzzle && !stagePuzzle.solved ? { level: stagePuzzle.hintLevel, penalty: snap.session.hintPenalty ? snap.session.hintPenaltySec : 0, extra: stagePuzzle.hintLevel >= 3 && stagePuzzle.coach.length === 0 } : null}
+            hint={assist && stagePuzzle && !stagePuzzle.solved ? { level: stagePuzzle.hintLevel } : null}
             busy={busy}
-            onHint={requestHint}
+            onHint={()=>{if(assist)setAssistKey(assist.key);}}
             onAudio={() => { const next = !audio; setAudio(next); setSound(next); }}
             onFull={() => {
               if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.();
@@ -519,9 +519,9 @@ export function PlayApp({ code }: { code: string }) {
             </div>
             <div className="grow" />
             {snap.phase !== "office" && <div className="mono" style={{ fontSize: 16 }}>{snap.team.score} pt</div>}
-            {stagePuzzle && !stagePuzzle.solved && snap.phase === "crisis" && (
-              <button className="icon-btn" type="button" disabled={busy || (stagePuzzle.hintLevel >= 3 && stagePuzzle.coach.length > 0)} onClick={requestHint}>
-                {stagePuzzle.hintLevel >= 3 ? (stagePuzzle.coach.length > 0 ? "Extra hint gegeven" : "Extra hint") : `Hints ${stagePuzzle.hintLevel}/3`}
+            {assist && stagePuzzle && !stagePuzzle.solved && (
+              <button className="icon-btn" type="button" aria-haspopup="dialog" disabled={busy} onClick={()=>setAssistKey(assist.key)}>
+                Hulp · hints {stagePuzzle.hintLevel}/3
               </button>
             )}
             <div className={`mono ${snap.phase === "office" ? "timer" : timerClass}`}>{clockLabel}</div>
@@ -681,18 +681,7 @@ export function PlayApp({ code }: { code: string }) {
                   />
                 </div>
               ) : mode === "file" && file ? <FileNote file={file} onClose={closeFile} /> : <p>Geen opdracht geselecteerd.</p>}
-              {stagePuzzle && (stagePuzzle.hints.length > 0 || stagePuzzle.coach.length > 0) && (
-                hintSheet ? (
-                  <div className="hint-sheet" role="dialog" aria-label="Hints bij deze opdracht">
-                    <button className="hint-sheet-close" type="button" onClick={() => setHintSheet(false)}>Sluiten</button>
-                    <p className="kicker">Hint bij {stagePuzzle.title}</p>
-                    {stagePuzzle.coach.map((hint, index) => <div key={`extra-${index}`} className="token"><small>Extra hint</small>{hint}</div>)}
-                    {stagePuzzle.hints.map((hint, index) => <div key={hint} className="token"><small>Hint {index + 1} · {stagePuzzle.title}</small>{asSector(snap.session.sector, hint)}</div>)}
-                  </div>
-                ) : (
-                  <button className="hint-reopen" type="button" onClick={() => setHintSheet(true)}>Hints tonen</button>
-                )
-              )}
+
             </section>
             <aside className={`panel col rail-right${rail === "evidence" ? " open" : ""}`}>
               <p className="kicker">Inventaris</p>
@@ -710,19 +699,12 @@ export function PlayApp({ code }: { code: string }) {
           </section>
           {timedEvent && event && assist && <aside className="ia-clock-notice" role="status"><span><strong>{event.title}:</strong> {event.body}</span><button type="button" className="btn" disabled={busy} onClick={()=>void send("ack",{eventId:event.id})}>Begrepen</button></aside>}
           <footer className={`foot${assist ? " assist-foot" : ""}`}>
-            {assist && <div className={`ia-now${offerHelp ? " ia-offer" : ""}`}><span>{offerHelp ? "NORA kan helpen" : "Nu aan de beurt"}<strong>{assist.action}</strong></span><button className="btn" type="button" aria-haspopup="dialog" onClick={()=>setAssistKey(assist.key)}>{snap.guide?.puzzleId === stagePuzzle?.id && snap.guide ? "Stap-voor-stap hulp" : offerHelp ? "Bekijk hulp van NORA" : "Wat moet ik doen?"}</button></div>}
-            <div className={`note${note === "Laag hersteld." || note === "Vastgelegd." ? " good" : ""}`} role="status">{spoken ? "" : note ? asSector(snap.session.sector, note) : ""}</div>
+            {assist && <TaskCoach key={assist.key} taskKey={assist.key} action={assist.action} mission={missionId} mode={gameMode}
+              counting={snap.session.running && !offline && !busy && sting === null && !rail && !rescueAsk && assistKey !== assist.key && (!event || Boolean(timedEvent)) && !(snap.inbox ?? []).some(item=>!dismissedHints.includes(item.id))}
+              rejections={currentRejection?.count ?? 0} onOpen={()=>setAssistKey(assist.key)} />}
+            <div className={`note${note === "Goed gedaan! Bewijs vastgelegd." ? " good" : ""}`} role="status">{spoken ? "" : currentRejection ? asSector(snap.session.sector,currentRejection.text) : note && (!rejection || !assist) ? asSector(snap.session.sector,note) : ""}</div>
             <div className="grow" />
-            {stagePuzzle && !stagePuzzle.solved && (
-              <>
-                <div className="pips" aria-hidden>
-                  {[1, 2, 3].map((level) => <i key={level} className={stagePuzzle.hintLevel >= level ? "pip on" : "pip"} />)}
-                </div>
-                <button className="btn" type="button" disabled={busy || (stagePuzzle.hintLevel >= 3 && stagePuzzle.coach.length > 0)} onClick={requestHint}>
-                  {stagePuzzle.hintLevel >= 3 ? (stagePuzzle.coach.length > 0 ? "Extra hint gegeven" : "Extra hint") : `Hint${snap.session.hintPenalty ? ` · −${snap.session.hintPenaltySec}s` : ""}`}
-                </button>
-              </>
-            )}
+
           </footer>
         </>
       )}
@@ -759,13 +741,14 @@ export function PlayApp({ code }: { code: string }) {
       {assist && assistKey === assist.key && <InvestigationAssist
         cue={{...assist,text:asSector(snap.session.sector,assist.text)}}
         mission={missionId}
+        sector={snap.session.sector}
         done={Math.min(snap.progress.chaptersDone,missionId-1)}
         discoveries={lessons.map(item=>({id:item.id,title:item.title,summary:asSector(snap.session.sector,item.learn?.deed ?? "")}))}
-        hint={stagePuzzle&&!stagePuzzle.solved?{level:stagePuzzle.hintLevel,lines:stagePuzzle.hints.map(line=>asSector(snap.session.sector,line)),coach:stagePuzzle.coach,penaltySec:snap.session.hintPenalty?snap.session.hintPenaltySec:0,canExtra:stagePuzzle.hintLevel>=3&&stagePuzzle.coach.length===0}:null}
+        hint={stagePuzzle&&!stagePuzzle.solved?{level:stagePuzzle.hintLevel,lines:stagePuzzle.hints.map(line=>asSector(snap.session.sector,line)),coach:stagePuzzle.coach,penaltySec:snap.session.hintPenalty?snap.session.hintPenaltySec:0,canExtra:(guided || stagePuzzle.hintLevel>=3)&&stagePuzzle.coach.length===0}:null}
         guide={snap.guide?.puzzleId===stagePuzzle?.id?snap.guide:null}
         busy={busy}
-        feedback={note && note!=="Vastgelegd." && note!=="Laag hersteld." ? asSector(snap.session.sector,note) : null}
-        onHint={()=>{if(stagePuzzle?.hintLevel===3)setAssistKey(null);requestHint();}}
+        feedback={currentRejection ? asSector(snap.session.sector,currentRejection.text) : null}
+        onHint={()=>{if(guided || stagePuzzle?.hintLevel===3)setAssistKey(null);requestHint();}}
         onClose={()=>setAssistKey(null)}
       />}
       {rescueAsk && stagePuzzle && (
@@ -775,13 +758,13 @@ export function PlayApp({ code }: { code: string }) {
             <h2>{stagePuzzle.title}</h2>
             <p>Deze hint noemt het onderdeel waar je nu aan werkt. Ze kost geen tijd. Het scherm erachter blijft bruikbaar zodra je dit venster sluit.</p>
             <div className="row" style={{ marginTop: 16 }}>
-              <button className="btn btn-primary" type="button" onClick={() => { setRescueAsk(false); setHintSheet(true); void send("rescue", { puzzleId: stagePuzzle.id }); }}>Vraag de hint</button>
+              <button className="btn btn-primary" type="button" onClick={() => { setRescueAsk(false); void send("rescue", { puzzleId: stagePuzzle.id }); }}>Vraag de hint</button>
               <button className="btn" type="button" onClick={() => setRescueAsk(false)}>Annuleren</button>
             </div>
           </article>
         </div>
       )}
-      {inboxReady && <InstructorHint incoming={(snap.inbox ?? []).filter((item) => !dismissedHints.includes(item.id))} onClose={(id) => {
+      {inboxReady && !(assist && assistKey === assist.key) && <InstructorHint incoming={(snap.inbox ?? []).filter((item) => !dismissedHints.includes(item.id))} onClose={(id) => {
         setDismissedHints((current) => {
           const next = current.includes(id) ? current : [...current, id];
           localStorage.setItem(`eth-inbox-${code}`, JSON.stringify(next));
@@ -917,7 +900,7 @@ function MissionOneBar({
   warn: boolean;
   audio: boolean;
   rail: "mission" | "evidence" | null;
-  hint: { level: number; penalty: number; extra?: boolean } | null;
+  hint: { level: number } | null;
   busy: boolean;
   onHint: () => void;
   onAudio: () => void;
@@ -950,8 +933,8 @@ function MissionOneBar({
         <div className="m1-score"><Trophy /><b>{score} pt</b></div>
         <div className={`mono m1-clock${late ? " late" : warn ? " warn" : ""}`} aria-label="Resterende tijd">{clockLabel}</div>
         {hint && (
-          <button className="m1-tool" type="button" disabled={busy || (hint.level >= 3 && !hint.extra)} onClick={onHint}>
-            {hint.extra ? "Extra hint" : hint.level >= 3 ? "Extra hint gegeven" : `Hint ${hint.level}/3${hint.penalty ? ` −${hint.penalty}s` : ""}`}
+          <button className="m1-tool" type="button" aria-haspopup="dialog" disabled={busy} onClick={onHint}>
+            Hulp · hints {hint.level}/3
           </button>
         )}
         <button className="m1-tool" type="button" onClick={onAudio}>{audio ? "Geluid aan" : "Geluid uit"}</button>
