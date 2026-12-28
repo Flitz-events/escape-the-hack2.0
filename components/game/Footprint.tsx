@@ -104,7 +104,12 @@ export function BoardPuzzle({
 
   function assign(question: string) {
     if (!picked) return;
-    setLinks((current) => ({ ...current, [question]: picked }));
+    setLinks((current) => {
+      const next = { ...current };
+      for (const key of Object.keys(next)) if (next[key] === picked) delete next[key];
+      next[question] = picked;
+      return next;
+    });
     setPicked(null);
   }
 
@@ -132,7 +137,8 @@ export function BoardPuzzle({
         </div>
       </div>
       <div className="fp-main">
-        <p className="kicker">Vragen</p>
+        <p className="kicker">Vragen · {boardQuestions.filter(question=>links[question.id]).length}/{boardQuestions.length} gekoppeld</p>
+        <p className="task-readiness" role="status">{picked ? "Tik nu de vraag aan waar het bewijsstuk bij hoort." : "Kies eerst een bewijsstuk. Je kunt een koppeling altijd wijzigen."}</p>
         <div className="fp-questions">
           {boardQuestions.map((question) => {
             const evidence = boardEvidence.find((item) => item.id === links[question.id]);

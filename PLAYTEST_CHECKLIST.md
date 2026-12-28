@@ -81,3 +81,10 @@ Het halen van deze doelen is een interne acceptatietest, geen certificering, mar
 - Missie 5: bewaar een camerabeeld en verwijder het via de lijst; controleer dat het rapport bij de deelhistorie opent.
 - Missie 6: na sessiekeuze direct naar acties; test tokenplaatsing/losmaken en één duidelijke bevestigingsknop.
 - Herhaal op 1024×768 en 1180×820 op echte tablets; noteer of beginners zonder uitleg weten waar te tikken. Geen antwoord of score wijzigen.
+
+## NORA-coach en moeilijkheidsbeleving
+- Speel eerst Awareness eenvoudig en daarna Escape Room. Na respectievelijk 45 of 120 seconden op dezelfde zichtbare opdracht biedt NORA een concrete eerste stap; na 90 of 240 seconden meer hulp. Awareness/NIS2: 75/150 seconden. Een afwijzing biedt meteen hulp, twee afwijzingen intensiveren die.
+- Controleer dat de hulp nooit automatisch een hint neemt, punten of tijd afschrijft of een venster opent. Offline, een ander dialoogvenster en een achtergrondtab tellen niet mee. Bij een pauze of nieuwe opdracht begint de lokale coach opnieuw.
+- Open Hulp in de bovenbalk of NORA onderaan: hetzelfde venster. Bekijk de drie gratis stappen, de teamtip en de hint met eventuele tijdstraf. In Awareness eenvoudig staan de drie bestaande aanwijzingen al gratis klaar en is extra hulp direct beschikbaar voor uitsluitend de actieve puzzel.
+- Laat teams bij een missieovergang van tabletbediener wisselen. Geen verplichte rolkeuze of nieuwe score.
+- Noteer voor 5–10 echte beginnersteams: tijd per missie, hints, waar ze vastlopen, finale bereikt ja/nee, plezier 1–5 en begrijpelijkheid 1–5. Streef naar minstens 80% finale bereikt; pas daarna de inhoud aan op basis van gemeten knelpunten.

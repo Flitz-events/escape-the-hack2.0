@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { adjacentRouteOptions, toggleTimelineCard } from "../lib/game/task-input";
+import { coachLevel, countRejection, taskPosition, taskSteps, teamPrompts } from "../lib/game/task-coach";
 import { network, puzzles, puzzleCues } from "../lib/game/content";
-import { investigationCue, investigationProgress, missionGoals, shouldOfferHelp } from "../lib/game/investigation-guide";
+import { investigationCue, investigationProgress, missionGoals } from "../lib/game/investigation-guide";
 
 test("iedere bestaande opdracht heeft een gratis actie-uitleg inclusief de finale",()=>{
   for(const puzzle of puzzles){
@@ -27,14 +28,34 @@ test("de voortgang toont geen niet-afgeronde missies als afgerond",()=>{
   assert.ok(investigationProgress(6,6).every(x=>x.state==="afgerond"));
 });
 
-test("hulp wordt aangeboden na een afwijzing of twee minuten zonder voortgang, nooit tijdens pauze of offline",()=>{
-  const playing={running:true,offline:false,busy:false,rejected:false};
-  assert.equal(shouldOfferHelp({...playing,activityAgeSec:119}),false);
-  assert.equal(shouldOfferHelp({...playing,activityAgeSec:120}),true);
-  assert.equal(shouldOfferHelp({...playing,rejected:true}),true);
-  assert.equal(shouldOfferHelp({...playing,rejected:true,running:false}),false);
-  assert.equal(shouldOfferHelp({...playing,rejected:true,offline:true}),false);
-  assert.equal(shouldOfferHelp({...playing,rejected:true,busy:true}),false);
+test("NORA biedt eerder hulp aan beginners en bouwt die op na herhaalde pogingen",()=>{
+  assert.equal(coachLevel("eenvoudig",44,0),0);
+  assert.equal(coachLevel("eenvoudig",45,0),1);
+  assert.equal(coachLevel("eenvoudig",90,0),2);
+  assert.equal(coachLevel("awareness",74,0),0);
+  assert.equal(coachLevel("nis2",75,0),1);
+  assert.equal(coachLevel("escape",119,0),0);
+  assert.equal(coachLevel("escape",120,0),1);
+  assert.equal(coachLevel("escape",240,0),2);
+  assert.equal(coachLevel("escape",0,1),1);
+  assert.equal(coachLevel("escape",0,2),2);
+  const once=countRejection(null,"a");
+  assert.deepEqual(countRejection(once,"a"),{key:"a",count:2});
+  assert.deepEqual(countRejection(once,"b"),{key:"b",count:1});
+});
+test("iedere opdracht heeft drie stappen en een werkelijke, missiegebonden positie",()=>{
+  for(const p of puzzles){
+    assert.equal(taskSteps[p.id].length,3,p.id);
+    assert.ok(taskPosition(p.chapterId,p.id));
+    assert.ok(teamPrompts[p.chapterId]);
+  }
+  for(const key of ["access","revoke","backup-check","backup","social"])assert.equal(taskSteps[key].length,3);
+  assert.deepEqual(taskPosition(4,"ch4-decode"),{index:5,total:6});
+  assert.deepEqual(taskPosition(4,"backup"),{index:6,total:6});
+  assert.deepEqual(["access","revoke","ch6-seals","backup-check","ch6-shutdown"].map(key=>taskPosition(6,key)),[
+    {index:1,total:5},{index:2,total:5},{index:3,total:5},{index:4,total:5},{index:5,total:5}
+  ]);
+  assert.equal(taskPosition(1,"ch2-meta"),null);
 });
 
 test("tijdlijnkaarten vullen in één tik en zijn zonder dubbels te wijzigen",()=>{

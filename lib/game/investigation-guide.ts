@@ -31,11 +31,3 @@ export function investigationProgress(done:number,current:number) {
     state: chapter.id<=done ? "afgerond" as const : chapter.id===current ? "nu" as const : "volgt" as const,
   }));
 }
-
-
-// Een advies, geen nieuwe opdracht of automatische hint. Het team beslist zelf.
-export function shouldOfferHelp({running, offline, busy, activityAgeSec, rejected}: {
-  running:boolean; offline:boolean; busy:boolean; activityAgeSec?:number; rejected:boolean;
-}) {
-  return running && !offline && !busy && (rejected || (activityAgeSec ?? 0) >= 120);
-}

@@ -656,3 +656,27 @@ test("Awareness en Awareness eenvoudig doorlopen ook alle 23 opdrachten",async()
     assert.equal(finished.team.penaltySec,mode==="eenvoudig"?0:30);
   }
 });
+
+test("Awareness eenvoudig heeft directe extra hulp alleen bij de actieve opdracht, zonder straf",async()=>{
+  await load();
+  const created=await openSession("Directe hulp",["Beginner"],"eenvoudig");
+  const code=created.teams[0].code;
+  await actions.controlSession(created.session.id,"start");
+  await actions.savePrologue(code,"skip");
+  await actions.triggerBreach(code,true);
+  assert.ok("error" in await actions.requestRescue(code,"ch1-bays"));
+  await actions.saveStory(code,{scene:"incident"});
+  await actions.saveStory(code,{scene:"m1"});
+  const before=await snap(code);
+  assert.equal(before.guide?.puzzleId,"ch1-bays");
+  assert.ok("error" in await actions.requestRescue(code,"ch1-login"));
+  assert.ok(!("error" in await actions.requestRescue(code,"ch1-bays")));
+  const again=await actions.requestRescue(code,"ch1-bays");
+  assert.ok("duplicate" in again && again.duplicate);
+  const after=await snap(code);
+  assert.equal(after.team.penaltySec,before.team.penaltySec);
+  assert.equal(after.team.hintCount,before.team.hintCount);
+  assert.equal(after.team.score,before.team.score);
+  assert.equal(after.progress.solved,0);
+  assert.equal(after.puzzles.find(p=>p.id==="ch1-bays")?.coach.length,1);
+});
