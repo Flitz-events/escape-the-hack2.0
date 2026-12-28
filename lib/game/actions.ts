@@ -1,4 +1,6 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
+import { supportStatus } from "./support";
 import { addCoachNote, addDraftTeam, clearTeamTime, createSession, getByCode, getSession, grantTime, removeReadyTeam, renameTeam, saveSession, saveTeam, setTeamCode, updateSessionDetails } from "../db/store";
 import { allSolved, completedChapters, currentChapterId } from "../scoring";
 import { crisisElapsedSec, elapsedSec, inOffice, teamRemainingSec } from "../time";
@@ -31,7 +33,11 @@ async function mutate(code: string, change: (session: Session, team: Team, now: 
     const result = change(found.session, clone(found.team), now);
     if (!result) return { error: "Geen wijziging." as const };
     if ("error" in result) return result;
-    result.team.updatedAt = now;
+    if (result.team.story?.support && supportStatus(found.session, result.team)?.task !== result.team.story.support.task) {
+      const { support: _, ...story } = result.team.story;
+      result.team.story = story;
+    }
+    result.team.updatedAt = Math.max(now, found.team.updatedAt + 1);
     const wrote = await saveTeam(found.team.updatedAt, result.team);
     if (wrote) return { team: result.team, session: found.session, mismatch: result.mismatch === true, note: result.note };
   }
@@ -45,6 +51,39 @@ function guard(session: Session, team: Team, now: number) {
   if (team.status === "completed") return "Deze missie is al afgerond.";
   if (teamRemainingSec(session, team, now) <= 0) return "De tijd is om.";
   return null;
+}
+
+export async function requestSupport(code: string, task: string, action: "request" | "cancel", id?: string) {
+  return mutate(code, (session, team, now) => {
+    const blocked = guard(session, team, now);
+    if (blocked) return { error: blocked };
+    const current = supportStatus(session, team);
+    if (!current || current.task !== task) return { error: "Jullie zijn inmiddels bij een ander scherm. Open hulp opnieuw." };
+    if (action === "request") {
+      if (current.request) return { team };
+      team.story = { ...team.story, support: { task, id: randomUUID(), requestedAt: now, acknowledgedAt: null } };
+    } else {
+      if (!current.request || current.request.id !== id) return { error: "Deze hulpvraag is niet meer actief." };
+      const { support: _, ...story } = team.story;
+      team.story = story;
+    }
+    return { team };
+  });
+}
+
+export async function acknowledgeSupport(sessionId: string, teamId: string, task: string, id: string) {
+  const found = await getSession(sessionId);
+  const target = found?.teams.find(team => team.id === teamId);
+  if (!target) return { error: "Team niet gevonden." };
+  const result = await mutate(target.code, (session, team, now) => {
+    if (session.id !== sessionId || team.id !== teamId) return { error: "Team niet gevonden." };
+    const current = supportStatus(session, team);
+    if (!current?.request || current.task !== task || current.request.id !== id) return { error: "Deze hulpvraag is niet meer actief." };
+    if (current.request.acknowledgedAt !== null) return { team };
+    team.story = { ...team.story, support: { ...current.request, acknowledgedAt: now } };
+    return { team };
+  });
+  return "error" in result ? { error: result.error } : { ok: true };
 }
 
 export async function solve(code: string, puzzleId: string, payload: unknown) {
@@ -208,7 +247,11 @@ export async function guideTeam(sessionId: string, teamId: string, action: "repl
     if ("error" in moved) return moved;
     if (next.missionTimes != null) next.missionTimes = addMilestone(next.missionTimes, completedChapters(team.solved), completedChapters(next.solved), crisisElapsedSec(found.session, next, Date.now()), true);
   }
-  next.updatedAt = Date.now();
+  if (action === "advance" && next.story.support && supportStatus(found.session, next)?.task !== next.story.support.task) {
+    const {support:_,...story}=next.story;
+    next.story=story;
+  }
+  next.updatedAt = Math.max(Date.now(),team.updatedAt+1);
   next.lastProgressAt = next.updatedAt;
   const wrote = await saveTeam(team.updatedAt, next);
   if (!wrote) return { error: "Probeer opnieuw." };

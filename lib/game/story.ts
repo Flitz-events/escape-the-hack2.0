@@ -1,4 +1,5 @@
 import { chapters } from "./content";
+import type { SupportRequest } from "./support";
 
 export type StoryState = {
   scenes: string[];
@@ -6,6 +7,7 @@ export type StoryState = {
   backup: boolean;
   finale: string[];
   replay: string | null;
+  support?: SupportRequest;
 };
 
 export type StoryInput = {
@@ -442,6 +444,7 @@ export function parseStory(value: unknown): StoryState {
     backup: raw.backup === true,
     finale: Array.isArray(raw.finale) ? raw.finale.filter((item) => typeof item === "string") : [],
     replay: typeof raw.replay === "string" ? raw.replay : null,
+    ...(raw.support && typeof raw.support.task === "string" && typeof raw.support.id === "string" && Number.isFinite(raw.support.requestedAt) ? { support: { task: raw.support.task, id: raw.support.id, requestedAt: raw.support.requestedAt, acknowledgedAt: Number.isFinite(raw.support.acknowledgedAt) ? raw.support.acknowledgedAt : null } } : {}),
   };
 }
 

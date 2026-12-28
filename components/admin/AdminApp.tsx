@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { DemoJumps } from "../home/DemoJumps";
 import { GAME_MODES, MODE_PLAN, type GameMode } from "@/lib/game/awareness";
 import { SECTOR_PLAN, SECTORS, type Sector } from "@/lib/game/sector";
-import { thinking, type Presence } from "@/lib/game/presence";
+import { attentionReason, type Presence } from "@/lib/game/presence";
 import type { AdminSnapshot, AdminTeam, Session, SessionRollup } from "@/lib/types";
 import { SoundDesk } from "./SoundDesk";
 import { PilotPanel } from "./PilotPanel";
@@ -80,7 +80,7 @@ function progressLine(count: SessionRollup | undefined, status: string) {
   if (count.completed === count.teams) return "Alle teams zijn klaar";
   const parts = [`${count.playing} van ${count.teams} bezig`];
   if (count.completed > 0) parts.push(`${count.completed} klaar`);
-  if (count.attention > 0) parts.push(`${count.attention} zonder voortgang`);
+  if (count.attention > 0) parts.push(`${count.attention} vragen aandacht`);
   return parts.join(" · ");
 }
 
@@ -89,7 +89,9 @@ function teamTone(sessionStatus: string, team: AdminTeam) {
   if (team.status === "failed") return { label: "Beëindigd", tone: "bad", link: "Gestopt" };
   if (sessionStatus === "paused") return { label: "Gepauzeerd", tone: "warn", link: "Sessie op pauze" };
   if (team.status === "ready") return { label: "Lobby", tone: "wait", link: "Nog niet in het spel" };
-  if (team.stuck) return { label: "Aandacht nodig", tone: "warn", link: "Geen voortgang in 5 minuten" };
+  const attention = attentionReason(sessionStatus,team);
+  if (attention==="help") return {label:"Hulp gevraagd",tone:"warn",link:"Team wacht op instructeur"};
+  if (attention==="thinking") return {label:"Mogelijk hulp nodig",tone:"warn",link:"2+ minuten zonder voortgang"};
   if (team.office) return { label: "Actief", tone: "ok", link: "Nog op kantoor" };
   return { label: "Actief", tone: "ok", link: "In de missie" };
 }
@@ -309,7 +311,7 @@ export function AdminApp() {
       const data = await response.json().catch(() => null);
       if (response.status === 401) setAuthed(false);
       if (!response.ok) { setNotice(data?.error ?? "Actie mislukt. Probeer opnieuw."); return false; }
-      const labels: Record<string,string> = {start:"Sessie gestart. Teams kunnen nu beginnen.",pause:"Sessie gepauzeerd.",resume:"Sessie hervat.",end:"Sessie beëindigd.","skip-prologue":"Proloog overgeslagen.",coach:"Hint verstuurd.",retune:"Sessiegegevens bewaard."};
+      const labels: Record<string,string> = {start:"Sessie gestart. Teams kunnen nu beginnen.",pause:"Sessie gepauzeerd.",resume:"Sessie hervat.",end:"Sessie beëindigd.","skip-prologue":"Proloog overgeslagen.",coach:"Hint verstuurd.","support-ack":"Hulpvraag als gezien gemarkeerd.",retune:"Sessiegegevens bewaard."};
       setNotice(typeof data?.notice === "string" && data.notice ? data.notice : action === "hint" ? `Hint verstuurd: ${data.puzzle}` : labels[action] ?? "Actie uitgevoerd.");
       if (data?.snapshot && activeRef.current === target) { setBoard(data.snapshot as AdminSnapshot); setBoardUpdated(Date.now()); }
       await refreshList();
@@ -605,7 +607,7 @@ export function AdminApp() {
                   <article className="gcc-card"><small>Evenementen vandaag</small><strong>{currentSessions.length}</strong></article>
                   <article className="gcc-card"><small>Teams</small><strong>{today.teams}</strong></article>
                   <article className="gcc-card"><small>Bezig</small><strong>{today.playing}</strong></article>
-                  <article className={`gcc-card${today.attention > 0 ? " warn" : ""}`}><small>Zonder voortgang</small><strong>{today.attention}</strong></article>
+                  <article className={`gcc-card${today.attention > 0 ? " warn" : ""}`}><small>Aandacht nodig</small><strong>{today.attention}</strong></article>
                 </div>
               </section>
             ) : (
@@ -1001,10 +1003,12 @@ function LiveDesk({
   const focus = selected ?? (board.teams.length === 1 ? board.teams[0] : null);
   const pausedAt = board.session.status === "paused" && board.session.pauseStartedAt ? new Date(board.session.pauseStartedAt).toLocaleTimeString("nl-NL") : null;
   const when = sessionWhen(board.session);
-  const attention = board.teams.filter(t=>t.status==="playing" && (t.stuck || t.presence !== "online"));
+  const attention = board.teams.filter(t=>attentionReason(board.session.status,t));
+  const helpCount = attention.filter(t=>attentionReason(board.session.status,t)==="help").length;
   const readyTeams = board.teams.filter(t=>t.status==="ready");
   const doneTeams = board.teams.filter(t=>t.status==="completed" || t.status==="failed");
   const visible = board.teams.filter(t=>(!teamQuery.trim() || `${t.name} ${t.code}`.toLowerCase().includes(teamQuery.trim().toLowerCase())) && (teamFilter==="all" || teamFilter==="attention" && attention.includes(t) || teamFilter==="ready" && readyTeams.includes(t) || teamFilter==="done" && doneTeams.includes(t)));
+  if(teamFilter==="attention") visible.sort((a,b)=>Number(attentionReason(board.session.status,b)==="help")-Number(attentionReason(board.session.status,a)==="help"));
   return (
     <>
       <header className="gcc-top gcc-live-header">
@@ -1058,7 +1062,7 @@ function LiveDesk({
       )}
       <div className="gcc-live-overview">
         <button className={`gcc-card ${teamFilter==="all"?"on":""}`} aria-pressed={teamFilter==="all"} onClick={()=>setTeamFilter("all")}><small>Alle teams</small><strong>{board.teams.length}</strong></button>
-        <button className={`gcc-card ${teamFilter==="attention"?"on":""} ${attention.length?"warn":""}`} aria-pressed={teamFilter==="attention"} onClick={()=>setTeamFilter("attention")}><small>Aandacht nodig</small><strong>{attention.length}</strong></button>
+        <button className={`gcc-card ${teamFilter==="attention"?"on":""} ${attention.length?"warn":""}`} aria-pressed={teamFilter==="attention"} onClick={()=>setTeamFilter("attention")}><small>Aandacht nodig{helpCount? ` · ${helpCount} hulpvraag${helpCount===1?"":"en"}`:""}</small><strong>{attention.length}</strong></button>
         <button className={`gcc-card ${teamFilter==="ready"?"on":""}`} aria-pressed={teamFilter==="ready"} onClick={()=>setTeamFilter("ready")}><small>In lobby</small><strong>{readyTeams.length}</strong></button>
         <button className={`gcc-card ${teamFilter==="done"?"on":""}`} aria-pressed={teamFilter==="done"} onClick={()=>setTeamFilter("done")}><small>Afgerond / gestopt</small><strong>{doneTeams.length}</strong></button>
       </div>
@@ -1069,15 +1073,17 @@ function LiveDesk({
           {!visible.length && <p className="gcc-note">Geen teams in dit overzicht. Kies Alle teams of pas je zoekterm aan.</p>}
           {visible.map((team) => {
             const state = teamTone(board.session.status, team);
+            const attention = attentionReason(board.session.status,team);
             const stuck = team.hintsOpen?.some((item) => item.level >= 3 && item.rescue && !item.coach.includes(item.rescue));
             return (
               <button key={team.id} className={`gcc-panel gcc-live-card gcc-print${focus?.id === team.id ? " on" : ""}`} type="button" aria-pressed={focus?.id===team.id} onClick={() => onSelect(team.id)}>
                 <span>
                   <strong>{team.name}</strong>
                   <small><span className={`gcc-pill ${state.tone}`}><i />{state.label}</span></small>
+                  {team.support?.request?.acknowledgedAt != null && <small>Hulpvraag gezien</small>}
                   <small className={`gcc-link ${team.presence}`}>{presenceLabel(team.presence)}</small>
                   <small>Verbinding {clockTime(team.lastSeenAt)}</small>
-                  <small>Activiteit {clockTime(team.lastProgressAt)}{thinking(team.presence, team.status, team.activityAgeSec) ? " · 2+ min zonder voortgang" : ""}</small>
+                  <small>Activiteit {clockTime(team.lastProgressAt)}{attention==="thinking" ? " · 2+ min zonder voortgang" : ""}</small>
                   <small>{state.link}</small>
                   <ul className="gcc-facts">
                     <li>Missie {team.chapter}</li>
@@ -1105,14 +1111,15 @@ function LiveDesk({
           {focus ? (
             <fieldset disabled={blocked} className="gcc-detail-actions">
               <h2>{focus.name}</h2>
+              {focus.support?.request && <div className="gcc-alert" role="status"><strong>{focus.support.request.acknowledgedAt===null?"Team vraagt hulp":"Hulpvraag gezien"}</strong><p>{focus.support.label} · {clockTime(focus.support.request.requestedAt)}</p>{focus.support.request.acknowledgedAt===null && <button className="gcc-btn primary" type="button" onClick={()=>onControl("support-ack",{teamId:focus.id,task:focus.support!.task,supportId:focus.support!.request!.id})}>Markeer als gezien</button>}</div>}
               <TeamNameEditor team={focus} onSave={(name) => onControl("rename", { teamId: focus.id, name })} />
               <div className="gcc-statgrid">
                 <div><small>Status</small><strong>{teamTone(board.session.status, focus).label}</strong></div>
                 <div><small>Verbinding</small><strong className={`gcc-link ${focus.presence}`}>{presenceLabel(focus.presence)}</strong></div>
                 <div><small>Laatste verbinding</small><strong>{clockTime(focus.lastSeenAt)}</strong></div>
-                <div><small>Laatste activiteit</small><strong>{clockTime(focus.lastProgressAt)}{thinking(focus.presence, focus.status, focus.activityAgeSec) ? " · 2+ min zonder voortgang" : ""}</strong></div>
+                <div><small>Laatste activiteit</small><strong>{clockTime(focus.lastProgressAt)}{attentionReason(board.session.status,focus)==="thinking" ? " · 2+ min zonder voortgang" : ""}</strong></div>
                 <div><small>Missie</small><strong>{focus.chapter}</strong></div>
-                <div><small>Opdracht</small><strong>{focus.currentPuzzle ?? "Geen open opdracht"}</strong></div>
+                <div><small>Huidig scherm</small><strong>{focus.currentPuzzle ?? "Geen open opdracht"}</strong></div>
                 <div><small>Opgelost</small><strong>{focus.solved}/{focus.total}</strong></div>
                 <div><small>Score</small><strong>{focus.score} pt · plek {focus.rank}</strong></div>
                 <div><small>Hints</small><strong>{focus.hints} · instructeur {focus.instructorHints}</strong></div>

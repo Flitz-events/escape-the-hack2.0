@@ -4,7 +4,7 @@ import { clockTone, missionIndicators } from "@/lib/game/player-ui";
 
 type Rail = "mission" | "evidence" | null;
 
-export function GameToolbar({ office, finished, team, mission, title, done, score, clock, remaining, rail, help, busy, audio, onHelp, onRail, onSettings }: {
+export function GameToolbar({ office, finished, team, mission, title, done, score, clock, remaining, rail, help, busy, audio, onHelp, onRail, onSettings, onSupport, supportPending }: {
   office: boolean;
   finished: boolean;
   team: string;
@@ -18,6 +18,8 @@ export function GameToolbar({ office, finished, team, mission, title, done, scor
   help: boolean;
   busy: boolean;
   audio: boolean;
+  onSupport?: () => void;
+  supportPending?: boolean;
   onHelp: () => void;
   onRail: (rail: Exclude<Rail, null>) => void;
   onSettings: () => void;
@@ -52,10 +54,11 @@ export function GameToolbar({ office, finished, team, mission, title, done, scor
       </div>
       <nav className="eth-control-actions" aria-label="Spelfuncties">
         {activeCrisis && <>
-          {help && <button className="eth-control-btn eth-control-help" type="button" aria-haspopup="dialog" disabled={busy} onClick={onHelp}>Hulp</button>}
+          {help && <button className="eth-control-btn eth-control-help" type="button" aria-haspopup="dialog" disabled={busy} onClick={onHelp}>{supportPending?"Hulp gevraagd":"Hulp"}</button>}
           <button className="eth-control-btn" type="button" aria-expanded={rail === "mission"} aria-controls="eth-mission-dossier" onClick={() => onRail("mission")}>Dossier</button>
           <button className="eth-control-btn" type="button" aria-expanded={rail === "evidence"} aria-controls="eth-evidence-dossier" onClick={() => onRail("evidence")}>Bewijs</button>
         </>}
+        {!finished && onSupport && (!activeCrisis || !help) && <button className="eth-control-btn eth-control-help" type="button" aria-haspopup="dialog" disabled={busy} onClick={onSupport}>{supportPending?"Hulp gevraagd":"Hulp"}</button>}
         {!finished && <button className="eth-control-btn eth-control-settings" type="button" aria-haspopup="dialog" aria-label={audio ? "Instellingen, geluid aan" : "Instellingen, geluid uit"} onClick={onSettings}>
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="8"/></svg>
           <span>Instellingen</span><i className={audio ? "on" : ""} title={audio ? "Geluid aan" : "Geluid uit"} aria-hidden="true"/>

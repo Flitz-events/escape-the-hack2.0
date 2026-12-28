@@ -5,6 +5,8 @@ import { boardEvidence, boardQuestions, reconChoices } from "@/lib/game/footprin
 import { asSector } from "@/lib/game/sector";
 import { useSector } from "./SectorSkin";
 import { reorderChoices } from "@/lib/game/archive-guide";
+import { QuestionStepper } from "./QuestionStepper";
+import { setUniqueAssignment } from "@/lib/game/guided-ui";
 import { TaskCue, TaskReadiness } from "./puzzles/ui";
 import { useClearDraft, useDraft } from "./footprint/draft";
 
@@ -101,80 +103,25 @@ export function BoardPuzzle({
   const sector = useSector();
   const clearDraft=useClearDraft();
   const [links, setLinks] = useDraft<Record<string, string>>("ch1-nodes", {});
-  const [picked, setPicked] = useState<string | null>(null);
   useEffect(() => {
     if (solved) clearDraft("ch1-nodes");
   }, [solved]);
 
-  function assign(question: string) {
-    if (!picked) return;
-    setLinks((current) => {
-      const next = { ...current };
-      for (const key of Object.keys(next)) if (next[key] === picked) delete next[key];
-      next[question] = picked;
-      return next;
-    });
-    setPicked(null);
-  }
-
-  const ready = boardQuestions.every((question) => links[question.id]);
-
-  return (
-    <div className="fp fp-board">
-      <TaskCue id="ch1-nodes" />
-      <div className="fp-main">
-        <p className="kicker">Bewijsstukken</p>
-        <div className="fp-chips">
-          {reorderChoices(boardEvidence,[5,2,0,6,4,1,3]).map((item) => {
-            const used = Object.values(links).includes(item.id);
-            return (
-              <button
-                key={item.id}
-                className={`fp-chip${picked === item.id ? " on" : ""}${used ? " used" : ""}`}
-                type="button"
-                onClick={() => setPicked((current) => (current === item.id ? null : item.id))}
-              >
-                {asSector(sector, item.label)}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <div className="fp-main">
-        <p className="kicker">Vragen · {boardQuestions.filter(question=>links[question.id]).length}/{boardQuestions.length} gekoppeld</p>
-        <p className="task-readiness" role="status">{picked ? "Tik nu de vraag aan waar het bewijsstuk bij hoort." : "Kies eerst een bewijsstuk. Je kunt een koppeling altijd wijzigen."}</p>
-        <div className="fp-questions">
-          {boardQuestions.map((question) => {
-            const evidence = boardEvidence.find((item) => item.id === links[question.id]);
-            return (
-              <div key={question.id} className={`fp-q${evidence ? " linked" : ""}${picked ? " armed" : ""}`}>
-                <button type="button" onClick={() => assign(question.id)}>
-                  <small>{asSector(sector, question.label)}</small>
-                  <strong>{evidence ? asSector(sector, evidence.label) : (picked ? "koppelen" : "—")}</strong>
-                </button>
-                {evidence && (
-                  <button
-                    type="button"
-                    onClick={() => setLinks((current) => {
-                      const next = { ...current };
-                      delete next[question.id];
-                      return next;
-                    })}
-                  >
-                    los
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        <TaskReadiness ready={ready} missing="Koppel alle vragen voordat je het bord controleert." />
-        <button className="btn btn-mint" type="button" disabled={busy || solved || !ready} onClick={() => onSolve({ links })}>
-          Bord controleren
-        </button>
-      </div>
+  const options = reorderChoices(boardEvidence,[5,2,0,6,4,1,3]);
+  return <section className="eth-guided-work" aria-label="Onderzoeksbord">
+    <header className="eth-guided-intro"><h2>Welk bewijs past bij iedere vraag?</h2><p>Kies per vraag één bewijsstuk. Elk bewijsstuk kan maar één keer worden gekoppeld. Bekijk aan het eind jullie bord.</p></header>
+    <div className="eth-guided-scroll">
+      <QuestionStepper steps={boardQuestions.map(question => ({
+        label:asSector(sector,question.label),
+        summary:asSector(sector,boardEvidence.find(item=>item.id===links[question.id])?.label ?? ""),
+        filled:Boolean(links[question.id]),
+        content:<div className="eth-mail-grid">{options.map(item=>{
+          const other=boardQuestions.find(q=>q.id!==question.id && links[q.id]===item.id);
+          return <button key={item.id} className={`eth-proof-pick${links[question.id]===item.id?" on":""}`} type="button" aria-pressed={links[question.id]===item.id} onClick={()=>setLinks(current=>setUniqueAssignment(current,question.id,item.id))}><b>{asSector(sector,item.label)}</b>{other&&<small>Al gebruikt bij een andere vraag; opnieuw kiezen verplaatst de koppeling.</small>}</button>;
+        })}</div>
+      }))} submitLabel="Bord controleren" busy={busy} solved={solved} onSubmit={()=>onSolve({links})}/>
     </div>
-  );
+  </section>;
 }
 
 export function ReconPuzzle({
@@ -192,58 +139,20 @@ export function ReconPuzzle({
   useEffect(() => {
     if (solved) clearDraft("ch1-ports");
   }, [solved]);
-  const ready = Boolean(file.event && file.name && file.step);
-
-  return (
-    <div className="fp fp-recon">
-      <TaskCue id="ch1-ports" />
-      <div className="fp-zip">
-        <header>
-          <strong>{asSector(sector, "recon-nexora.zip")}</strong>
-          <span>notes.txt · gedeeltelijk</span>
-        </header>
-        <pre>{`KADE / prep
-public_sources: combined
-target_event: ${file.event ? asSector(sector, reconChoices.event.find((item) => item.id === file.event)?.label ?? "") : "████"}
-trusted_name: ${file.name ? asSector(sector, reconChoices.name.find((item) => item.id === file.name)?.label ?? "") : "████"}
-next_step:    ${file.step ? asSector(sector, reconChoices.step.find((item) => item.id === file.step)?.label ?? "") : "████"}
-network_entry: [nog niet in dit bestand]`}</pre>
-      </div>
-      <aside className="fp-side">
-        <Field label="Evenement" value={file.event} options={reorderChoices(reconChoices.event,[1,0,2])} onPick={(event) => setFile((current) => ({ ...current, event }))} />
-        <Field label="Naam die hij kon gebruiken" value={file.name} options={reorderChoices(reconChoices.name,[2,1,0])} onPick={(name) => setFile((current) => ({ ...current, name }))} />
-        <Field label="Wat hij daarmee kon doen" value={file.step} options={reorderChoices(reconChoices.step,[0,2,1])} onPick={(step) => setFile((current) => ({ ...current, step }))} />
-        <TaskReadiness ready={ready} missing="Maak bij elk van de drie vragen een keuze." />
-        <button className="btn btn-mint" type="button" disabled={busy || solved || !ready} onClick={() => onSolve(file)}>
-          Reconstructie vastleggen
-        </button>
-      </aside>
+  const fields = [
+    {key:"event" as const,label:"Welk evenement?",options:reorderChoices(reconChoices.event,[1,0,2])},
+    {key:"name" as const,label:"Welke naam kon KADE gebruiken?",options:reorderChoices(reconChoices.name,[2,1,0])},
+    {key:"step" as const,label:"Wat kon hij daarmee doen?",options:reorderChoices(reconChoices.step,[0,2,1])},
+  ];
+  return <section className="eth-guided-work" aria-label="recon-nexora.zip onderzoeken">
+    <header className="eth-guided-intro"><h2>Reconstrueer wat KADE te weten kwam</h2><p>Vul de drie ontbrekende gegevens in zijn onderzoekersbestand in. Gebruik de informatie uit de eerdere opdrachten.</p></header>
+    <div className="eth-guided-scroll">
+      <QuestionStepper steps={fields.map(field=>({
+        label:field.label,
+        summary:asSector(sector,field.options.find(item=>item.id===file[field.key])?.label ?? ""),
+        filled:Boolean(file[field.key]),
+        content:<div className="eth-mail-question"><div className="eth-evidence-note"><b>recon-nexora.zip · notes.txt</b><span>{field.key==="event"?"Gezocht: evenement":field.key==="name"?"Gezocht: vertrouwde naam":"Gezocht: volgende stap"}</span><small>{file[field.key]?asSector(sector,field.options.find(item=>item.id===file[field.key])?.label ?? ""):"Nog niet ingevuld"}</small></div><div className="eth-mail-grid">{field.options.map(option=><button key={option.id} className={`eth-proof-pick${file[field.key]===option.id?" on":""}`} type="button" aria-pressed={file[field.key]===option.id} onClick={()=>setFile(current=>({...current,[field.key]:option.id}))}><b>{asSector(sector,option.label)}</b></button>)}</div></div>
+      }))} submitLabel="Reconstructie vastleggen" busy={busy} solved={solved} onSubmit={()=>onSolve(file)}/>
     </div>
-  );
-}
-
-function Field({
-  label,
-  value,
-  options,
-  onPick,
-}: {
-  label: string;
-  value: string;
-  options: readonly { id: string; label: string }[];
-  onPick: (id: string) => void;
-}) {
-  const sector = useSector();
-  return (
-    <div className="fp-field">
-      <p>{label}</p>
-      <div className="fp-chips">
-        {options.map((option) => (
-          <button key={option.id} className={`fp-chip${value === option.id ? " on" : ""}`} type="button" onClick={() => onPick(option.id)}>
-            {asSector(sector, option.label)}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
+  </section>;
 }

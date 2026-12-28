@@ -103,7 +103,7 @@ Vastgelopen: “Zes verschillende bronnen. De bergpost is openbaar zonder intern
 
 Vastgelopen: “Laat mok en plant liggen. De rest op de tafel en het zaalbord wel.”
 
-**3. Onderzoeksbord.** Koppel bewijs aan de vraag.
+**3. Onderzoeksbord.** Beantwoord één vraag tegelijk: kies het passende bewijsstuk en ga naar de volgende vraag. Controleer de koppelingen aan het eind.
 
 | Vraag | Bewijs |
 | --- | --- |
@@ -117,7 +117,7 @@ J. Vale en de kantinepost zijn afleiders. Geen token.
 
 Vastgelopen: “Adler is het lek, niet de baas. De openbare vermelding is het vertrouwen, niet de plek.”
 
-**4. recon-nexora.zip.** Drie velden:
+**4. recon-nexora.zip.** Drie vragen, één per scherm:
 
 - Evenement: **Nexora Day** (niet de kwartaalpresentatie, niet de parkloop).
 - Naam die hij kon misbruiken: **Helix Events**.

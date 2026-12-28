@@ -5,7 +5,9 @@ import { parseSector, type Sector } from "../game/sector";
 import { emptyStory, parseStory } from "../game/story";
 import { feedbackAllowed, parseFeedback, parseTiming, type PilotFeedback } from "../game/pilot";
 import type { GameMode } from "../game/awareness";
-import { teamRemainingSec } from "../time";
+import { attentionReason, presenceOf } from "../game/presence";
+import { supportStatus } from "../game/support";
+import { inOffice, teamRemainingSec } from "../time";
 import type { Session, SessionRollup, SessionStatus, Team, TeamStatus } from "../types";
 import { sql } from "./sql";
 import { SESSION_COLS, TEAM_COLS } from "./readiness";
@@ -150,18 +152,29 @@ export async function listSessionRollup(now = Date.now()): Promise<SessionRollup
     completed: number;
     failed: number;
     ready: number;
-    attention: number;
   }>(
     `SELECT session_id,
       COUNT(*) AS teams,
       SUM(CASE WHEN status = 'playing' THEN 1 ELSE 0 END) AS playing,
       SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed,
       SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed,
-      SUM(CASE WHEN status = 'ready' THEN 1 ELSE 0 END) AS ready,
-      SUM(CASE WHEN status = 'playing' AND last_progress_at < ? THEN 1 ELSE 0 END) AS attention
+      SUM(CASE WHEN status = 'ready' THEN 1 ELSE 0 END) AS ready
      FROM teams GROUP BY session_id`,
-    [now - 5 * 60 * 1000],
   );
+  const counts = new Map<string,number>();
+  const active = await db.all<SessionRow>(`SELECT ${SESSION_COLS} FROM sessions WHERE status IN ('live','paused')`);
+  if (active.length) {
+    const sessions = new Map(active.map(row=>[row.id,sessionOf(row)]));
+    const playing = await db.all<TeamRow>(`SELECT ${TEAM_COLS} FROM teams WHERE status='playing' AND session_id IN (SELECT id FROM sessions WHERE status IN ('live','paused'))`);
+    for (const row of playing) {
+      const session=sessions.get(row.session_id);
+      if (!session) continue;
+      const team=teamOf(row);
+      if (teamRemainingSec(session,team,now)<=0) continue;
+      const reason=attentionReason(session.status,{status:team.status,office:inOffice(team),presence:presenceOf(team.lastSeenAt,now),activityAgeSec:Math.max(0,Math.floor((now-team.lastProgressAt)/1000)),support:supportStatus(session,team)});
+      if (reason) counts.set(session.id,(counts.get(session.id)??0)+1);
+    }
+  }
   return rows.map((row) => ({
     sessionId: row.session_id,
     teams: num(row.teams),
@@ -169,7 +182,7 @@ export async function listSessionRollup(now = Date.now()): Promise<SessionRollup
     completed: num(row.completed),
     failed: num(row.failed),
     ready: num(row.ready),
-    attention: num(row.attention),
+    attention: counts.get(row.session_id)??0,
   }));
 }
 

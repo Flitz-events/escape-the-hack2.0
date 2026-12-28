@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { coachTeam, controlSession, guideTeam, instructorHint } from "@/lib/game/actions";
+import { acknowledgeSupport, coachTeam, controlSession, guideTeam, instructorHint } from "@/lib/game/actions";
 import { adminSnapshot } from "@/lib/game/snapshot";
 import { adminGuard } from "@/lib/http";
 
@@ -12,6 +12,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const { id } = await context.params;
   const body = (await request.json().catch(() => null)) as {
     action?: string;
+    task?: string;
+    supportId?: string;
     seconds?: number;
     teamId?: string;
     puzzleId?: string;
@@ -29,7 +31,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   } | null;
   if (!body?.action) return NextResponse.json({ ok: false, error: "Geen actie." }, { status: 400 });
   const result =
-    body.action === "hint"
+    body.action === "support-ack"
+      ? await acknowledgeSupport(id, String(body.teamId ?? ""), String(body.task ?? ""), String(body.supportId ?? ""))
+      : body.action === "hint"
       ? await instructorHint(id, String(body.teamId ?? ""), body.puzzleId)
       : body.action === "coach"
         ? await coachTeam(id, String(body.teamId ?? ""), body.puzzleId, String(body.text ?? ""))

@@ -15,3 +15,12 @@ export function presenceOf(lastSeenAt: number | null, now: number): Presence {
 export function thinking(presence: Presence, status: string, activityAgeSec: number) {
   return presence === "online" && status === "playing" && activityAgeSec >= 120;
 }
+
+export function attentionReason(sessionStatus: string, team: {status:string;office:boolean;presence:Presence;activityAgeSec:number;support?:{kind:string;request:{acknowledgedAt:number|null}|null}|null}) {
+  if (team.status !== "playing" || (sessionStatus !== "live" && sessionStatus !== "paused")) return null;
+  if (team.support?.request && team.support.request.acknowledgedAt === null) return "help" as const;
+  if (sessionStatus !== "live") return null;
+  if (team.presence !== "online") return "connection" as const;
+  if (!team.office && team.support?.kind === "task" && thinking(team.presence,team.status,team.activityAgeSec)) return "thinking" as const;
+  return null;
+}

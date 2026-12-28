@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { readSoundSet, setSoundSet, soundSets, type SoundSetId } from "./audio";
 import { readVoicePreset, setVoicePreset, voicePresets, type VoicePresetId } from "./narrate";
 import { SoundCheck } from "./SoundCheck";
 import type { ReadingSize } from "@/lib/game/player-ui";
 
-export function PlayerSettings({ audio, reading, onAudio, onReading, onClose }: {
+export function PlayerSettings({ audio, reading, onAudio, onReading, onClose, support, supportOnly=false }: {
+  support?: ReactNode;
+  supportOnly?: boolean;
   audio: boolean;
   reading: ReadingSize;
   onAudio: () => void;
@@ -63,7 +65,9 @@ export function PlayerSettings({ audio, reading, onAudio, onReading, onClose }: 
   return (
     <div className="eth-settings-scrim" onClick={onClose}>
       <section ref={dialog} className="eth-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="eth-settings-title" onClick={event => event.stopPropagation()}>
-        <header><h2 id="eth-settings-title">Instellingen</h2><button className="btn" ref={close} type="button" onClick={onClose}>Sluiten</button></header>
+        <header><h2 id="eth-settings-title">{supportOnly?"Hulp":"Instellingen"}</h2><button className="btn" ref={close} type="button" onClick={onClose}>Sluiten</button></header>
+        {support}
+        {!supportOnly && <>
         <SoundCheck audio={audio} onToggle={onAudio}/>
         <details className="eth-sound-advanced"><summary>Extra geluidsinstellingen</summary>
           <label className="eth-setting"><span><strong>Geluidseffecten</strong></span><select value={soundSet} onChange={event => { const next = event.target.value as SoundSetId; setSoundSet(next, false); chooseSoundSet(next); }}>{soundSets.map(set => <option value={set.id} key={set.id}>{set.label}</option>)}</select></label>
@@ -72,6 +76,7 @@ export function PlayerSettings({ audio, reading, onAudio, onReading, onClose }: 
         <label className="eth-setting"><span><strong>Leesbaarheid</strong><small>Vergroot opdrachten en geselecteerde bewijsdetails.</small></span><select value={reading} onChange={event => onReading(event.target.value === "large" ? "large" : "normal")}><option value="normal">Normaal</option><option value="large">Grotere tekst</option></select></label>
         <div className="eth-setting"><div><h3>Scherm</h3><p>{fullscreenAvailable ? "Gebruik het hele scherm als dit prettig is." : "Volledig scherm wordt niet ondersteund door dit toestel."}</p></div><button className="btn" type="button" disabled={!fullscreenAvailable} onClick={() => void toggleFullscreen()}>{fullscreen ? "Normaal scherm" : "Volledig scherm"}</button></div>
         {message && <p role="status">{message}</p>}
+        </>}
         <button className="btn btn-primary" type="button" onClick={onClose}>Terug naar het spel</button>
       </section>
     </div>

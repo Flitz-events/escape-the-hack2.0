@@ -76,11 +76,11 @@ export const puzzleCues: Record<string, { text: string; action: string }> = {
     action: "Markeer, daarna vastleggen",
   },
   "ch1-nodes": {
-    text: "Kies een bewijsstuk en koppel het aan de vraag waar het bij hoort. Druk daarna op Bord controleren.",
+    text: "Beantwoord één vraag tegelijk door het passende bewijsstuk te kiezen. Controleer aan het eind alle koppelingen en kies Bord controleren.",
     action: "Koppel, daarna controleren",
   },
   "ch1-ports": {
-    text: "Kies rechts het evenement, de naam die hij kon gebruiken, en wat hij daarmee kon doen. Druk daarna op Reconstructie vastleggen.",
+    text: "Beantwoord drie vragen over het evenement, de naam en de volgende stap. Controleer de antwoorden en kies Reconstructie vastleggen.",
     action: "Kies, daarna vastleggen",
   },
   "ch2-acrostic": {
