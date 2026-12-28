@@ -15,7 +15,7 @@ import {
   shutdownSteps,
 } from "@/lib/game/shutdown";
 import type { Token } from "@/lib/types";
-import { ReturnToTask, TaskReadiness } from "./puzzles/ui";
+import { ReturnToTask, TaskReadiness, TaskTabLabel } from "./puzzles/ui";
 import { playGlitch, playLock, playOk } from "./audio";
 import "./shutdown/desk.css";
 
@@ -185,8 +185,8 @@ export function ShutdownDesk({
       </div>
       <nav className="m6-tabs" aria-label="Commandocentrale">
         {phases.map((item, index) => (
-          <button key={item.id} className={section === item.id ? "on" : ""} type="button" aria-pressed={section === item.id} onClick={() => setSection(item.id)}>
-            {index + 1}. {item.label}
+          <button key={item.id} className={section === item.id ? "on" : ""} type="button" data-task-tab={item.id === preferred ? "true" : undefined} aria-pressed={section === item.id} onClick={() => setSection(item.id)}>
+            <TaskTabLabel label={`${index+1}. ${item.label}`} current={item.id === preferred} />
           </button>
         ))}
         {section !== preferred && <ReturnToTask onClick={() => setSection(preferred)} />}
@@ -431,6 +431,7 @@ function Revoke({ busy, onRevoke }: { busy: boolean; onRevoke: () => void }) {
     <>
       <p>De gekozen sessie hangt aan EDGE, AUTH en de export-node. De log blijft bewaard.</p>
       <button className={`m6-chip${sure ? " on" : ""}`} type="button" aria-pressed={sure} onClick={() => setSure(true)}>Ik trek deze sessie in</button>
+      <TaskReadiness ready={sure} missing="Bevestig eerst dat jullie de sessie intrekken." />
       <button className="m6-go" type="button" disabled={busy || !sure} onClick={onRevoke}>Lijn verbreken</button>
     </>
   );
@@ -491,6 +492,7 @@ function Checks({ busy, onBackup }: { busy: boolean; onBackup: (checks: string[]
           <button key={item.id} className={`m6-chip${checks.includes(item.id) ? " on" : ""}`} type="button" aria-pressed={checks.includes(item.id)} onClick={() => toggle(item.id)}>{item.label}</button>
         ))}
       </div>
+      <TaskReadiness ready={checks.length > 0} missing="Vink de controles aan die volgens jullie kloppen." />
       <button className="m6-go" type="button" disabled={busy || checks.length === 0} onClick={() => onBackup(checks)}>Controle vastleggen</button>
     </>
   );

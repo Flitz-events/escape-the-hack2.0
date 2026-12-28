@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { adjacentRouteOptions, toggleTimelineCard } from "../lib/game/task-input";
-import { coachLevel, countRejection, taskPosition, taskSteps, teamPrompts } from "../lib/game/task-coach";
+import { coachLevel, countRejection, taskPosition, taskSteps, teamPrompts, showFirstStep, moveGuideStep, taskTerms } from "../lib/game/task-coach";
 import { network, puzzles, puzzleCues } from "../lib/game/content";
 import { investigationCue, investigationProgress, missionGoals } from "../lib/game/investigation-guide";
 
@@ -73,4 +73,29 @@ test("netwerkknoppen tonen alle aangrenzende opties inclusief loksporen",()=>{
   assert.deepEqual(adjacentRouteOptions(network.edges,["CRU","EDGE"]),["DNS","PROXY"]);
   assert.ok(adjacentRouteOptions(network.edges,["CRU","EDGE","PROXY"]).includes("LOG"));
   assert.deepEqual(adjacentRouteOptions(network.edges,[]),[]);
+});
+
+test("beginners krijgen meteen een aanpak zonder een verplichte hint; andere modi behouden de bestaande drempel",()=>{
+  assert.equal(showFirstStep("eenvoudig",0),true);
+  for(const mode of ["escape","awareness","nis2"] as const){
+    assert.equal(showFirstStep(mode,0),false);
+    assert.equal(showFirstStep(mode,1),true);
+  }
+  assert.equal(showFirstStep("eenvoudig",2),true);
+});
+test("helpstappen navigeren lokaal vooruit en achteruit zonder buiten de uitleg te gaan",()=>{
+  assert.equal(moveGuideStep(0,-1,3),0);
+  assert.equal(moveGuideStep(0,1,3),1);
+  assert.equal(moveGuideStep(1,1,3),2);
+  assert.equal(moveGuideStep(2,1,3),2);
+  assert.equal(moveGuideStep(2,-1,3),1);
+  assert.equal(moveGuideStep(2,0,1),0);
+  assert.equal(moveGuideStep(2,0,0),0);
+});
+test("begrippen horen uitsluitend bij bestaande opdrachten en hebben korte definities",()=>{
+  for(const [key,terms] of Object.entries(taskTerms)){
+    assert.ok(taskSteps[key],key);
+    assert.ok(terms.length>0);
+    for(const term of terms) assert.ok(term.term && term.meaning.length>0 && term.meaning.length<200);
+  }
 });

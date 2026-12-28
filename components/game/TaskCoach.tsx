@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { GameMode } from "@/lib/game/awareness";
-import { coachLevel, taskPosition, taskSteps } from "@/lib/game/task-coach";
+import { coachLevel, taskPosition, taskSteps, showFirstStep } from "@/lib/game/task-coach";
 import { asSector } from "@/lib/game/sector";
 import { useSector } from "./SectorSkin";
 
@@ -21,8 +21,8 @@ export function TaskCoach({taskKey, action, mission, mode, counting, rejections,
   const level = coachLevel(mode,seconds,rejections);
   const position = taskPosition(mission,taskKey);
   const first = taskSteps[taskKey]?.[0];
-  const offer = level === 2 ? "Lukt het nog niet? Bekijk de stappen of vraag een hint." :
-    level === 1 && first ? asSector(sector,first) : null;
+  const offer = level === 2 ? "Lukt het nog niet? NORA helpt stap voor stap." :
+    showFirstStep(mode,level) && first ? asSector(sector,first) : null;
   return (
     <div className={`ia-now${level > 0 ? " ia-offer" : ""}`}>
       <span className="ia-coach-copy">

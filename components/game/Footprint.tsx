@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { boardEvidence, boardQuestions, reconChoices } from "@/lib/game/footprint";
 import { asSector } from "@/lib/game/sector";
 import { useSector } from "./SectorSkin";
-import { TaskCue } from "./puzzles/ui";
+import { TaskCue, TaskReadiness } from "./puzzles/ui";
 import { clearDraft, useDraft } from "./footprint/draft";
 
 export { ArchivePuzzle } from "./footprint/ArchiveDesk";
@@ -78,6 +78,7 @@ export function PhotoPuzzle({
             <small>{spots.includes(spot.id) ? "gemarkeerd" : "open"}</small>
           </button>
         ))}
+        <TaskReadiness ready={spots.length > 0} missing="Tik een detail in de foto of kies het in de lijst." />
         <button className="btn btn-mint" type="button" disabled={busy || solved || spots.length === 0} onClick={() => onSolve({ spots })}>
           Details vastleggen
         </button>
@@ -164,6 +165,7 @@ export function BoardPuzzle({
             );
           })}
         </div>
+        <TaskReadiness ready={ready} missing="Koppel alle vragen voordat je het bord controleert." />
         <button className="btn btn-mint" type="button" disabled={busy || solved || !ready} onClick={() => onSolve({ links })}>
           Bord controleren
         </button>
@@ -207,6 +209,7 @@ network_entry: [nog niet in dit bestand]`}</pre>
         <Field label="Evenement" value={file.event} options={reconChoices.event} onPick={(event) => setFile((current) => ({ ...current, event }))} />
         <Field label="Naam die hij kon gebruiken" value={file.name} options={reconChoices.name} onPick={(name) => setFile((current) => ({ ...current, name }))} />
         <Field label="Wat hij daarmee kon doen" value={file.step} options={reconChoices.step} onPick={(step) => setFile((current) => ({ ...current, step }))} />
+        <TaskReadiness ready={ready} missing="Maak bij elk van de drie vragen een keuze." />
         <button className="btn btn-mint" type="button" disabled={busy || solved || !ready} onClick={() => onSolve(file)}>
           Reconstructie vastleggen
         </button>

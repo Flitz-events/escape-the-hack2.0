@@ -24,11 +24,15 @@ export function Pick({
 
 // This reports input completeness, never whether a solution is correct.
 export function TaskReadiness({ ready, missing }: { ready: boolean; missing: string }) {
-  return <p className="task-readiness" role="status">{ready ? "Invoer gereed om te controleren." : missing}</p>;
+  return <p className="task-readiness" role="status">{ready ? "Je kunt de keuze nu controleren." : missing}</p>;
 }
 
 export function ReturnToTask({ onClick }: { onClick: () => void }) {
-  return <button className="task-return" type="button" onClick={onClick}>Terug naar huidige opdracht</button>;
+  return <button className="task-return" type="button" onClick={onClick}>Naar de opdracht</button>;
+}
+
+export function TaskTabLabel({ label, current }: { label: string; current: boolean }) {
+  return <span className="eth-task-tab-label">{label}{current && <small>Opdracht</small>}</span>;
 }
 
 export function Seal() {

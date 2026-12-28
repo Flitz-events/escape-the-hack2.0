@@ -15,7 +15,7 @@ import {
   shareHistory,
   wall,
 } from "@/lib/game/insider";
-import { Pick, TaskCue, TaskReadiness, ReturnToTask } from "./puzzles/ui";
+import { Pick, TaskCue, TaskReadiness, ReturnToTask, TaskTabLabel } from "./puzzles/ui";
 
 function ChoiceGroup({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
   return (
@@ -113,7 +113,7 @@ export function InsiderDesk({
       <div className="rv-main">
         <div className="in-tabs" role="tablist" aria-label="Bewijs van missie 5">
           {sections.map((item) => (
-            <button key={item.id} className={section === item.id ? "on" : ""} type="button" role="tab" aria-selected={section === item.id} onClick={() => { setSection(item.id); setZoom(null); }}>{item.label}</button>
+            <button key={item.id} className={section === item.id ? "on" : ""} type="button" role="tab" aria-selected={section === item.id} data-task-tab={item.id === preferred ? "true" : undefined} onClick={() => { setSection(item.id); setZoom(null); }}><TaskTabLabel label={item.label} current={item.id === preferred} /></button>
           ))}
         </div>
         {(section !== preferred || zoom) && <ReturnToTask onClick={() => { setSection(preferred); setZoom(null); }} />}

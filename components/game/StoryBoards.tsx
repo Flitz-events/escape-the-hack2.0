@@ -4,7 +4,7 @@ import { useState } from "react";
 import { backups, sessions, socialPosts } from "@/lib/game/story";
 import type { Token } from "@/lib/types";
 import { SealPuzzle, ShutdownPuzzle } from "./puzzles/late";
-import { Pick } from "./puzzles/ui";
+import { Pick, TaskReadiness } from "./puzzles/ui";
 
 export function SocialBoard({ busy, onSubmit }: { busy: boolean; onSubmit: (ids: string[]) => void }) {
   const [picked, setPicked] = useState<string[]>([]);
@@ -39,11 +39,12 @@ export function BackupBoard({ busy, onSubmit }: { busy: boolean; onSubmit: (id: 
       <h2>Welke kopie is nog schoon?</h2>
       <p>KADE versleutelde wat aan het netwerk hing. Kies de kopie die hij niet kon bereiken.</p>
       {backups.map((item) => (
-        <button key={item.id} type="button" className={picked === item.id ? "token on" : "token"} onClick={() => setPicked(item.id)}>
+        <button key={item.id} type="button" className={picked === item.id ? "token on" : "token"} aria-pressed={picked === item.id} onClick={() => setPicked(item.id)}>
           <strong>{item.title}</strong>
           <small>{item.detail}</small>
         </button>
       ))}
+      <TaskReadiness ready={Boolean(picked)} missing="Kies één van de drie kopieën." />
       <button className="btn btn-primary" type="button" disabled={busy || !picked} onClick={() => picked && onSubmit(picked)}>Deze back-up terugzetten</button>
     </div>
   );

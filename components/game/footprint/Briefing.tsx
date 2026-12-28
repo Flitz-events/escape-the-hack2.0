@@ -2,6 +2,7 @@
 
 import { noraArchive } from "@/lib/game/footprint";
 import type { DeskMode } from "./meta";
+import { TaskTabLabel } from "../puzzles/ui";
 
 export function Mission1Briefing({
   filled,
@@ -22,6 +23,7 @@ export function Mission1Briefing({
   onToggle: () => void;
   onMode: (mode: DeskMode) => void;
 }) {
+  const nextMode = filled === total ? "board" : "sources";
   return (
     <div className="m1-nora">
       <span className="m1-nora-face" aria-hidden>N</span>
@@ -39,9 +41,9 @@ export function Mission1Briefing({
         )}
       </div>
       <div className="m1-modes" role="tablist" aria-label="Werkstand">
-        <button type="button" role="tab" aria-selected={mode === "sources"} onClick={() => onMode("sources")}>Bronnen</button>
-        <button type="button" role="tab" aria-selected={mode === "board"} onClick={() => onMode("board")}>
-          {filled === total ? "Onderzoeksbord controleren" : "Onderzoeksbord"}
+        <button type="button" role="tab" aria-selected={mode === "sources"} data-task-tab={nextMode === "sources" ? "true" : undefined} onClick={() => onMode("sources")}><TaskTabLabel label="Bronnen" current={nextMode === "sources"}/></button>
+        <button type="button" role="tab" aria-selected={mode === "board"} data-task-tab={nextMode === "board" ? "true" : undefined} onClick={() => onMode("board")}>
+          <TaskTabLabel label={filled === total ? "Bord controleren" : "Onderzoeksbord"} current={nextMode === "board"}/>
           <b>{filled}/{total}</b>
         </button>
       </div>

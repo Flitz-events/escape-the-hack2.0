@@ -17,7 +17,7 @@ import {
 } from "@/lib/game/recovery";
 import type { Token } from "@/lib/types";
 import { RecoveryAwareness } from "./AwarenessBeats";
-import { Shape, ReturnToTask, TaskReadiness } from "./puzzles/ui";
+import { Shape, ReturnToTask, TaskReadiness, TaskTabLabel } from "./puzzles/ui";
 import "./recovery/desk.css";
 
 function useDraft<T>(id: string, initial: T) {
@@ -166,9 +166,9 @@ export function RecoveryDesk({
       )}
       <nav className="m4-tabs" aria-label="Herstelconsole">
         {sections.map((item) => (
-          <button key={item.id} className={section === item.id ? "on" : ""} type="button" aria-pressed={section === item.id} onClick={() => setSection(item.id)}>
+          <button key={item.id} className={section === item.id ? "on" : ""} type="button" data-task-tab={item.id === preferred ? "true" : undefined} aria-pressed={section === item.id} onClick={() => setSection(item.id)}>
             <TabIcon id={item.id} />
-            <span>{item.label}</span>
+            <TaskTabLabel label={item.label} current={item.id === preferred} />
           </button>
         ))}
         {section !== preferred && <ReturnToTask onClick={() => setSection(preferred)} />}
@@ -513,6 +513,7 @@ function Protocol({
                   ))}
                 </div>
                 <div className="m4-actions" style={{ padding: "0 12px 12px" }}>
+                  <TaskReadiness ready={Boolean(cycle)} missing="Vul een controlewaarde in." />
                   <button className="m4-go" type="button" disabled={busy || solved || !cycle} onClick={onCycle}>Controle vastzetten</button>
                 </div>
               </>
@@ -637,7 +638,7 @@ function Copies({
               )}
             </article>
           ))}
-          {choosing && <button className="m4-go" type="button" disabled={busy || solved || !copy} onClick={onSolve}>Deze kopie gebruiken</button>}
+          {choosing && <><TaskReadiness ready={Boolean(copy)} missing="Kies een kopie in het vergelijkingsrapport." /><button className="m4-go" type="button" disabled={busy || solved || !copy} onClick={onSolve}>Deze kopie gebruiken</button></>}
         </div>
       </section>
     </div>
@@ -745,6 +746,7 @@ function RestoreConsole({
                       <button key={item.id} className={pass === item.id ? "on" : ""} type="button" aria-pressed={pass === item.id} onClick={() => setPass(item.id)}>{item.label}</button>
                     ))}
                   </div>
+                  <TaskReadiness ready={ready} missing="Kies de pas die in het log staat." />
                   <button className="m4-go" type="button" disabled={busy || solved || !ready} onClick={onSolve}>Spoor vastleggen</button>
                 </>
               )}
