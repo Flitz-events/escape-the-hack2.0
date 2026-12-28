@@ -112,6 +112,16 @@ export function Mission1SourceViewer({
   );
 }
 
+/** Render the original evidence without the old nested linking panel. */
+export function Mission1SourceContent({source}: {source: Source}) {
+  const photo = sourcePhoto[source.id];
+  return source.kind === "post" ? <Social source={source} photo={photo}/> :
+    source.kind === "profiel" ? <Profile source={source}/> :
+    source.kind === "foto" ? <Photo source={source} photo={photo}/> :
+    source.kind === "partner" ? <Partner source={source} photo={photo}/> :
+    <Article source={source} photo={photo}/>;
+}
+
 function Article({ source: raw, photo }: { source: Source; photo?: string }) {
   const source = useShown(raw);
   const paper = source.kind === "nieuws";

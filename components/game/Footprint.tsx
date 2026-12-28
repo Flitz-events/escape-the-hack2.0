@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { boardEvidence, boardQuestions, reconChoices } from "@/lib/game/footprint";
 import { asSector } from "@/lib/game/sector";
 import { useSector } from "./SectorSkin";
+import { reorderChoices } from "@/lib/game/archive-guide";
 import { TaskCue, TaskReadiness } from "./puzzles/ui";
 import { clearDraft, useDraft } from "./footprint/draft";
 
@@ -122,7 +123,7 @@ export function BoardPuzzle({
       <div className="fp-main">
         <p className="kicker">Bewijsstukken</p>
         <div className="fp-chips">
-          {boardEvidence.map((item) => {
+          {reorderChoices(boardEvidence,[5,2,0,6,4,1,3]).map((item) => {
             const used = Object.values(links).includes(item.id);
             return (
               <button
@@ -206,9 +207,9 @@ next_step:    ${file.step ? asSector(sector, reconChoices.step.find((item) => it
 network_entry: [nog niet in dit bestand]`}</pre>
       </div>
       <aside className="fp-side">
-        <Field label="Evenement" value={file.event} options={reconChoices.event} onPick={(event) => setFile((current) => ({ ...current, event }))} />
-        <Field label="Naam die hij kon gebruiken" value={file.name} options={reconChoices.name} onPick={(name) => setFile((current) => ({ ...current, name }))} />
-        <Field label="Wat hij daarmee kon doen" value={file.step} options={reconChoices.step} onPick={(step) => setFile((current) => ({ ...current, step }))} />
+        <Field label="Evenement" value={file.event} options={reorderChoices(reconChoices.event,[1,0,2])} onPick={(event) => setFile((current) => ({ ...current, event }))} />
+        <Field label="Naam die hij kon gebruiken" value={file.name} options={reorderChoices(reconChoices.name,[2,1,0])} onPick={(name) => setFile((current) => ({ ...current, name }))} />
+        <Field label="Wat hij daarmee kon doen" value={file.step} options={reorderChoices(reconChoices.step,[0,2,1])} onPick={(step) => setFile((current) => ({ ...current, step }))} />
         <TaskReadiness ready={ready} missing="Maak bij elk van de drie vragen een keuze." />
         <button className="btn btn-mint" type="button" disabled={busy || solved || !ready} onClick={() => onSolve(file)}>
           Reconstructie vastleggen

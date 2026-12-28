@@ -68,8 +68,8 @@ export const puzzles: { id: string; chapterId: number; title: string; brief: str
 /** Wat het team moet doen, zonder het antwoord. De actieregel noemt alleen de handeling. */
 export const puzzleCues: Record<string, { text: string; action: string }> = {
   "ch1-bays": {
-    text: "Open links een bron en koppel die aan een vraag. Ga daarna naar Onderzoeksbord en druk op Verbanden indienen.",
-    action: "Koppel, daarna indienen",
+    text: "Bekijk één vraag tegelijk. Open een bron, lees de informatie en kies Bron koppelen. Controleer aan het eind de zes koppelingen en kies Verbanden indienen.",
+    action: "Kies een bron bij deze vraag",
   },
   "ch1-login": {
     text: "Vergroot de foto en tik de plekken aan waar iets leesbaars staat. Lege plekken laat je open. Druk daarna op Details vastleggen.",

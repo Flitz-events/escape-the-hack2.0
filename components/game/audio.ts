@@ -61,7 +61,7 @@ export function soundOn() {
 
 export function setSound(on: boolean) {
   localStorage.setItem("eth-sound", on ? "on" : "off");
-  if (on) context();
+  if (on) { try { void context().resume().catch(()=>undefined); } catch { /* browser does not support Web Audio */ } }
 }
 
 export function readSoundSet(): SoundSetId {
@@ -92,13 +92,14 @@ const KADE_GROWL = new Set(["alert", "glitch", "lock", "incoming", "lose"]);
 export function previewFragment(setId: SoundSetId, cueId: string) {
   const notes = cues[setId]?.[cueId];
   if (!notes) return;
-  const audio = context();
+  let audio: AudioContext;
+  try { audio = context(); } catch { return; }
   const run = () => {
     const louder: Note[] = notes.map(([freq, duration, wave, gain, delay]): Note => [freq, Math.max(duration, 0.08), wave, Math.max(gain, 0.05), delay]);
     playNotes(louder);
     if (setId === "kade" && KADE_GROWL.has(cueId)) growl();
   };
-  if (audio.state === "suspended") void audio.resume().then(run);
+  if (audio.state !== "running") void audio.resume().then(run).catch(()=>undefined);
   else run();
 }
 
@@ -109,8 +110,12 @@ export function setSoundSet(id: SoundSetId, preview = true) {
 }
 
 function context() {
-  if (!ctx) ctx = new AudioContext();
-  if (ctx.state === "suspended") void ctx.resume();
+  if (!ctx || ctx.state === "closed") {
+    const Constructor = window.AudioContext ?? (window as unknown as {webkitAudioContext?: typeof AudioContext}).webkitAudioContext;
+    if (!Constructor) throw new Error("Audio is niet beschikbaar");
+    ctx = new Constructor();
+  }
+  if (ctx.state !== "running") void ctx.resume().catch(()=>undefined);
   return ctx;
 }
 
@@ -157,8 +162,11 @@ function growl() {
 function burst(name: string) {
   if (!soundOn()) return;
   const set = readSoundSet();
-  playNotes(cues[set][name]);
-  if (set === "kade" && KADE_GROWL.has(name)) growl();
+  try {
+    const audio = context();
+    const run = () => { if (!soundOn()) return; playNotes(cues[set][name]); if (set === "kade" && KADE_GROWL.has(name)) growl(); };
+    if (audio.state === "running") run(); else void audio.resume().then(run).catch(()=>undefined);
+  } catch { /* playing without sound is always possible */ }
 }
 
 export function playClick() {
@@ -195,4 +203,20 @@ export function playMessage() {
 
 export function playFinale(win: boolean) {
   burst(win ? "win" : "lose");
+}
+
+
+/** Called directly from a tap; distinguish playback failure from silence on the device. */
+export async function testSound(): Promise<boolean> {
+  if (!soundOn()) return false;
+  try {
+    const audio = context();
+    if (audio.state !== "running") {
+      const resumed = await Promise.race([audio.resume().then(()=>true),new Promise<boolean>(resolve=>setTimeout(()=>resolve(false),1500))]);
+      if (!resumed) return false;
+    }
+    if (audio.state !== "running" || readFxVolume() === 0) return false;
+    playNotes([[523,0.22,"sine",0.15],[659,0.32,"sine",0.15,0.24]]);
+    return true;
+  } catch { return false; }
 }

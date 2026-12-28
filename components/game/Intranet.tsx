@@ -231,7 +231,7 @@ const MAIL: Row[] = [
 const PHISH: Row = {
   id: "phish",
   mark: "H",
-  title: "Definitieve planning Nexora Day",
+  title: "URGENT: Definitieve planning Nexora Day",
   source: "Helix Events",
   address: "planning@helix-event.co",
   to: TO_MARA,
@@ -239,8 +239,8 @@ const PHISH: Row = {
   date: "donderdag 15 oktober 2026, 09:18",
   stamp: 1000,
   unread: true,
-  excerpt: "Hoi Mara, in de bijlage staat de definitieve indeling voor de Dokzaal.",
-  body: "Hoi Mara, in de bijlage staat de definitieve indeling voor de Dokzaal. Graag vandaag nog bevestigen.",
+  excerpt: "Open onmiddelijk de bijlage en bevestig binnen 15 minuten.",
+  body: "Hoi Mara, open onmiddelijk de bijlage met de definitieve indeling voor de Dokzaal. Bevestig binnen 15 minuten, anders kunnen wij de crew niet garanderen. Wacht niet op verdere bevestiging!",
   attachment: {
     name: "Dokzaal-indeling.pdf",
     meta: "PDF · 186 kB",
@@ -743,11 +743,11 @@ function Mailbox({ investigation }: { investigation: Investigation }) {
               <div className="ol-phish">
                 <p>Dit bericht is nog niet beoordeeld. Gelezen betekent niet dat je al een keuze maakte.</p>
                 <ul>
-                  <li>Afzender: {open.address}. Het bekende adres van Helix is events@helix-events.nl.</li>
-                  <li>Druk in de tekst: vandaag nog bevestigen.</li>
+                  <li>Afzender van dit bericht: <strong>{open.address}</strong></li><li>Adres in het leveranciersdossier: <strong>events@helix-events.nl</strong></li>
+                  <li>Druk in de tekst: binnen 15 minuten bevestigen. Een tikfout kan een extra waarschuwing zijn, maar is nooit bewijs op zichzelf.</li>
                   <li>Een bijlage die je niet had verwacht.</li>
                 </ul>
-                <p>Bijlage openen voert het bestand uit. Melden als verdacht is de veiligere keuze en levert 200 punten op. De aanval was al voorbereid, dus het incident start daarna toch. Jullie hebben het bestand dan niet geopend.</p>
+                <p>Vergelijk de adressen en het verzoek. Kies hoe jullie het bericht behandelen. Een veilige melding telt mee in jullie score.</p>
               </div>
             )}
             {open.attachment && (

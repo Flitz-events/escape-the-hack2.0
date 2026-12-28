@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { PHISH_AFTER_MS, phishDue, phishReady } from "@/lib/game/office";
+import { PHISH_AFTER_MS, phishDue, phishReady, officeProgress } from "@/lib/game/office";
 import { Briefing } from "./Briefing";
 import { IntranetBody, type IntranetPage, type Suspicion } from "./Intranet";
 import { OS_APPS, type OsAppId } from "./office/Center";
@@ -349,6 +349,8 @@ export function OfficeDesk({
     setToast(false);
     if (id === "outlook" && piece) {
       setReading(piece);
+      setReadMail(current=>current.includes(piece)?current:[...current,piece]);
+      if (piece === "astra") see("astra");
       if (piece === "phish") setMailOpen(true);
     }
   }
@@ -397,6 +399,19 @@ export function OfficeDesk({
     onBreach,
   };
 
+  const tasks = officeProgress(seen);
+  const completedTasks = tasks.filter(task=>task.done).length;
+  const nextTask = tasks.find(task=>!task.done);
+  const nextOffice = ready ? "Open de nieuwe mail en beoordeel de afzender en het verzoek." : nextTask?.title ?? "Bekijk de onderzochte bronnen.";
+  const goNextOffice = () => ready ? openApp("outlook", "phish") : nextTask && openPiece(nextTask.id);
+  const officeGuide = (
+    <section className="eth-office-guide" aria-label="NORA kantooronderzoek">
+      <div><p className="kicker">NORA · onderzoek het informatielek</p><strong>{ready ? "Er is een nieuw bericht" : nextOffice}</strong>
+      <small>{ready ? nextOffice : "Open de bron en bespreek welke informatie relevant is."}</small></div>
+      <span className="eth-office-count">{completedTasks}/4 bekeken</span>
+      <button type="button" className="btn eth-office-next" onClick={goNextOffice}>{ready?"Open nieuwe mail":`Open ${nextTask?.app ?? "bron"}`}</button>
+    </section>
+  );
   const dayNumber = new Date().getDate();
   const mailBadge = ["mara", "room", "it", "dock-mail"].filter((id) => !readMail.includes(id)).length + (ready && !readMail.includes("phish") ? 1 : 0);
   const homeApps = ["outlook", "crm", "downloads", "agenda", "nieuws", "dossier"] as const;
@@ -439,14 +454,8 @@ export function OfficeDesk({
                 </p>
                 <p className="tb-profile"><b>MV</b><span>Mara de Vries</span></p>
               </div>
-              {!ready && <section className="ia-office-start" aria-label="Waar begin ik?">
-                <div><strong>Waar begin ik?</strong><small>Bekijk deze bronnen en bespreek welke informatie relevant is. Je hoeft niet alle apps te openen.</small></div>
-                <div className="ia-office-links">
-                  <button type="button" onClick={()=>openPiece("doc-plan")}>Planning {seen.includes("doc-plan") ? "✓" : "→"}</button>
-                  <button type="button" onClick={()=>openPiece("agenda-event")}>Agenda {seen.includes("agenda-event") ? "✓" : "→"}</button>
-                  <button type="button" onClick={()=>openPiece("vendor-helix")}>Leveranciers {["mail-helix","vendor-helix","doc-contract"].some(id=>seen.includes(id)) ? "✓" : "→"}</button>
-                </div>
-              </section>}
+              {officeGuide}
+              {!ready && <details className="eth-office-checklist"><summary>Onderzoekstaken ({completedTasks}/4)</summary><ol>{tasks.map(task=><li key={task.id}><button type="button" onClick={()=>openPiece(task.id)}>{task.done?"✓":"○"} {task.title}</button></li>)}</ol><p>Na drie bronnen of drie minuten ontvangen jullie een nieuw bericht.</p></details>}
               <div className="tb-iconbar">
                 {homeApps.map((id) => {
                   const badge = badgeFor(id);
@@ -592,6 +601,7 @@ export function OfficeDesk({
           <div className="brief-user"><b>MV</b><span>Mara de Vries<small>Extern team</small></span></div>
         </header>
       )}
+      {officeGuide}
       <div className="brief-stage">
         <section className="nx-panel">
           {INTRANET.has(app) ? (

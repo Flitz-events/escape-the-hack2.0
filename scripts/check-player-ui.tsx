@@ -2,6 +2,9 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import assert from "node:assert/strict";
 import { GameToolbar } from "../components/game/GameToolbar";
+import { PulseBoard } from "../components/game/Pulse";
+import { Briefing } from "../components/game/Briefing";
+import { PULSE } from "../lib/game/awareness";
 import { PlayerSettings } from "../components/game/PlayerSettings";
 import { StepGuide } from "../components/game/StepGuide";
 import { TaskTabLabel, TaskReadiness } from "../components/game/puzzles/ui";
@@ -47,3 +50,17 @@ for(const filled of [0,5,6]){
   assert.ok(html.includes(filled===6?"Bord controleren":"Bronnen"));
 }
 console.log("Guidance markup ok — one step at a time, actual task tab and neutral readiness");
+
+for(const when of ["before","after"] as const){
+  const pulse=renderToStaticMarkup(<PulseBoard when={when} busy={false} onSubmit={noop}/>);
+  assert.ok(pulse.includes("Vraag 1 van 4") && pulse.includes(PULSE[0].prompt));
+  assert.ok(!pulse.includes(PULSE[1].prompt));
+  assert.match(pulse, /<button[^>]*disabled[^>]*>Volgende vraag<\/button>/);
+}
+const briefing=renderToStaticMarkup(<Briefing audio onToggleAudio={noop} onStart={noop}/>);
+assert.ok(briefing.includes("controls") && briefing.includes("playsInline") && briefing.includes("Start het onderzoek"));
+assert.ok(!briefing.includes('muted=""'));
+assert.ok(!briefing.includes("cb-thumbs") && !briefing.includes("cb-script"));
+const mutedBriefing=renderToStaticMarkup(<Briefing audio={false} onToggleAudio={noop} onStart={noop}/>);
+assert.ok(mutedBriefing.includes('muted=""'));
+console.log("Opening markup ok — one question, native video controls, settings-driven mute and single briefing route");

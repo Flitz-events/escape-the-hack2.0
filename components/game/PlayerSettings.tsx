@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { readSoundSet, setSoundSet, soundOn, soundSets, playClick, type SoundSetId } from "./audio";
+import { readSoundSet, setSoundSet, soundSets, testSound, type SoundSetId } from "./audio";
 import { readVoicePreset, setVoicePreset, voicePresets, type VoicePresetId } from "./narrate";
 import type { ReadingSize } from "@/lib/game/player-ui";
 
@@ -21,6 +21,7 @@ export function PlayerSettings({ audio, reading, onAudio, onReading, onClose }: 
   const [fullscreen, setFullscreen] = useState(false);
   const [fullscreenAvailable, setFullscreenAvailable] = useState(false);
   const [message, setMessage] = useState("");
+  const [audioTest,setAudioTest] = useState("");
 
   useEffect(() => {
     chooseSoundSet(readSoundSet());
@@ -69,7 +70,8 @@ export function PlayerSettings({ audio, reading, onAudio, onReading, onClose }: 
         </div>
         <label className="eth-setting"><span><strong>Geluidseffecten</strong><small>Wijzigt alleen de klank van meldingen.</small></span><select value={soundSet} onChange={event => { const next = event.target.value as SoundSetId; setSoundSet(next, false); chooseSoundSet(next); }}>{soundSets.map(set => <option value={set.id} key={set.id}>{set.label}</option>)}</select></label>
         <label className="eth-setting"><span><strong>Apparaatstem</strong><small>Voor dialogen zonder vaste opname.</small></span><select value={voice} onChange={event => { const next = event.target.value as VoicePresetId; setVoicePreset(next); chooseVoice(next); }}>{voicePresets.map(preset => <option value={preset.id} key={preset.id}>{preset.label}</option>)}</select></label>
-        <button type="button" className="btn" disabled={!audio} onClick={() => { if (audio && soundOn()) playClick(); }}>Geluid testen</button>
+        <button type="button" className="btn" disabled={!audio} onClick={() => { setAudioTest("Testsignaal starten…"); void testSound().then(ok=>setAudioTest(ok?"Testsignaal gestart. Hoor je niets? Controleer het mediavolume en de stille stand van de iPad.":"Geluid kon niet starten. Zet het toestelvolume hoger en probeer opnieuw.")); }}>Geluid testen</button>
+        {audioTest && <p role="status">{audioTest}</p>}
         <label className="eth-setting"><span><strong>Leesbaarheid</strong><small>Vergroot opdrachten en geselecteerde bewijsdetails.</small></span><select value={reading} onChange={event => onReading(event.target.value === "large" ? "large" : "normal")}><option value="normal">Normaal</option><option value="large">Grotere tekst</option></select></label>
         <div className="eth-setting"><div><h3>Scherm</h3><p>{fullscreenAvailable ? "Gebruik het hele scherm als dit prettig is." : "Volledig scherm wordt niet ondersteund door dit toestel."}</p></div><button className="btn" type="button" disabled={!fullscreenAvailable} onClick={() => void toggleFullscreen()}>{fullscreen ? "Normaal scherm" : "Volledig scherm"}</button></div>
         {message && <p role="status">{message}</p>}
