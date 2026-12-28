@@ -24,6 +24,8 @@ import { BackupBoard, SocialBoard } from "./StoryBoards";
 import { FinaleAlerts, RestoreCine, ShutdownDesk } from "./Shutdown";
 import { PlayerResults } from "../results/ResultsApp";
 import { Pwa } from "../Pwa";
+import { investigationCue } from "@/lib/game/investigation-guide";
+import { InvestigationAssist } from "./InvestigationAssist";
 import "./lobby.css";
 
 const missionStepLabels = ["Footprint", "Leverancier", "Netwerk", "Encryptie", "Insider", "Finale"];
@@ -56,6 +58,7 @@ export function PlayApp({ code }: { code: string }) {
   const [now, setNow] = useState(Date.now());
   const [dismissedHints, setDismissedHints] = useState<string[]>([]);
   const [hintSheet, setHintSheet] = useState(true);
+  const [assistKey,setAssistKey] = useState<string|null>(null);
   const [rescueAsk, setRescueAsk] = useState(false);
   const [inboxReady, setInboxReady] = useState(false);
   const synced = useRef(Date.now());
@@ -311,7 +314,12 @@ export function PlayApp({ code }: { code: string }) {
           {audio && <button className="btn" type="button" onClick={()=>playClick()}>Geluid testen</button>}
           {offline && <button className="btn" type="button" onClick={()=>void pull()}>Verbinding controleren</button>}
         </div>
-        <p className="eth-lobby-tip">Speel op een tablet in liggende stand. Overleg met je team voordat je keuzes maakt.</p>
+        <section className="eth-lobby-roles">
+          <h2>Verdeel de taken in je team</h2>
+          <ul><li><strong>Bedien de tablet</strong><span>Voer de gezamenlijke keuzes uit.</span></li><li><strong>Lees de sporen</strong><span>Bekijk details en lees ze hardop.</span></li><li><strong>Houd overzicht</strong><span>Verbind de informatie en vraag door.</span></li></ul>
+          <p>Wissel na iedere missie. Eén persoon mag meerdere taken doen.</p>
+        </section>
+        <p className="eth-lobby-tip">Speel op een tablet in liggende stand.</p>
       </section>
       <a href="/" className="eth-lobby-back">← Ander team kiezen</a>
     </main>;
@@ -409,6 +417,7 @@ export function PlayApp({ code }: { code: string }) {
   const stagePuzzle = beat.kind === "puzzle" ? snap.puzzles.find((item) => item.id === beat.puzzleId) ?? null : null;
   const missionOne = snap.phase === "crisis" && missionId === 1 && !snap.finished;
   const missionTwo = spoken?.id === "m2" || (snap.phase === "crisis" && missionId === 2 && !snap.finished && !spoken);
+  const assist = snap.phase === "crisis" && !snap.finished && !cine && !gate && !held && snap.session.status !== "paused" ? investigationCue(beat,stagePuzzle ?? undefined) : null;
 
   function requestHint() {
     if (!stagePuzzle) return;
@@ -694,7 +703,8 @@ export function PlayApp({ code }: { code: string }) {
               </div>
             </aside>
           </section>
-          <footer className="foot">
+          <footer className={`foot${assist ? " assist-foot" : ""}`}>
+            {assist && <div className="ia-now"><span>Nu aan de beurt<strong>{assist.action}</strong></span><button className="btn" type="button" aria-haspopup="dialog" onClick={()=>setAssistKey(assist.key)}>Wat moet ik doen?</button></div>}
             <div className={`note${note === "Laag hersteld." || note === "Vastgelegd." ? " good" : ""}`}>{spoken ? "" : note ? asSector(snap.session.sector, note) : ""}</div>
             <div className="grow" />
             {stagePuzzle && !stagePuzzle.solved && (
@@ -703,7 +713,7 @@ export function PlayApp({ code }: { code: string }) {
                   {[1, 2, 3].map((level) => <i key={level} className={stagePuzzle.hintLevel >= level ? "pip on" : "pip"} />)}
                 </div>
                 <button className="btn" type="button" disabled={busy || (stagePuzzle.hintLevel >= 3 && stagePuzzle.coach.length > 0)} onClick={requestHint}>
-                  {stagePuzzle.hintLevel >= 3 ? (stagePuzzle.coach.length > 0 ? "Extra hint gegeven" : "Extra hint") : `Hint${snap.session.hintPenalty ? ` · +${snap.session.hintPenaltySec}s` : ""}`}
+                  {stagePuzzle.hintLevel >= 3 ? (stagePuzzle.coach.length > 0 ? "Extra hint gegeven" : "Extra hint") : `Hint${snap.session.hintPenalty ? ` · −${snap.session.hintPenaltySec}s` : ""}`}
                 </button>
               </>
             )}
@@ -740,6 +750,17 @@ export function PlayApp({ code }: { code: string }) {
         </div>
       )}
 
+      {assist && assistKey === assist.key && <InvestigationAssist
+        cue={{...assist,text:asSector(snap.session.sector,assist.text)}}
+        mission={missionId}
+        done={Math.min(snap.progress.chaptersDone,missionId-1)}
+        discoveries={lessons.map(item=>({id:item.id,title:item.title,summary:asSector(snap.session.sector,item.learn?.deed ?? "")}))}
+        hint={stagePuzzle&&!stagePuzzle.solved?{level:stagePuzzle.hintLevel,lines:stagePuzzle.hints.map(line=>asSector(snap.session.sector,line)),coach:stagePuzzle.coach,penaltySec:snap.session.hintPenalty?snap.session.hintPenaltySec:0,canExtra:stagePuzzle.hintLevel>=3&&stagePuzzle.coach.length===0}:null}
+        busy={busy}
+        feedback={note && note!=="Vastgelegd." && note!=="Laag hersteld." ? asSector(snap.session.sector,note) : null}
+        onHint={()=>{if(stagePuzzle?.hintLevel===3)setAssistKey(null);requestHint();}}
+        onClose={()=>setAssistKey(null)}
+      />}
       {rescueAsk && stagePuzzle && (
         <div className="hint-pop" role="dialog" aria-label="Extra hint" onClick={() => setRescueAsk(false)}>
           <article onClick={(event) => event.stopPropagation()}>
@@ -923,7 +944,7 @@ function MissionOneBar({
         <div className={`mono m1-clock${late ? " late" : warn ? " warn" : ""}`} aria-label="Resterende tijd">{clockLabel}</div>
         {hint && (
           <button className="m1-tool" type="button" disabled={busy || (hint.level >= 3 && !hint.extra)} onClick={onHint}>
-            {hint.extra ? "Extra hint" : hint.level >= 3 ? "Extra hint gegeven" : `Hint ${hint.level}/3${hint.penalty ? ` +${hint.penalty}s` : ""}`}
+            {hint.extra ? "Extra hint" : hint.level >= 3 ? "Extra hint gegeven" : `Hint ${hint.level}/3${hint.penalty ? ` −${hint.penalty}s` : ""}`}
           </button>
         )}
         <button className="m1-tool" type="button" onClick={onAudio}>{audio ? "Geluid aan" : "Geluid uit"}</button>
