@@ -147,7 +147,7 @@ export function NetworkDesk({
       <p className="soc-nora">{noraNetwork} Richting op de kaart: van het werkstation naar de kluis. Authenticatie is de extra controle bij het inloggen. De kluis bewaart de back-ups.</p>
       <nav className="soc-tabs" aria-label="Netwerk">
         {tabs.map((item) => (
-          <button key={item.id} className={section === item.id ? "on" : ""} type="button" onClick={() => setSection(item.id)}>
+          <button key={item.id} className={section === item.id ? "on" : ""} type="button" aria-pressed={section === item.id} onClick={() => setSection(item.id)}>
             {item.label}
           </button>
         ))}

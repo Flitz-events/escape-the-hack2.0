@@ -9,10 +9,13 @@ import { dossier, emptyStory, failLines, missionTitle, nextBeat, noraNote, speec
 import { savedOfficePieces } from "./Intranet";
 import type { PlayFile, PlaySnapshot } from "@/lib/types";
 import { playAlert, playClick, playFinale, playMessage, playOk, setSound, soundOn } from "./audio";
-import { setMusic, stopMusic } from "./mix";
+import { setMusic, stopMusic, stopSceneVoice } from "./mix";
+import { stopNarration } from "./narrate";
 import { MissionSting } from "./MissionSting";
 import { PulseBoard } from "./Pulse";
-import { SoundSetButton, VoiceButton } from "./SoundSetButton";
+import { GameToolbar } from "./GameToolbar";
+import { PlayerSettings } from "./PlayerSettings";
+import { readingSize, type ReadingSize } from "@/lib/game/player-ui";
 import { DecisionCard, DecisionHold, EvalBoard } from "./AwarenessBeats";
 import { KadeTransmission, NoraStrip } from "./Kade";
 import { OfficeDesk } from "./OfficeDesk";
@@ -28,8 +31,7 @@ import { InvestigationAssist } from "./InvestigationAssist";
 import { TaskCoach } from "./TaskCoach";
 import { countRejection } from "@/lib/game/task-coach";
 import "./lobby.css";
-
-const missionStepLabels = ["Footprint", "Leverancier", "Netwerk", "Encryptie", "Insider", "Finale"];
+import "./player-ui.css";
 
 function clock(total: number) {
   const safe = Math.max(0, total);
@@ -50,6 +52,8 @@ export function PlayApp({ code }: { code: string }) {
   const [mode, setMode] = useState<"puzzle" | "file">("puzzle");
   const [rail, setRail] = useState<"mission" | "evidence" | null>(null);
   const [audio, setAudio] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [reading, setReading] = useState<ReadingSize>("normal");
   const [officeReady, setOfficeReady] = useState(false);
   const [cine, setCine] = useState(false);
   const [cineResume, setCineResume] = useState(false);
@@ -127,6 +131,7 @@ export function PlayApp({ code }: { code: string }) {
       } catch { /* oude cache negeren */ }
     }
     setAudio(soundOn());
+    try { setReading(readingSize(localStorage.getItem("eth-reading-size"))); } catch { /* device setting is optional */ }
     setAlertsSeen(sessionStorage.getItem(`eth-m6-alerts-${code}`) === "1");
     try {
       const stored = JSON.parse(localStorage.getItem(`eth-inbox-${code}`) || "[]") as string[];
@@ -291,6 +296,33 @@ export function PlayApp({ code }: { code: string }) {
     }
   }
 
+  useEffect(() => {
+    if (cine || snap?.session.status === "paused" || snap?.finished) setSettingsOpen(false);
+  }, [cine, snap?.session.status, snap?.finished]);
+
+  useEffect(() => {
+    if (!rail) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setRail(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [rail]);
+
+  function toggleAudio() {
+    const next = !audio;
+    setAudio(next);
+    setSound(next);
+    if (!next) {
+      stopNarration();
+      stopSceneVoice();
+      stopMusic();
+    }
+  }
+
+  function changeReading(size: ReadingSize) {
+    setReading(size);
+    try { localStorage.setItem("eth-reading-size", size); } catch { /* device setting is optional */ }
+  }
+
   if (error && !snap) {
     return (
       <main className="scroll-page">
@@ -340,7 +372,6 @@ export function PlayApp({ code }: { code: string }) {
   }
 
   const remaining = snap.session.running ? Math.max(0, snap.session.remainingSec - Math.floor((now - synced.current) / 1000)) : snap.session.remainingSec;
-  const timerClass = remaining < 120 ? "timer late" : remaining < 600 ? "timer warn" : "timer";
   const puzzle = snap.puzzles.find((item) => item.id === active) ?? null;
   const file = snap.files.find((item) => item.id === fileId) ?? null;
   const nextPuzzle = snap.puzzles.find((item) => item.available && !item.solved);
@@ -471,7 +502,7 @@ export function PlayApp({ code }: { code: string }) {
 
   return (
     <SectorProvider sector={snap.session.sector ?? "general"}>
-    <main className={`${snap.phase === "office" ? "office-root" : "play-root"}${missionOne ? " m1-shell" : ""}${missionTwo ? " m2-shell" : ""} app-shell`}>
+    <main className={`${snap.phase === "office" ? "office-root" : "play-root"}${missionOne ? " m1-shell" : ""}${missionTwo ? " m2-shell" : ""} app-shell`} data-reading={reading}>
       <Pwa />
       <div className="turn">
         <div>
@@ -479,73 +510,24 @@ export function PlayApp({ code }: { code: string }) {
           <h1>Draai naar liggend</h1>
         </div>
       </div>
-      <header className="topbar">
-        {missionOne ? (
-          <MissionOneBar
-            missionId={missionId}
-            title={missionTitle(missionId)}
-            chaptersDone={snap.progress.chaptersDone}
-            currentChapter={snap.chapter.id}
-            score={snap.team.score}
-            clockLabel={clockLabel}
-            late={remaining < 120}
-            warn={remaining >= 120 && remaining < 600}
-            audio={audio}
-            rail={rail}
-            hint={assist && stagePuzzle && !stagePuzzle.solved ? { level: stagePuzzle.hintLevel } : null}
-            busy={busy}
-            onHint={()=>{if(assist)setAssistKey(assist.key);}}
-            onAudio={() => { const next = !audio; setAudio(next); setSound(next); }}
-            onFull={() => {
-              if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.();
-              else void document.exitFullscreen?.();
-            }}
-            onRail={(next) => setRail(rail === next ? null : next)}
-          />
-        ) : (
-          <>
-            <div className="brand">
-              {missionTwo && (
-                <svg className="m2-mark" viewBox="0 0 24 24" aria-hidden="true">
-                  <path fill="#ff2a3a" d="M12 1.5 22 12 12 22.5 2 12z" />
-                  <path fill="#fff" d="M12 6.5 16.8 12 12 17.5 7.2 12z" />
-                </svg>
-              )}
-              {snap.phase === "office" ? "NEXORA" : missionTwo ? <>ESCAPE THE HACK <em>2.0</em></> : "ESCAPE THE HACK 2.0"}
-              {!missionTwo && <small>{snap.phase === "office" ? `WERKDAG · ${snap.team.name}` : snap.team.name}</small>}
-            </div>
-            <div className={missionTwo ? "m2-mid" : undefined}>
-              <div className="muted" style={{ fontSize: 12 }}>{snap.phase === "office" ? "Onderzoek" : beat.kind === "transmission" && beat.id === "incident" ? "Incident" : missionTitle(missionId)}</div>
-              {missionTwo && <div className="m2-count">Missie 2 van 6</div>}
-              {snap.phase !== "office" && (
-                <div className="segs" aria-label="Hoofdstukken">
-                  {Array.from({ length: 6 }, (_, index) => {
-                    const id = index + 1;
-                    const done = snap.progress.chaptersDone >= id;
-                    const current = snap.chapter.id === id;
-                    return <i key={id} className={`seg${done ? " on" : ""}${current && !done ? " now" : ""}`} />;
-                  })}
-                </div>
-              )}
-            </div>
-            <div className="grow" />
-            {snap.phase !== "office" && <div className="mono" style={{ fontSize: 16 }}>{snap.team.score} pt</div>}
-            {assist && stagePuzzle && !stagePuzzle.solved && (
-              <button className="icon-btn" type="button" aria-haspopup="dialog" disabled={busy} onClick={()=>setAssistKey(assist.key)}>
-                Hulp · hints {stagePuzzle.hintLevel}/3
-              </button>
-            )}
-            <div className={`mono ${snap.phase === "office" ? "timer" : timerClass}`}>{clockLabel}</div>
-            <button className="icon-btn" type="button" onClick={() => { const next = !audio; setAudio(next); setSound(next); }}>{audio ? "geluid aan" : "geluid uit"}</button>
-            {audio && <SoundSetButton className="icon-btn" />}
-            <VoiceButton className="icon-btn" />
-            <button className="icon-btn" type="button" onClick={() => {
-              if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.();
-              else void document.exitFullscreen?.();
-            }}>volledig</button>
-          </>
-        )}
-      </header>
+      <GameToolbar
+        office={snap.phase === "office"}
+        finished={Boolean(snap.finished)}
+        team={snap.team.name}
+        mission={missionId}
+        title={missionTitle(missionId)}
+        done={snap.progress.chaptersDone}
+        score={snap.team.score}
+        clock={clockLabel}
+        remaining={remaining}
+        rail={rail}
+        help={Boolean(assist)}
+        busy={busy}
+        audio={audio}
+        onHelp={() => { if (assist) { setRail(null); setAssistKey(assist.key); } }}
+        onRail={next => setRail(rail === next ? null : next)}
+        onSettings={() => { setRail(null); setAssistKey(null); setSettingsOpen(true); }}
+      />
       {offline && <div className="eth-player-offline" role="status"><span>Verbinding verbroken. Voortgang blijft op dit toestel staan.</span><button type="button" className="btn" onClick={()=>void pull()}>Opnieuw verbinden</button></div>}
 
 
@@ -558,7 +540,7 @@ export function PlayApp({ code }: { code: string }) {
           code={code}
           seen={awareness.prologue}
           audio={audio}
-          onToggleAudio={() => { const next = !audio; setAudio(next); setSound(next); }}
+          onToggleAudio={toggleAudio}
           onSeen={(scene) => { setOriginTick((value) => value + 1); void send("origin", { scene }); }}
         />
       )}
@@ -568,7 +550,7 @@ export function PlayApp({ code }: { code: string }) {
           teamCode={code}
           busy={busy}
           audio={audio}
-          onToggleAudio={() => { const next = !audio; setAudio(next); setSound(next); }}
+          onToggleAudio={toggleAudio}
           onBreach={beginBreach}
           onDeskReady={setOfficeReady}
         />
@@ -576,18 +558,9 @@ export function PlayApp({ code }: { code: string }) {
 
       {snap.phase === "crisis" && !snap.finished && !cine && (
         <>
-          <div className="tabs">
-            <button className="btn" type="button" onClick={() => setRail(rail === "mission" ? null : "mission")}>
-              <svg className="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v11H4z" /><path d="M4 7l8 6 8-6" /></svg>
-              Dossier
-            </button>
-            <button className="btn" type="button" onClick={() => setRail(rail === "evidence" ? null : "evidence")}>
-              <svg className="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v4H8z" /><path d="M6 8h12v12H6z" /></svg>
-              Bewijs
-            </button>
-          </div>
           <section className="desk">
-            <aside className={`panel col rail-left${rail === "mission" ? " open" : ""}`}>
+            <aside id="eth-mission-dossier" aria-label="Onderzoeksdossier" className={`panel col rail-left${rail === "mission" ? " open" : ""}`}>
+              <div className="eth-rail-heading"><h2>Onderzoeksdossier</h2><button className="btn" type="button" onClick={() => setRail(null)}>Sluiten</button></div>
               <p className="kicker">{missionTitle(missionId)}</p>
               {snap.session.sector && snap.session.sector !== "general" && <p className="muted">{sectorLine(snap.session.sector)}</p>}
               <p className="muted">Nu: {stagePuzzle ? puzzleCues[stagePuzzle.id]?.text : beat.kind === "finale" ? puzzleCues[beat.step]?.text : beat.kind === "social" ? "Kies vijf openbare sporen. Druk daarna op Dit zijn de vijf sporen." : beat.kind === "backup" ? "Vergelijk de kopieën en kies er één. Druk daarna op Deze back-up terugzetten." : spoken?.title ?? "Volg de opdracht op dit scherm."}</p>
@@ -695,7 +668,8 @@ export function PlayApp({ code }: { code: string }) {
               ) : mode === "file" && file ? <FileNote file={file} onClose={closeFile} /> : <p>Geen opdracht geselecteerd.</p>}
 
             </section>
-            <aside className={`panel col rail-right${rail === "evidence" ? " open" : ""}`}>
+            <aside id="eth-evidence-dossier" aria-label="Bewijs en inventaris" className={`panel col rail-right${rail === "evidence" ? " open" : ""}`}>
+              <div className="eth-rail-heading"><h2>Bewijs &amp; inventaris</h2><button className="btn" type="button" onClick={() => setRail(null)}>Sluiten</button></div>
               <p className="kicker">Inventaris</p>
               <div className="stack">
                 {snap.inventory.length === 0 && <p className="muted">Nog geen tokens.</p>}
@@ -712,7 +686,7 @@ export function PlayApp({ code }: { code: string }) {
           {timedEvent && event && assist && <aside className="ia-clock-notice" role="status"><span><strong>{event.title}:</strong> {event.body}</span><button type="button" className="btn" disabled={busy} onClick={()=>void send("ack",{eventId:event.id})}>Begrepen</button></aside>}
           <footer className={`foot${assist ? " assist-foot" : ""}`}>
             {assist && <TaskCoach key={assist.key} taskKey={assist.key} action={assist.action} mission={missionId} mode={gameMode}
-              counting={snap.session.running && !offline && !busy && sting === null && !rail && !rescueAsk && assistKey !== assist.key && (!event || Boolean(timedEvent)) && !(snap.inbox ?? []).some(item=>!dismissedHints.includes(item.id))}
+              counting={snap.session.running && !offline && !busy && sting === null && !rail && !settingsOpen && !rescueAsk && assistKey !== assist.key && (!event || Boolean(timedEvent)) && !(snap.inbox ?? []).some(item=>!dismissedHints.includes(item.id))}
               rejections={currentRejection?.count ?? 0} onOpen={()=>setAssistKey(assist.key)} />}
             <div className={`note${note === "Goed gedaan! Bewijs vastgelegd." ? " good" : ""}`} role="status">{spoken ? "" : currentRejection ? asSector(snap.session.sector,currentRejection.text) : note && (!rejection || !assist) ? asSector(snap.session.sector,note) : ""}</div>
             <div className="grow" />
@@ -733,7 +707,7 @@ export function PlayApp({ code }: { code: string }) {
           live={snap.phase === "office" || spoken?.id === "incident"}
           score={snap.team.score}
           allottedSec={snap.session.durationSec}
-          onToggleAudio={() => { const next = !audio; setAudio(next); setSound(next); }}
+          onToggleAudio={toggleAudio}
           onStart={() => void enterCrisis()}
           onClose={() => setCine(false)}
         />
@@ -749,6 +723,8 @@ export function PlayApp({ code }: { code: string }) {
           </div>
         </div>
       )}
+
+      {settingsOpen && !cine && !snap.finished && snap.session.status !== "paused" && <PlayerSettings audio={audio} reading={reading} onAudio={toggleAudio} onReading={changeReading} onClose={() => setSettingsOpen(false)} />}
 
       {assist && assistKey === assist.key && <InvestigationAssist
         cue={{...assist,text:asSector(snap.session.sector,assist.text)}}
@@ -881,92 +857,6 @@ function InstructorHint({ incoming, onClose }: { incoming: { id: string; puzzle:
         {incoming.length > 1 ? <p className="kicker" style={{ marginTop: 12 }}>Nog {incoming.length - 1} {incoming.length === 2 ? "hint" : "hints"}</p> : null}
       </article>
     </div>
-  );
-}
-
-function MissionOneBar({
-  missionId,
-  title,
-  chaptersDone,
-  currentChapter,
-  score,
-  clockLabel,
-  late,
-  warn,
-  audio,
-  rail,
-  hint,
-  busy,
-  onHint,
-  onAudio,
-  onFull,
-  onRail,
-}: {
-  missionId: number;
-  title: string;
-  chaptersDone: number;
-  currentChapter: number;
-  score: number;
-  clockLabel: string;
-  late: boolean;
-  warn: boolean;
-  audio: boolean;
-  rail: "mission" | "evidence" | null;
-  hint: { level: number } | null;
-  busy: boolean;
-  onHint: () => void;
-  onAudio: () => void;
-  onFull: () => void;
-  onRail: (next: "mission" | "evidence") => void;
-}) {
-  return (
-    <>
-      <div className="m1-brand">
-        <span className="m1-mark" aria-hidden />
-        <div>
-          <strong>ESCAPE THE HACK 2.0</strong>
-          <small>Missie {missionId} · {title}</small>
-        </div>
-      </div>
-      <ol className="m1-steps" aria-label="Zes missies">
-        {missionStepLabels.map((label, index) => {
-          const id = index + 1;
-          const done = chaptersDone >= id;
-          const current = currentChapter === id;
-          return (
-            <li key={label} className={done ? "done" : current ? "now" : ""}>
-              <span>{id}</span>
-              <small>{label}</small>
-            </li>
-          );
-        })}
-      </ol>
-      <div className="m1-tools">
-        <div className="m1-score"><Trophy /><b>{score} pt</b></div>
-        <div className={`mono m1-clock${late ? " late" : warn ? " warn" : ""}`} aria-label="Resterende tijd">{clockLabel}</div>
-        {hint && (
-          <button className="m1-tool" type="button" aria-haspopup="dialog" disabled={busy} onClick={onHint}>
-            Hulp · hints {hint.level}/3
-          </button>
-        )}
-        <button className="m1-tool" type="button" onClick={onAudio}>{audio ? "Geluid aan" : "Geluid uit"}</button>
-        {audio && <SoundSetButton className="m1-tool" />}
-        <VoiceButton className="m1-tool" />
-        <button className="m1-tool" type="button" onClick={onFull}>Volledig scherm</button>
-        <button className="m1-tool" type="button" aria-pressed={rail === "mission"} onClick={() => onRail("mission")}>Dossier</button>
-        <button className="m1-tool" type="button" aria-pressed={rail === "evidence"} onClick={() => onRail("evidence")}>Bewijs</button>
-      </div>
-    </>
-  );
-}
-
-function Trophy() {
-  return (
-    <svg className="m1-trophy" viewBox="0 0 24 24" aria-hidden>
-      <path d="M7 4h10v2a5 5 0 0 1-10 0z" />
-      <path d="M7 6H4v2a4 4 0 0 0 4 4M17 6h3v2a4 4 0 0 1-4 4" />
-      <path d="M12 13v3M9 20h6M10 16h4l1 4H9z" />
-    </svg>
   );
 }
 

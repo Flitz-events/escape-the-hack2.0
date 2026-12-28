@@ -156,10 +156,15 @@ export function deviceVoices() {
     .map((voice) => ({ name: voice.name, lang: voice.lang }));
 }
 
-export function previewVoice(id: VoicePresetId, voiceName?: string) {
-  if (typeof window === "undefined" || !window.speechSynthesis) return;
+export function setVoicePreset(id: VoicePresetId) {
+  if (typeof window === "undefined") return;
   localStorage.setItem(VOICE_KEY, id);
   window.dispatchEvent(new Event("eth-voice"));
+}
+
+export function previewVoice(id: VoicePresetId, voiceName?: string) {
+  if (typeof window === "undefined" || !window.speechSynthesis) return;
+  setVoicePreset(id);
   const synth = window.speechSynthesis;
   synth.cancel();
   const utterance = new SpeechSynthesisUtterance(SAMPLE);

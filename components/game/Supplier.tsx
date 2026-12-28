@@ -151,7 +151,7 @@ export function SupplierDesk({
             </label>
             <div className="sp-filters">
               {(["all", "intern", "extern"] as const).map((id) => (
-                <button key={id} className={lane === id ? "on" : ""} type="button" onClick={() => setLane(id)}>
+                <button key={id} className={lane === id ? "on" : ""} type="button" aria-pressed={lane === id} onClick={() => setLane(id)}>
                   {id === "all" ? "Alle" : id === "intern" ? "Intern" : "Extern"} ({mails.filter((mail) => id === "all" || mailKind(mail.from) === id).length})
                 </button>
               ))}
@@ -390,7 +390,7 @@ function FileView({ tab, onTab }: { tab: "meta" | "body" | "compare" | "scan"; o
       </header>
       <div className="sp-subnav">
         {([["meta", "Metadata"], ["body", "Inhoud"], ["compare", "Vergelijking"], ["scan", "Scan"]] as const).map(([id, label]) => (
-          <button key={id} className={tab === id ? "on" : ""} type="button" onClick={() => onTab(id)}>{label}</button>
+          <button key={id} className={tab === id ? "on" : ""} type="button" aria-pressed={tab === id} onClick={() => onTab(id)}>{label}</button>
         ))}
       </div>
       {tab === "meta" && (
