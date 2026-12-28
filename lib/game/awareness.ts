@@ -105,7 +105,7 @@ export const MODE_PLAN: Record<GameMode, string> = {
   escape: "Escape Room: ongeveer 60 minuten spel. Plantijd, geen tweede klok.",
   awareness: "Cyber Awareness: briefing, proloog en drie keuzes. De crisis-klok start pas na NORA.",
   nis2: "NIS2-training: ongeveer 75 minuten inclusief nabespreking. Plantijd, geen tweede klok. De spelklok blijft de duur die je hier invult.",
-  eenvoudig: "Awareness eenvoudig: dezelfde proloog en keuzes, met een stap-voor-stap begeleiding tijdens de missies. De crisis-klok start pas na NORA. Het huidige spel blijft ongewijzigd.",
+  eenvoudig: "Aanbevolen voor beginners die ook willen trainen. Dezelfde missies, met uitgebreide stap-voor-stap hulp en gratis hints. De crisis-klok start na NORA.",
 };
 
 const ESCALATE_OK = `Juist. Escaleer intern naar de verantwoordelijke of het incidentteam. Medewerkers beslissen een externe melding niet zelf. ${LEGAL_NOTE}`;

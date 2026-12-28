@@ -1,13 +1,9 @@
+import { csvCell } from "@/lib/csv";
 import { adminSnapshot } from "@/lib/game/snapshot";
 import { adminGuard } from "@/lib/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function csv(value: string | number) {
-  const text = String(value);
-  return `"${text.replaceAll('"', '""')}"`;
-}
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const denied = await adminGuard();
@@ -34,14 +30,14 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
         team.stuck ? "ja" : "nee",
         team.remainingSec,
       ]
-        .map(csv)
+        .map(csvCell)
         .join(","),
     );
   }
   return new Response(lines.join("\n"), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="escape-the-hack-${snapshot.session.name.replaceAll(" ", "-")}.csv"`,
+      "Content-Disposition": `attachment; filename="escape-the-hack-${(snapshot.session.name.replaceAll(" ", "-").replace(/[^\w.-]+/g, "") || "sessie")}.csv"`,
     },
   });
 }

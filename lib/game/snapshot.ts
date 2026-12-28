@@ -156,6 +156,7 @@ export function present(session: Session, team: Team, teams: Team[], now: number
     score,
     finished,
     serverNow: now,
+    activityAgeSec: Math.max(0, Math.floor((now - team.lastProgressAt) / 1000)),
   };
 }
 

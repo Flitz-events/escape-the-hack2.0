@@ -1,3 +1,4 @@
+import { pendingEvents } from "../lib/game/events";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { emptyAwareness } from "../lib/game/awareness";
@@ -150,4 +151,58 @@ test("NIS2 toont het voorbehoud en een vastgelegde foute evaluatie", () => {
   assert.match(report.teams[0].advice[0].trigger, /invoice/);
   const escape = sessionReport(session, [row], now);
   assert.equal(escape.legalNote, null);
+});
+
+test("de voor- en nameting vergelijkt uitsluitend teams met twee volledige geldige metingen",()=>{
+  const first={mail:"open",public:"hold",supplier:"known",backup:"run"};
+  const last={mail:"check",public:"hold",supplier:"known",backup:"procedure"};
+  const paired=team({name:"A",awareness:{...emptyAwareness(),pulse:{before:first,after:last}}});
+  const partial=team({id:"b",name:"B",code:"B",awareness:{...emptyAwareness(),pulse:{before:last,after:{}}}});
+  const invalid=team({id:"c",name:"C",code:"C",awareness:{...emptyAwareness(),pulse:{before:{...first,mail:"invalid"},after:last}}});
+  for(const mode of ["awareness","eenvoudig","nis2"] as const){
+    const report=sessionReport({...session,mode},[paired,partial,invalid],now);
+    assert.equal(report.measurement?.paired,1);
+    assert.equal(report.measurement?.beforeComplete,2);
+    assert.equal(report.measurement?.afterComplete,2);
+    assert.equal(report.measurement?.beforePercent,50);
+    assert.equal(report.measurement?.afterPercent,100);
+    assert.equal(report.teams.find(t=>t.name==="B")?.measurement?.after,null);
+    assert.equal(report.teams.find(t=>t.name==="C")?.measurement?.before,null);
+    assert.equal(report.teams.find(t=>t.name==="A")?.score,scoreBreakdown({...session,mode},paired,now).total);
+    assert.equal(sessionReport({...session,mode},[partial],now).measurement?.beforePercent,null);
+  }
+  assert.equal(sessionReport(session,[paired],now).measurement,null);
+});
+
+test("hints zijn een signaal voor ondersteuning, niet een negatieve leerbeoordeling",()=>{
+  const guided=team({status:"completed",solved:[...PUZZLE_IDS],finishedAt:now,phishReported:true,hints:{"ch1-bays":2},instructorHints:{"ch1-login":1}});
+  const report=sessionReport(session,[guided],now);
+  assert.equal(report.missions[0].teamsWithHints,1);
+  assert.equal(report.missions[0].teamsWithInstructorHints,1);
+  assert.equal(report.teams[0].improvements.length,0);
+  assert.equal(report.teams[0].advice.every(a=>a.kind==="algemeen"),true);
+  assert.match(report.teams[0].missions[0].signals.join(" "),/Hulp gevraagd/);
+  assert.equal(report.teams[0].score,scoreBreakdown(session,guided,now).total);
+});
+
+test("fouten en hints leveren geen extra KADE-onderbreking op en waarschuwingen komen in het juiste tijdvenster",()=>{
+  const active=team({fails:4,hints:{"ch1-bays":3}});
+  const ids=(remaining:number)=>pendingEvents(active,1,remaining).map(event=>event.id);
+  assert.deepEqual(ids(1900),[]);
+  assert.deepEqual(ids(1500),["kade-30"]);
+  assert.deepEqual(ids(600),["kade-10"]);
+  assert.deepEqual(ids(300),["five-min"]);
+  assert.deepEqual(ids(0),[]);
+});
+
+test("Excel-export behandelt teamnamen als tekst en koppelt de gegevens van gelijknamige teams juist",()=>{
+  const risky=team({name:"=1+1",code:"A",phishReported:true});
+  const csv=resultsCsv(sessionReport(session,[risky],now),false);
+  assert.match(csv,/"'=1\+1"/);
+  const a=team({id:"a",name:"Gelijk",code:"A",fails:1});
+  const b=team({id:"b",name:"Gelijk",code:"B",fails:5});
+  const rows=resultsCsv(sessionReport(session,[a,b],now),true).split("\n");
+  assert.notEqual(rows[1],rows[2]);
+  assert.match(rows[1],/"A"/);
+  assert.match(rows[2],/"B"/);
 });

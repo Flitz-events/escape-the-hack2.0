@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { puzzles, puzzleCues } from "../lib/game/content";
-import { investigationCue, investigationProgress, missionGoals } from "../lib/game/investigation-guide";
+import { investigationCue, investigationProgress, missionGoals, shouldOfferHelp } from "../lib/game/investigation-guide";
 
 test("iedere bestaande opdracht heeft een gratis actie-uitleg inclusief de finale",()=>{
   for(const puzzle of puzzles){
@@ -24,4 +24,14 @@ test("bij speciale verhaalopdrachten is de uitleg beschikbaar maar niet tijdens 
 test("de voortgang toont geen niet-afgeronde missies als afgerond",()=>{
   assert.deepEqual(investigationProgress(2,3).map(x=>x.state),["afgerond","afgerond","nu","volgt","volgt","volgt"]);
   assert.ok(investigationProgress(6,6).every(x=>x.state==="afgerond"));
+});
+
+test("hulp wordt aangeboden na een afwijzing of twee minuten zonder voortgang, nooit tijdens pauze of offline",()=>{
+  const playing={running:true,offline:false,busy:false,rejected:false};
+  assert.equal(shouldOfferHelp({...playing,activityAgeSec:119}),false);
+  assert.equal(shouldOfferHelp({...playing,activityAgeSec:120}),true);
+  assert.equal(shouldOfferHelp({...playing,rejected:true}),true);
+  assert.equal(shouldOfferHelp({...playing,rejected:true,running:false}),false);
+  assert.equal(shouldOfferHelp({...playing,rejected:true,offline:true}),false);
+  assert.equal(shouldOfferHelp({...playing,rejected:true,busy:true}),false);
 });

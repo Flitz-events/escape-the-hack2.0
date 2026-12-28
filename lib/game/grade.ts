@@ -60,7 +60,7 @@ function gradeArchive(body: Record<string, unknown>): Grade {
   if (pins.length < archiveKey.length) return nora("Er mist nog een soort informatie. Elke vraag heeft een eigen bron nodig.", "incomplete");
   if (pins.length > archiveKey.length) return nora("Niet elke bron die je bewaarde hoort in zijn voorbereiding.", "mismatch");
   const sorted = [...pairs].sort();
-  if (!same(sorted, archiveKey)) return nora("Een bron beantwoordt een andere vraag dan je koos.", "mismatch");
+  if (!same(sorted, archiveKey)) return nora(`${sorted.filter(pair=>archiveKey.includes(pair)).length} van de ${archiveKey.length} verbanden kloppen. Pas één koppeling aan en controleer opnieuw.`, "mismatch");
   return { ok: true };
 }
 
@@ -78,7 +78,7 @@ function gradeBoard(body: Record<string, unknown>): Grade {
   const keys = Object.keys(boardKey);
   if (keys.some((key) => !links[key])) return nora("Niet elke vraag heeft een bewijsstuk.", "incomplete");
   if (keys.some((key) => String(links[key]) !== boardKey[key])) {
-    return nora("Die combinatie legt dit verband niet. Probeer een andere koppeling.", "mismatch");
+    return nora(`${keys.filter(key=>String(links[key])===boardKey[key]).length} van de ${keys.length} koppelingen kloppen. Bekijk de eerdere vondsten en pas je bord aan.`, "mismatch");
   }
   return { ok: true };
 }
@@ -120,7 +120,7 @@ function gradeNight(body: Record<string, unknown>): Grade {
     return nora("Niet elke gebeurtenis van die nacht hoort bij zijn voorbereiding.", "mismatch");
   }
   if (!same(order, ["phish", "dock", "export"])) {
-    return nora("De volgorde klopt niet met de klok in de log. Dit is de nacht vóór de aanval die jullie vandaag zagen.", "mismatch");
+    return nora(`${order.filter((item,index)=>item===["phish","dock","export"][index]).length} van de 3 kaarten staan op de juiste plek. Vergelijk de tijden in de nachtlog.`, "mismatch");
   }
   return { ok: true };
 }
@@ -170,7 +170,7 @@ function gradeDamage(body: Record<string, unknown>): Grade {
   const picked = [...new Set(list(body.files))].sort();
   if (picked.length === 0) return nora("Open de bestanden en markeer wat niet meer leesbaar is.", "incomplete");
   if (picked.some((id) => clean.includes(id))) return nora("Een bestand dat je nog kunt lezen, hoort niet bij de schade.", "mismatch");
-  if (picked.length < wanted.length) return nora("Er is nog een bestand dat niet meer leest.", "incomplete");
+  if (picked.length < wanted.length) return nora(`${picked.filter(id=>wanted.includes(id)).length} van de ${wanted.length} getroffen bestanden zijn gevonden. Open de andere bestanden nog eens.`, "incomplete");
   if (!same(picked, wanted)) return nora("Die selectie dekt de schade niet.", "mismatch");
   return { ok: true };
 }
@@ -203,7 +203,7 @@ function gradePlaces(body: Record<string, unknown>): Grade {
   if (text(places.vale) === "dok") return nora("De registratie noemt zijn pas. Het beeld van die minuut toont hem niet bij die deur.", "mismatch");
   if (text(body.badge) === "same") return nora("De pasregistratie en de beelden van 02:31 noemen niet dezelfde situatie.", "mismatch");
   const ok = text(places.vale) === "kantine" && text(places.crew) === "dok" && text(places.okonkwo) === "rek" && text(places.crowe) === "kantoor" && text(body.badge) === "apart";
-  return ok ? { ok: true } : nora("Een verklaring en een beeld wijzen nog niet naar dezelfde plek.", "mismatch");
+  return ok ? { ok: true } : nora(`${[text(places.vale)==="kantine",text(places.crew)==="dok",text(places.okonkwo)==="rek",text(places.crowe)==="kantoor"].filter(Boolean).length} van de 4 personen staan op de juiste plek. Vergelijk de beelden en verklaringen opnieuw.`, "mismatch");
 }
 
 function gradeShare(body: Record<string, unknown>): Grade {
@@ -235,8 +235,8 @@ function gradeCables(body: Record<string, unknown>): Grade {
   const portsOk = body.DNS === "53" && body.AUTH === "443" && body.LOG === "514" && body.TRAP === "PARK";
   const order = list(body.order);
   if (!portsOk && order.length < 3) return nora("De kast en de startvolgorde zijn nog niet compleet.", "incomplete");
-  if (!portsOk) return nora("Een kabel zit op een poort die niet bij dat systeem past, of de val raakt de bus.", "mismatch");
-  if (!same(order, ["DNS", "AUTH", "VAULT"])) return nora("De systemen starten niet in de volgorde van hun afhankelijkheid.", "mismatch");
+  if (!portsOk) return nora(`${[body.DNS === "53",body.AUTH === "443",body.LOG === "514",body.TRAP === "PARK"].filter(Boolean).length} van de 4 verbindingen kloppen. Controleer de aansluitingen in het schema.`, "mismatch");
+  if (!same(order, ["DNS", "AUTH", "VAULT"])) return nora("De kabels kloppen. Alleen de startvolgorde moet nog worden aangepast. Kijk in het schema welk systeem eerst nodig is.", "mismatch");
   return { ok: true };
 }
 
@@ -303,7 +303,7 @@ export function grade(puzzleId: string, payload: unknown): Grade {
       if (!upper(body.perimeter) || !upper(body.trace) || !upper(body.lockout)) return nora("Elk systeem wacht nog op een token.", "incomplete");
       return upper(body.perimeter) === "SEAL" && upper(body.trace) === "DOCK-244" && upper(body.lockout) === "HX-19"
         ? { ok: true }
-        : nora("Een token ligt op een systeem dat er niet bij past.", "mismatch");
+        : nora(`${[upper(body.perimeter)==="SEAL",upper(body.trace)==="DOCK-244",upper(body.lockout)==="HX-19"].filter(Boolean).length} van de 3 tokens zitten goed. Bekijk het bewijs in jullie inventaris.`, "mismatch");
     case "ch6-shutdown":
       if (list(body.order).filter(Boolean).length < 4) return nora("De vier stappen zijn nog niet gevuld.", "incomplete");
       return same(list(body.order).map((item) => item.toUpperCase()), ["N74192", "DOCK-244", "ROUTE-7", "HX-19"])
