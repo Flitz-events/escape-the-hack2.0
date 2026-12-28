@@ -98,3 +98,13 @@ Het halen van deze doelen is een interne acceptatietest, geen certificering, mar
 - [ ] Noteer **werkelijke** tijd per missie, hulpvragen en of geluid verstaanbaar was. Test ook de normale Escape Room: die krijgt niet de extra veldgerichte herkansing.
 
 De media zijn originele gegenereerde fictieve stemmen en muziek (geen opname van echte personen); MP3's staan lokaal bij de applicatie. Elf gesproken scènes zijn opgenomen: m1–m6 en d1–d5. De overige dialogen gebruiken de bestaande apparaatstem. Controleer verschillen in uitspraak en gebruiksgemak tijdens de pilot.
+
+## Pilot registreren in Game Control
+
+1. Maak voor iedere proefgroep een **nieuwe** sessie (Awareness eenvoudig, hints zonder tijdstraf). Gebruik niet de demo.
+2. Open **Resultaten & rapportages → Pilot & feedback**. De missieklok registreert de voltooiingsmomenten vanaf Onderzoek starten. Alleen afgeronde missies hebben een gemeten duur; geen schatting bij oude rondes, geen sessiepauzes in de duur.
+3. Vraag ieder team na het stoppen om twee teamcijfers (spelplezier en begrijpelijkheid, 1–10). Noteer hoogstens één belangrijkste knelpunt en een korte, niet-persoonlijke observatie.
+4. Sla per team op. De beoordeling is optioneel en wijzigt geen spelpunten. Gebruik **Pilot CSV** voor vergelijking tussen proefrondes.
+5. Bespreek de streefwaarden pas als er voldoende echte teams hebben gespeeld: finale geopend zonder handmatige Game Control-doorzetting bij minimaal 80% van de gestopte crisisteams met een volledige registratie; spelplezier en begrijpelijkheid gemiddeld 8/10. Controleer daarnaast de bestaande voor- en nameting bij de trainingsvarianten.
+
+Het rapport maakt onderscheid tussen 'bereikbaar' (voorgaande puzzels voltooid), 'afgerond' (alle puzzels van de missie opgelost) en 'finale geopend' (missie 6 bevestigd). Aantal gemeten tijden staat er altijd bij. Tijden bevatten ook denk- en dialoogtijd binnen het gemeten interval. Alleen de instructeur ziet de pilotgegevens; verzamel geen persoonsgegevens in het opmerkingenveld.

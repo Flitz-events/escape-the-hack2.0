@@ -1,5 +1,6 @@
 import type { AwarenessState, GameMode } from "./game/awareness";
 import type { Sector } from "./game/sector";
+import type { PilotTiming } from "./game/pilot";
 
 export type SessionStatus = "draft" | "live" | "paused" | "ended";
 export type TeamStatus = "ready" | "playing" | "completed" | "failed";
@@ -41,6 +42,8 @@ export type Team = {
   lastProgressAt: number;
   lastSeenAt: number | null;
   breachOffsetSec: number | null;
+  /** Cumulative crisis seconds at completed-puzzle milestones; null for historical play. */
+  missionTimes?: PilotTiming | null;
   phishReported: boolean;
   timeAdjustSec: number;
   coach: { puzzleId: string; text: string }[];

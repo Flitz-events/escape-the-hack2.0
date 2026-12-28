@@ -49,9 +49,16 @@ CREATE TABLE IF NOT EXISTS teams (
   story_json TEXT NOT NULL DEFAULT '{}',
   awareness_json TEXT NOT NULL DEFAULT '{}',
   time_adjust_sec INTEGER NOT NULL DEFAULT 0,
-  coach_json TEXT NOT NULL DEFAULT '[]'
+  coach_json TEXT NOT NULL DEFAULT '[]',
+  mission_times_json TEXT
 );
 CREATE INDEX IF NOT EXISTS teams_session ON teams(session_id);
+CREATE TABLE IF NOT EXISTS pilot_feedback (
+  team_id TEXT PRIMARY KEY REFERENCES teams(id) ON DELETE CASCADE,
+  session_id TEXT NOT NULL,
+  feedback_json TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS pilot_feedback_session ON pilot_feedback(session_id);
 CREATE TABLE IF NOT EXISTS time_adjustments (
   id TEXT PRIMARY KEY,
   session_id TEXT NOT NULL,
@@ -78,6 +85,7 @@ const MIGRATIONS = [
   "ALTER TABLE sessions ADD COLUMN client_name TEXT NOT NULL DEFAULT ''",
   "ALTER TABLE sessions ADD COLUMN event_date TEXT NOT NULL DEFAULT ''",
   "ALTER TABLE teams ADD COLUMN last_seen_at BIGINT",
+  "ALTER TABLE teams ADD COLUMN mission_times_json TEXT",
 ];
 
 function migrateSqlite(db: DatabaseSync) {

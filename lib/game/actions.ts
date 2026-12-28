@@ -1,7 +1,8 @@
 import "server-only";
 import { addCoachNote, addDraftTeam, clearTeamTime, createSession, getByCode, getSession, grantTime, removeReadyTeam, renameTeam, saveSession, saveTeam, setTeamCode, updateSessionDetails } from "../db/store";
-import { allSolved, currentChapterId } from "../scoring";
-import { elapsedSec, inOffice, teamRemainingSec } from "../time";
+import { allSolved, completedChapters, currentChapterId } from "../scoring";
+import { crisisElapsedSec, elapsedSec, inOffice, teamRemainingSec } from "../time";
+import { addMilestone } from "./pilot";
 import type { Session, Team } from "../types";
 import { puzzles } from "./content";
 import { grade, guidedRetry } from "./grade";
@@ -65,7 +66,9 @@ export async function solve(code: string, puzzleId: string, payload: unknown) {
       const guidance = session.mode === "eenvoudig" ? guidedRetry(puzzleId, payload) : undefined;
       return { team, mismatch: true, note: [result.note, guidance].filter(Boolean).join(" ") || undefined };
     }
+    const previousCompleted = completedChapters(team.solved);
     team.solved = [...team.solved, puzzleId];
+    if (team.missionTimes != null) team.missionTimes = addMilestone(team.missionTimes, previousCompleted, completedChapters(team.solved), crisisElapsedSec(session, team, now));
     if (result.token && !team.inventory.includes(result.token)) team.inventory = [...team.inventory, result.token];
     if (puzzleId === "ch1-bays") team.story = { ...(team.story ?? emptyStory()), social: true };
     if (puzzleId === "ch4-backup") team.story = { ...(team.story ?? emptyStory()), backup: true };
@@ -85,6 +88,7 @@ export async function triggerBreach(code: string, reported: boolean) {
     if (session.status === "ended" || team.status === "failed" || team.status === "completed") return { error: "Deze missie is gesloten." };
     if (team.breachOffsetSec !== null) return { team };
     team.breachOffsetSec = elapsedSec(session, now);
+    team.missionTimes = team.solved.length === 0 && team.code !== DEMO_CODE ? { milestones: [], advances: 0 } : null;
     team.phishReported = reported;
     team.lastProgressAt = now;
     return { team };
@@ -202,6 +206,7 @@ export async function guideTeam(sessionId: string, teamId: string, action: "repl
   } else {
     const moved = advance(next);
     if ("error" in moved) return moved;
+    if (next.missionTimes != null) next.missionTimes = addMilestone(next.missionTimes, completedChapters(team.solved), completedChapters(next.solved), crisisElapsedSec(found.session, next, Date.now()), true);
   }
   next.updatedAt = Date.now();
   next.lastProgressAt = next.updatedAt;
@@ -520,6 +525,7 @@ export async function openDemo(stop: DemoStop) {
     updatedAt: now,
     lastProgressAt: now,
     breachOffsetSec: progress.breach ? 0 : null,
+    missionTimes: null,
     phishReported: false,
     timeAdjustSec: 0,
     coach: [],

@@ -1,0 +1,22 @@
+.pilot-panel { margin: 18px 0; display: grid; gap: 16px; min-width: 0; }
+.pilot-panel h2, .pilot-panel h3, .pilot-panel p { margin: 0; }
+.pilot-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.pilot-head h2 { margin-bottom: 5px; }
+.pilot-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 10px; }
+.pilot-metrics article { display: grid; gap: 5px; border: 1px solid rgba(148,163,184,.22); background: rgba(15,23,42,.35); padding: 14px; border-radius: 12px; }
+.pilot-metrics strong { font-size: 30px; font-variant-numeric: tabular-nums; }
+.pilot-panel small { font-size: 12px; color: inherit; opacity: .8; }
+.pilot-metrics small { line-height: 1.4; }
+.pilot-table-wrap { max-width: 100%; overflow-x: auto; }
+.pilot-table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
+.pilot-table th,.pilot-table td { border-bottom: 1px solid rgba(148,163,184,.2); padding: 10px 8px; vertical-align: middle; }
+.pilot-table td:not(:first-child) { white-space: nowrap; }
+.pilot-table td small { display: block; }
+.pilot-form { display: grid; gap: 12px; padding: 16px; border: 1px solid rgba(148,163,184,.25); border-radius: 12px; }
+.pilot-form-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(205px, 1fr)); }
+.pilot-panel label { display: grid; gap: 6px; min-width: 0; }
+.pilot-panel select, .pilot-panel textarea { width: 100%; box-sizing: border-box; min-height: 44px; font: inherit; border-radius: 8px; padding: 8px 10px; background: #101c2c; color: #e5eef7; border: 1px solid #53677d; }
+.pilot-panel textarea { resize: vertical; }
+.pilot-error { color: #ff9a94; }
+.pilot-notice { color: #83e9b9; }
+.pilot-detail summary { cursor: pointer; min-height: 44px; padding: 10px 0; }

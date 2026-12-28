@@ -7,6 +7,7 @@ import { SECTOR_PLAN, SECTORS, type Sector } from "@/lib/game/sector";
 import { thinking, type Presence } from "@/lib/game/presence";
 import type { AdminSnapshot, AdminTeam, Session, SessionRollup } from "@/lib/types";
 import { SoundDesk } from "./SoundDesk";
+import { PilotPanel } from "./PilotPanel";
 import { AdminResults, PlayerResults } from "../results/ResultsApp";
 import "./gcc.css";
 
@@ -216,7 +217,7 @@ export function AdminApp() {
   const [customMin, setCustomMin] = useState("");
   const [reason, setReason] = useState("");
   const [timeBusy, setTimeBusy] = useState(false);
-  const [resultsView, setResultsView] = useState<"report" | "stage" | null>(null);
+  const [resultsView, setResultsView] = useState<"report" | "stage" | "pilot" | null>(null);
   const [playerCode, setPlayerCode] = useState<string | null>(null);
   const [newTeam, setNewTeam] = useState("");
 
@@ -821,19 +822,22 @@ export function AdminApp() {
               <div className="gcc-row gcc-noprint">
                 <button className="gcc-btn" type="button" onClick={() => setResultsView("report")}>Managementrapport</button>
                 <button className="gcc-btn" type="button" onClick={() => setResultsView("stage")}>Klassement presenteren</button>
+                <button className="gcc-btn" type="button" onClick={() => setResultsView("pilot")}>Pilot &amp; feedback</button>
                 <a className="gcc-btn" href={`/api/sessions/${activeId}/report?format=csv`}>Scores als CSV</a>
                 <a className="gcc-btn" href={`/api/sessions/${activeId}/export`}>Ruwe export</a>
               </div>
             )}
-            <div className="gcc-grid">
-              {(activeId ? board?.teams ?? [] : []).map((team) => (
-                <article key={team.id} className="gcc-panel">
-                  <h2>{team.name}</h2>
-                  <p>{team.score} pt · {team.status === "completed" ? "Geslaagd" : team.status === "failed" ? "Niet geslaagd" : "Nog bezig"}</p>
-                  <button className="gcc-btn" type="button" onClick={() => setPlayerCode(team.code)}>Teamrapport</button>
-                </article>
-              ))}
-            </div>
+            {activeId && resultsView === "pilot" ? <PilotPanel key={activeId} sessionId={activeId} onClose={() => setResultsView(null)} /> : (
+              <div className="gcc-grid">
+                {(activeId ? board?.teams ?? [] : []).map((team) => (
+                  <article key={team.id} className="gcc-panel">
+                    <h2>{team.name}</h2>
+                    <p>{team.score} pt · {team.status === "completed" ? "Geslaagd" : team.status === "failed" ? "Niet geslaagd" : "Nog bezig"}</p>
+                    <button className="gcc-btn" type="button" onClick={() => setPlayerCode(team.code)}>Teamrapport</button>
+                  </article>
+                ))}
+              </div>
+            )}
             {activeId && resultsView === "report" && <AdminResults sessionId={activeId} view="report" onClose={() => setResultsView(null)} />}
           </section>
         )}
