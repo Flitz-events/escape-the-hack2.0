@@ -44,3 +44,17 @@ Eén doorlopend incident: werkdag, phishingmail, aanval, en daarna negentien opd
 - `npm test` — oplossingen, timer en score
 - `npm run build` — productiebouw
 - `npm start` — productieserver op het netwerk
+
+## Privé-documentencentrum
+
+Startscherm → **Documentencentrum**, of Game Control → Documentencentrum.
+De bestaande beheerlogin én een expliciet ingesteld eigen ADMIN_PASSWORD zijn vereist, ook in ontwikkelmodus. De pagina bevat geen documenten in de publieke frontend; iedere catalogus- en bestandsaanvraag gebruikt dezelfde server-side beheercontrole.
+
+Installeer het aparte, niet-openbare documentenpakket op de evenementlaptop:
+1. Pak de ontvangen ZIP uit. Kopieer de map `documenten` met `catalog.json` en inhoud naar `data/documenten` in deze projectmap, of stel `ESCAPE_DOCS_DIR` in op een eigen afgeschermde servermap.
+2. Start/herstart de server. Open de documentbibliotheek en controleer de teller; alle bestanden horen beschikbaar te zijn.
+3. De bestanden worden via de server gelezen. Ze hoeven niet opnieuw mee te bouwen. Plaats ze nooit in `public/` of in een openbare Git-repository; `data/documenten/` is uitgesloten in .gitignore.
+4. Voor cloudhosting is een private, persistente servermap vereist. Op een serverless platform zonder private mount is dit lokale pakket niet automatisch beschikbaar. Publiceer nooit een ZIP met antwoorden via een statische site.
+
+Het register mag alleen veilige bestandsnamen met .md, .txt, .docx, .pdf, .pptx bevatten; maximaal 64 MiB per bestand.
+Beperk OS-toegang tot deze map. Een beheerder kan documenten openen/downloaden; een reeds gedownload document wordt niet teruggetrokken bij afmelden. De openbare repository bevat al spelvalidatiecode; een beheerlogin maakt die bestaande openbare broncode niet geheim.

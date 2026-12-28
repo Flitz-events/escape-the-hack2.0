@@ -10,3 +10,5 @@ data/secret
 tsconfig.tsbuildinfo
 .vercel
 .env*
+# Private instructor files must never be committed or served from public/.
+data/documenten/

@@ -1,0 +1,27 @@
+/* Team access and connection states, independent of mission layouts. */
+.eth-connect,.eth-lobby{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;background:radial-gradient(ellipse at 50% 40%,#132a3c,#070b12 75%);color:#eaf5fc}
+.eth-connect-card{width:min(100%,480px);padding:24px;display:grid;gap:14px;margin:auto}
+.eth-connect-card h1{font-size:24px;line-height:1.25;font-weight:600}
+.eth-connect-card p{color:#b3c9d8;line-height:1.55}
+.eth-connect-card a,.eth-lobby-back{text-align:center;text-decoration:none}
+.eth-lobby-header{max-width:1000px;width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.eth-lobby-header strong{font-size:15px;letter-spacing:.04em}
+.eth-lobby-header small{display:block;color:#62dff3;letter-spacing:.12em;font-size:11px}
+.eth-lobby-state{color:#b4f1d2;background:#14372e;border:1px solid #2c6956;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:600}
+.eth-lobby-state.offline{color:#ffe0a6;background:#3a2a12;border-color:#805f28}
+.eth-lobby-card{width:min(100%,650px);padding:clamp(20px,4vw,36px);background:#102334;border:1px solid #38576b;border-radius:18px;display:grid;gap:14px}
+.eth-lobby-card h1{font-size:clamp(32px,5vw,47px);font-weight:600;line-height:1.14;overflow-wrap:anywhere}
+.eth-lobby-session{color:#aec6d6;font-size:14px;overflow-wrap:anywhere}
+.eth-lobby-wait{color:#72e6ba;font-size:22px;font-weight:600}
+.eth-lobby-card>p:not(.eth-lobby-wait):not(.eth-lobby-session){color:#b9ccda;line-height:1.55}
+.eth-lobby-facts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.eth-lobby-facts>div{background:#0b1925;border:1px solid #294455;border-radius:10px;padding:12px;min-width:0}
+.eth-lobby-facts small,.eth-lobby-facts strong{display:block}
+.eth-lobby-facts small{color:#a6c0d0;font-size:12px}.eth-lobby-facts strong{font-size:24px;overflow-wrap:anywhere}
+.eth-lobby-buttons{display:flex;flex-wrap:wrap;gap:10px}
+.eth-lobby-tip{font-size:13px}
+.eth-lobby-back{color:#9ec8d8;min-height:44px;display:grid;place-items:center}
+.eth-lobby :is(button,a):focus-visible,.eth-connect :is(button,a):focus-visible{outline:2px solid #75e4ff;outline-offset:3px}
+.eth-player-offline{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 12px;background:#35260e;color:#ffe0a6;font-size:12px}
+.eth-player-offline .btn{min-height:36px;font-size:12px;padding:5px 10px}
+@media(max-height:700px){.eth-lobby{justify-content:flex-start;gap:12px;padding:15px}.eth-lobby-card{gap:10px;padding:20px}}

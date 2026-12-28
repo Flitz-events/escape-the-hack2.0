@@ -3405,3 +3405,6 @@ body.cine-fail .brief-app { animation: cine-jitter 0.45s steps(2, end) infinite;
 .office-root .ending .pulse fieldset button { background: #102033; color: #f4f7fb; border-color: #2a4f73; }
 .office-root .ending .pulse fieldset button.on { background: #16324f; color: #f4f7fb; border-color: #7ec8ff; }
 .office-root .ending .pulse fieldset button.on::before { box-shadow: inset 0 0 0 3px #16324f; }
+
+.home-staff-links { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; }
+.home-staff-links a { min-height:44px; display:inline-flex; align-items:center; }
