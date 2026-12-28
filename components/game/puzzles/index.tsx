@@ -15,6 +15,7 @@ export function PuzzleStage({
   inventory,
   onSolve,
   onOpenFile,
+  simple = false,
   training = false,
   priorityDone = false,
   priorityText = "",
@@ -26,6 +27,7 @@ export function PuzzleStage({
   inventory: Token[];
   onSolve: (payload: unknown) => void;
   onOpenFile: (fileId: string) => void;
+  simple?: boolean;
   training?: boolean;
   priorityDone?: boolean;
   priorityText?: string;
@@ -61,7 +63,7 @@ export function PuzzleStage({
     case "ch5-places":
     case "ch5-share":
     case "ch5-accuse":
-      return <InsiderDesk puzzleId={id} solved={solved} busy={busy} onSolve={onSolve} />;
+      return <InsiderDesk puzzleId={id} solved={solved} busy={busy} onSolve={onSolve} simple={simple}/>;
     case "ch6-seals":
       return <SealPuzzle {...props} inventory={inventory} />;
     case "ch6-shutdown":

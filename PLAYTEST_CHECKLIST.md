@@ -190,3 +190,11 @@ Het rapport maakt onderscheid tussen 'bereikbaar' (voorgaande puzzels voltooid),
 - Open tijdens missie 2 het dossier: alleen afgeronde ontdekkingen worden bevestigd. Bewijsstukken blijven apart toegankelijk; missie 5 onthult pas later de bevinding over de deling.
 - Controleer het schriftelijke bericht van Mara na missie 3 en de afsluiting na geslaagd én niet voltooid spel. De eindscène verdwijnt niet automatisch. In trainingsmodi volgt eerst de nameting, daarna het rapport.
 - Vernieuw de tablet na de knop naar de nameting of het rapport; deze mag niet terugkeren naar de afgesloten eindscène. Test dit ook op een echte iPad en Android-tablet met een begeleide groep.
+
+### Spelervaring en Awareness eenvoudig
+- Controleer de voortgangsstreepjes in alle missies; missie 4 heeft vijf normale opdrachten. Gratis aanwijzingen staan alleen bij Awareness eenvoudig direct bij de opdracht.
+- Filter het openbare archief op bronsoort en keer terug naar alle bronnen; alle oorspronkelijke bewijsstukken blijven beschikbaar.
+- Open in Awareness eenvoudig het cameraonderzoek. Onderzoek één camera tegelijk, bewaar één beeld per camera en gebruik de navigatie om keuzes te wijzigen. Andere modi tonen de volledige wand.
+- Controleer na tweemaal fout antwoorden de knop Help ons verder. De reeds gekozen gegevens moeten blijven staan.
+- De korte KADE/NORA-berichten tonen een samenvattende scène; open de volledige transcriptie en speel indien gewenst de originele opname af.
+- Verifieer het succesbericht uitsluitend na geaccepteerde voortgang; geen extra spelactie, tijdstraf of score. Controleer reduced motion, geluid aan/uit en de iPad in landschap.

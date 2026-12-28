@@ -10,7 +10,7 @@ export function MaraMessage({message}:{message:string}) {
   const [missing,setMissing]=useState(false);
   return <article className="eth-mara-message">
     <div className="eth-mara-avatar" aria-hidden="true">{missing?<span>MV</span>:<img src="/mara-briefing.jpg" alt="" onError={()=>setMissing(true)}/>}</div>
-    <div><h3>Bericht van Mara de Vries</h3><small>Operationeel manager</small><p>{asSector(sector,message)}</p></div>
+    <div><div className="eth-mara-channel"><i aria-hidden="true"/>Intern bericht · Nexora</div><h3>Bericht van Mara de Vries</h3><small>Operationeel manager</small><p>{asSector(sector,message)}</p></div>
   </article>;
 }
 
@@ -62,6 +62,7 @@ export function RestoreCine({ score, outcome, confirmed, training, onDone }: {
     <section className={`m6-restored eth-epilogue ${restored?"restored":"unresolved"}`} aria-label="Afsluiting van het incident">
       <small className="kicker">Nexora · einde onderzoek</small>
       <h2>{restored?"SYSTEM RESTORED":"SYSTEM COMPROMISED"}</h2>
+      {restored&&<div className="eth-restored-symbol" aria-hidden="true">✓</div>}
       {restored&&<div className="m6-safe" aria-hidden>
         {["NEX", "EDGE", "DNS", "AUTH", "VAULT", "LOG"].map((node) => <b key={node}>{node}</b>)}
       </div>}

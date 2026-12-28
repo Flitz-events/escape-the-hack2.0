@@ -108,3 +108,20 @@ test("Incidentdossier toont alleen eigen bevestigde ontdekkingen en behandelt be
   assert.match(maraEnding("failed",0),/nog niet aannemen/);
   assert.match(maraEnding("completed",6),/veilig hervatten/);
 });
+
+test("Experience: fragmenten blijven brongetrouw en voltooiing vereist servervoortgang", async () => {
+  const {transmissionExcerpt,confirmedTaskAdvance,missionPresentationFor}=await import("../lib/game/experience");
+  const {emptyStory,speech}=await import("../lib/game/story");
+  const scene=speech("m2",false)!;
+  assert.ok(transmissionExcerpt(scene).length<scene.lines.length);
+  assert.ok(transmissionExcerpt(scene).every(line=>scene.lines.includes(line)));
+  assert.equal(transmissionExcerpt(speech("k3a",false)!).length,3);
+  assert.equal(missionPresentationFor(3).tool,"Netwerkkaart");
+  const story=emptyStory();
+  const before={solved:3,story};
+  assert.equal(confirmedTaskAdvance("ch1-ports",before,{solved:3,story}),false);
+  assert.equal(confirmedTaskAdvance("ch1-ports",before,{solved:4,story}),true);
+  assert.equal(confirmedTaskAdvance("revoke",before,{solved:3,story:{...story,finale:["revoke"]}}),true);
+  assert.equal(confirmedTaskAdvance("revoke",{solved:3,story:{...story,finale:["revoke"]}},{solved:3,story:{...story,finale:["revoke"]}}),false);
+  assert.equal(confirmedTaskAdvance("backup",before,{solved:3,story:{...story,backup:true}}),true);
+});

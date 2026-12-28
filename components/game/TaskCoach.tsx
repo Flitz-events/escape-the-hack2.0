@@ -4,10 +4,12 @@ import type { GameMode } from "@/lib/game/awareness";
 import { coachLevel, taskPosition, taskSteps, showFirstStep } from "@/lib/game/task-coach";
 import { asSector } from "@/lib/game/sector";
 import { useSector } from "./SectorSkin";
+import { missionPresentationFor } from "@/lib/game/experience";
+import { StepGuide } from "./StepGuide";
 
 /** The offer never opens a dialog or requests a hint on its own. */
-export function TaskCoach({taskKey, title, action, mission, mode, counting, rejections, supportPending = false, onOpen}: {
-  taskKey: string; title: string; action: string; mission: number; mode: GameMode; counting: boolean; rejections: number; supportPending?: boolean; onOpen: () => void;
+export function TaskCoach({taskKey, title, action, mission, mode, counting, rejections, supportPending = false, easySteps, onOpen}: {
+  taskKey: string; title: string; action: string; mission: number; mode: GameMode; counting: boolean; rejections: number; supportPending?: boolean; easySteps?: readonly string[]; onOpen: () => void;
 }) {
   const sector = useSector();
   const [seconds,setSeconds] = useState(0);
@@ -18,22 +20,33 @@ export function TaskCoach({taskKey, title, action, mission, mode, counting, reje
     },1000);
     return () => window.clearInterval(timer);
   },[counting]);
-  const level = coachLevel(mode,seconds,rejections);
-  const position = taskPosition(mission,taskKey);
-  const first = taskSteps[taskKey]?.[0];
-  const offer = level === 2 ? "Lukt het nog niet? NORA helpt stap voor stap." :
-    showFirstStep(mode,level) && first ? asSector(sector,first) : null;
+  const level=coachLevel(mode,seconds,rejections);
+  const position=taskPosition(mission,taskKey);
+  const presentation=missionPresentationFor(mission);
+  const first=taskSteps[taskKey]?.[0];
+  const offer=level===2?"NORA helpt jullie verder. Open de begeleiding.":showFirstStep(mode,level)&&first?asSector(sector,first):null;
+  const inline=mode==="eenvoudig"&&easySteps&&easySteps.length>0;
+  const helper=supportPending?"Bekijk jullie hulpvraag":level===2?"Open aanwijzingen":"Stap voor stap";
   return (
-    <div className={`eth-task-command${level > 0 ? " ia-offer" : ""}`} aria-label="Huidige opdracht">
-      <div className="eth-task-command-copy">
-        <small className="eth-task-eyebrow">{position ? `Opdracht ${position.index} van ${position.total}` : "Huidige opdracht"}</small>
-        <div className="eth-task-command-title"><h2>{asSector(sector,title)}</h2><span>{asSector(sector,action)}</span></div>
-        {offer && <p className="eth-task-offer" role="status">{offer}</p>}
+    <div className={`eth-task-command mission-tone-${mission}${level > 0 ? " ia-offer" : ""}`} aria-label="Huidige opdracht">
+      <div className="eth-task-command-body">
+        <span className="eth-task-symbol" aria-hidden="true">{presentation.mark}</span>
+        <div className="eth-task-command-copy">
+          <div className="eth-task-meta">
+            <small className="eth-task-eyebrow">{position ? `Opdracht ${position.index} van ${position.total}` : "Huidige opdracht"}</small>
+            {position&&<span className="eth-task-segments" aria-hidden="true">{Array.from({length:position.total},(_,i)=><i key={i} className={i+1<position.index?"done":i+1===position.index?"current":""}/>)}</span>}
+          </div>
+          <div className="eth-task-command-title"><h2>{asSector(sector,title)}</h2><span>{asSector(sector,action)}</span></div>
+          {offer && <p className="eth-task-offer" role="status">{mode==="eenvoudig"&&level<2?<b>Begin hier: </b>:null}{offer}</p>}
+        </div>
+        <button className={`btn eth-task-help${level===2?" eth-help-attention":""}`} type="button" aria-haspopup="dialog" onClick={onOpen}>
+          <span className="eth-nora-avatar" aria-hidden="true">N</span>
+          <span><strong>{supportPending ? "Hulp gevraagd" : "Hulp van NORA"}</strong><small>{helper}</small></span>
+        </button>
       </div>
-      <button className="btn eth-task-help" type="button" aria-haspopup="dialog" onClick={onOpen}>
-        <span className="eth-nora-avatar" aria-hidden="true">N</span>
-        <span><strong>{supportPending ? "Hulp gevraagd" : "Hulp van NORA"}</strong><small>{supportPending ? "Bekijk jullie hulpvraag" : "Stap voor stap"}</small></span>
-      </button>
+      {inline&&<details className="eth-inline-guide"><summary>Gratis aanwijzingen bij deze opdracht</summary>
+        <StepGuide key={taskKey} label="NORA · extra hulp" steps={easySteps.map(step=>asSector(sector,step))}/>
+      </details>}
     </div>
   );
 }

@@ -123,7 +123,7 @@ export function NetworkDesk({
 
   return (
     <div className={`soc${glitch ? " glitch" : ""}`}>
-      <p className="soc-nora">{noraNetwork} Richting op de kaart: van het werkstation naar de kluis. Authenticatie is de extra controle bij het inloggen. De kluis bewaart de back-ups.</p>
+      <details className="eth-cue-details soc-context"><summary>Netwerkbegrippen en context van NORA</summary><p className="soc-nora">{noraNetwork} Richting op de kaart: van het werkstation naar de kluis. Authenticatie is de extra controle bij het inloggen. De kluis bewaart de back-ups.</p></details>
       <nav className="soc-tabs" aria-label="Netwerk">
         {tabs.map((item) => (
           <button key={item.id} className={section === item.id ? "on" : ""} type="button" data-task-tab={item.id === preferred ? "true" : undefined} aria-pressed={section === item.id} onClick={() => setSection(item.id)}>

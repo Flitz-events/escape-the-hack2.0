@@ -40,7 +40,7 @@ export function InvestigationAssist({cue, mission, sector, done, discoveries, hi
       <section className="ia-task">
         <h3>{cue.title}</h3>
         <p className="ia-goal"><strong>Waarom doen we dit?</strong> {asSector(sector,missionGoals[mission])}</p>
-        {taskSteps[cue.key] ? <StepGuide key={cue.key} steps={taskSteps[cue.key].map(step=>asSector(sector,step))} /> : <p>{cue.text}</p>}
+        {guide&&taskSteps[cue.key]?<details className="ia-terms"><summary>Hoe bedien ik deze opdracht?</summary><StepGuide key={cue.key} steps={taskSteps[cue.key].map(step=>asSector(sector,step))}/></details> : taskSteps[cue.key] ? <StepGuide key={cue.key} steps={taskSteps[cue.key].map(step=>asSector(sector,step))} /> : <p>{cue.text}</p>}
         <p className="ia-free">Geen hintstraf voor deze uitleg. De spelklok loopt door.</p>
         {feedback && <p className="ia-hint" role="status"><strong>Bekijk nog even</strong>{feedback}</p>}
         {taskTerms[cue.key]?.length > 0 && <details className="ia-terms"><summary>Wat betekenen deze begrippen?</summary><dl>{taskTerms[cue.key].map(item=><div key={item.term}><dt>{item.term}</dt><dd>{asSector(sector,item.meaning)}</dd></div>)}</dl></details>}
