@@ -5,10 +5,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { emptyAwareness, gradeDecision, includesTraining, pendingStoryDecision, prologueComplete, pulseComplete, trainingReport } from "@/lib/game/awareness";
 import { chapters, puzzleCues } from "@/lib/game/content";
 import { asSector, sectorLine } from "@/lib/game/sector";
-import { SectorProvider, useSector } from "./SectorSkin";
+import { SectorProvider } from "./SectorSkin";
 import { dossier, emptyStory, failLines, missionTitle, nextBeat, noraNote, speech, winLines } from "@/lib/game/story";
 import { savedOfficePieces } from "./Intranet";
-import type { PlayFile, PlaySnapshot } from "@/lib/types";
+import type { PlaySnapshot } from "@/lib/types";
 import { playAlert, playClick, playFinale, playMessage, playOk, setSound, soundOn, unlockSound } from "./audio";
 import { setMusic, stopMusic, stopSceneVoice } from "./mix";
 import { stopNarration } from "./narrate";
@@ -33,6 +33,8 @@ import { investigationCue } from "@/lib/game/investigation-guide";
 import { InvestigationAssist } from "./InvestigationAssist";
 import { SupportCall } from "./SupportCall";
 import { TaskCoach } from "./TaskCoach";
+import { EvidenceReader } from "./EvidenceReader";
+import { TaskFeedback } from "./TaskFeedback";
 import { countRejection, taskLearning } from "@/lib/game/task-coach";
 import "./lobby.css";
 import "./player-ui.css";
@@ -51,7 +53,6 @@ export function PlayApp({ code }: { code: string }) {
   const [reportOpen, setReportOpen] = useState(false);
   const [evalOpen, setEvalOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [active, setActive] = useState<string | null>(null);
   const [fileId, setFileId] = useState<string | null>(null);
   const [mode, setMode] = useState<"puzzle" | "file">("puzzle");
   const [rail, setRail] = useState<"mission" | "evidence" | null>(null);
@@ -145,7 +146,7 @@ export function PlayApp({ code }: { code: string }) {
     setInboxReady(true);
     void pull();
     const poll = window.setInterval(() => void pull(), 2500);
-    const tick = window.setInterval(() => setNow(Date.now()), 250);
+    const tick = window.setInterval(() => setNow(Date.now()), 1000);
     return () => {
       window.clearInterval(poll);
       window.clearInterval(tick);
@@ -174,10 +175,6 @@ export function PlayApp({ code }: { code: string }) {
 
   useEffect(() => {
     if (!snap) return;
-    setActive((current) => {
-      if (current && snap.puzzles.some((puzzle) => puzzle.id === current && puzzle.available)) return current;
-      return snap.puzzles.find((puzzle) => puzzle.available && !puzzle.solved)?.id ?? snap.puzzles.find((puzzle) => puzzle.available)?.id ?? null;
-    });
     if (snap.phase === "office" && sessionStorage.getItem(`eth-cine-${code}`) === "1") {
       setCineResume(true);
       setCine(true);
@@ -190,7 +187,6 @@ export function PlayApp({ code }: { code: string }) {
     if (snap.progress.solved > solvedSeen.current) {
       const next = snap.puzzles.find((puzzle) => puzzle.available && !puzzle.solved);
       if (next) {
-        setActive(next.id);
         setMode("puzzle");
       }
       solvedSeen.current = snap.progress.solved;
@@ -258,6 +254,7 @@ export function PlayApp({ code }: { code: string }) {
   async function send(path: string, body: unknown) {
     playClick();
     setBusy(true);
+    setNote(null);
     const before = snap?.progress.solved ?? 0;
     const submitted = body && typeof body === "object" ? body as Record<string,unknown> : {};
     const actionKey = path==="solve" ? String(submitted.puzzleId ?? "") : path==="story" ? (submitted.social ? "social" : submitted.backup ? "backup" : String(submitted.finale ?? "")) : "";
@@ -272,7 +269,7 @@ export function PlayApp({ code }: { code: string }) {
       else if (data.team) apply(data as PlaySnapshot);
       if (!response.ok) {
         setNote(data.error ?? "De keuze is nog niet opgeslagen. Probeer opnieuw.");
-        if (actionKey && (response.status === 422 || response.status === 400)) setRejection(prev => ({...countRejection(prev,actionKey),text:data.error ?? "Bekijk de opdracht en probeer het opnieuw."}));
+        if (actionKey && (response.status === 422 || (path === "story" && response.status === 400 && data.snapshot?.session?.status === "live"))) setRejection(prev => ({...countRejection(prev,actionKey),text:data.error ?? "Bekijk de opdracht en probeer het opnieuw."}));
         else { setShaking(true); window.setTimeout(() => setShaking(false), 400); }
         return false;
       }
@@ -307,6 +304,10 @@ export function PlayApp({ code }: { code: string }) {
   useEffect(() => {
     if (cine || snap?.session.status === "paused" || snap?.finished) setSettingsOpen(false);
   }, [cine, snap?.session.status, snap?.finished]);
+
+  useEffect(() => {
+    if (snap?.finished || cine || snap?.session.status === "paused") { setFileId(null); setMode("puzzle"); setRail(null); setAssistKey(null); }
+  }, [snap?.finished, cine, snap?.session.status]);
 
   useEffect(() => {
     if (!rail) return;
@@ -378,10 +379,8 @@ export function PlayApp({ code }: { code: string }) {
     </main>;
   }
 
-  const remaining = snap.session.running ? Math.max(0, snap.session.remainingSec - Math.floor((now - synced.current) / 1000)) : snap.session.remainingSec;
-  const puzzle = snap.puzzles.find((item) => item.id === active) ?? null;
+  const remaining = snap.session.running ? Math.max(0, snap.session.remainingSec - Math.max(0, Math.floor((now - synced.current) / 1000))) : snap.session.remainingSec;
   const file = snap.files.find((item) => item.id === fileId) ?? null;
-  const nextPuzzle = snap.puzzles.find((item) => item.available && !item.solved);
 
   function openFile(id: string) {
     if (fileId === id && mode === "file") {
@@ -474,6 +473,8 @@ export function PlayApp({ code }: { code: string }) {
   const helpRequest = snap.support && snap.session.status === "live" ? <SupportCall key={snap.support.task} code={code} status={snap.support} offline={offline} onUpdate={apply}/> : null;
 
   const currentRejection = assist && rejection?.key === assist.key ? rejection : null;
+  const taskMessage = currentRejection && !busy ? asSector(snap.session.sector,currentRejection.text) :
+    note && (!rejection || !assist) ? asSector(snap.session.sector,note) : null;
 
   const guided = Boolean(snap.guide && snap.guide.puzzleId === stagePuzzle?.id);
 
@@ -531,16 +532,16 @@ export function PlayApp({ code }: { code: string }) {
         clock={clockLabel}
         remaining={remaining}
         rail={rail}
-        help={Boolean(assist)}
+        help={false}
         busy={busy}
         audio={audio}
         supportPending={Boolean(snap.support?.request)}
-        onSupport={helpRequest&&!cine?()=>{setRail(null);setAssistKey(null);setSupportOnly(true);setSettingsOpen(true);}:undefined}
+        onSupport={helpRequest&&!cine&&!assist?()=>{setRail(null);setAssistKey(null);setSupportOnly(true);setSettingsOpen(true);}:undefined}
         onHelp={() => { if (assist) { setRail(null); setAssistKey(assist.key); } }}
-        onRail={next => setRail(rail === next ? null : next)}
-        onSettings={() => { setRail(null); setAssistKey(null); setSupportOnly(false);setSettingsOpen(true); }}
+        onRail={next => { closeFile(); setRail(rail === next ? null : next); }}
+        onSettings={() => { closeFile(); setRail(null); setAssistKey(null); setSupportOnly(false);setSettingsOpen(true); }}
       />
-      {offline && <div className="eth-player-offline" role="status"><span>Verbinding verbroken. Voortgang blijft op dit toestel staan.</span><button type="button" className="btn" onClick={()=>void pull()}>Opnieuw verbinden</button></div>}
+      {offline && <div className="eth-player-offline" role="status"><span><strong>Geen verbinding.</strong> Laat dit scherm open; we proberen automatisch opnieuw te verbinden.</span><button type="button" className="btn" onClick={()=>void pull()}>Opnieuw verbinden</button></div>}
 
 
       {showPulseBefore && (
@@ -570,6 +571,12 @@ export function PlayApp({ code }: { code: string }) {
 
       {snap.phase === "crisis" && !snap.finished && !cine && (
         <>
+          {assist && <TaskCoach key={assist.key} taskKey={assist.key} title={assist.title} action={assist.action} mission={missionId} mode={gameMode}
+            counting={snap.session.running && !offline && !busy && sting === null && !rail && mode !== "file" && !settingsOpen && !rescueAsk && assistKey !== assist.key && (!event || Boolean(timedEvent)) && !(snap.inbox ?? []).some(item=>!dismissedHints.includes(item.id))}
+            rejections={currentRejection?.count ?? 0} supportPending={Boolean(snap.support?.request)}
+            onOpen={()=>{setRail(null);setAssistKey(assist.key);}} />}
+          {taskMessage && <TaskFeedback message={taskMessage} tone={currentRejection ? "retry" : taskMessage.startsWith("Goed gedaan!") ? "success" : "info"} />}
+          {timedEvent && event && assist && <aside className="ia-clock-notice" role="status"><span><strong>{event.title}:</strong> {event.body}</span><button type="button" className="btn" disabled={busy} onClick={()=>void send("ack",{eventId:event.id})}>Begrepen</button></aside>}
           <section className="desk">
             <aside id="eth-mission-dossier" aria-label="Onderzoeksdossier" className={`panel col rail-left${rail === "mission" ? " open" : ""}`}>
               <div className="eth-rail-heading"><h2>Onderzoeksdossier</h2><button className="btn" type="button" onClick={() => setRail(null)}>Sluiten</button></div>
@@ -646,8 +653,8 @@ export function PlayApp({ code }: { code: string }) {
                 </div>
               ) : stagePuzzle && stagePuzzle.chapterId <= 5 ? (
                 <div className="fp-stage">
-                  {mode === "file" && file ? <FileNote file={file} onClose={closeFile} /> : null}
                   <PuzzleStage
+                    key={stagePuzzle.id}
                     id={stagePuzzle.id}
                     solved={stagePuzzle.solved}
                     busy={busy}
@@ -662,13 +669,13 @@ export function PlayApp({ code }: { code: string }) {
                 </div>
               ) : stagePuzzle ? (
                 <div className="stack">
-                  {mode === "file" && file ? <FileNote file={file} onClose={closeFile} /> : null}
                   <div>
                     <p className="kicker">{stagePuzzle.title}</p>
                     <p className="muted">{stagePuzzle.bridge}</p>
                     <p>{stagePuzzle.brief}</p>
                   </div>
                   <PuzzleStage
+                    key={stagePuzzle.id}
                     id={stagePuzzle.id}
                     solved={stagePuzzle.solved}
                     busy={busy}
@@ -677,7 +684,7 @@ export function PlayApp({ code }: { code: string }) {
                     onSolve={(payload) => void send("solve", { puzzleId: stagePuzzle.id, payload })}
                   />
                 </div>
-              ) : mode === "file" && file ? <FileNote file={file} onClose={closeFile} /> : <p>Geen opdracht geselecteerd.</p>}
+              ) : <p>Geen opdracht geselecteerd.</p>}
 
             </section>
             <aside id="eth-evidence-dossier" aria-label="Bewijs en inventaris" className={`panel col rail-right${rail === "evidence" ? " open" : ""}`}>
@@ -695,15 +702,6 @@ export function PlayApp({ code }: { code: string }) {
               </div>
             </aside>
           </section>
-          {timedEvent && event && assist && <aside className="ia-clock-notice" role="status"><span><strong>{event.title}:</strong> {event.body}</span><button type="button" className="btn" disabled={busy} onClick={()=>void send("ack",{eventId:event.id})}>Begrepen</button></aside>}
-          <footer className={`foot${assist ? " assist-foot" : ""}`}>
-            {assist && <TaskCoach key={assist.key} taskKey={assist.key} action={assist.action} mission={missionId} mode={gameMode}
-              counting={snap.session.running && !offline && !busy && sting === null && !rail && !settingsOpen && !rescueAsk && assistKey !== assist.key && (!event || Boolean(timedEvent)) && !(snap.inbox ?? []).some(item=>!dismissedHints.includes(item.id))}
-              rejections={currentRejection?.count ?? 0} onOpen={()=>setAssistKey(assist.key)} />}
-            <div className={`note${note?.startsWith("Goed gedaan!") ? " good" : ""}`} role="status">{spoken ? "" : currentRejection ? asSector(snap.session.sector,currentRejection.text) : note && (!rejection || !assist) ? asSector(snap.session.sector,note) : ""}</div>
-            <div className="grow" />
-
-          </footer>
         </>
       )}
 
@@ -735,6 +733,8 @@ export function PlayApp({ code }: { code: string }) {
           </div>
         </div>
       )}
+
+      {mode === "file" && file && !cine && !snap.finished && snap.session.status !== "paused" && !settingsOpen && !rescueAsk && !(assist && assistKey === assist.key) && <EvidenceReader key={file.id} file={file} onClose={closeFile}/>}
 
       {settingsOpen && !cine && !snap.finished && snap.session.status !== "paused" && <PlayerSettings audio={audio} reading={reading} onAudio={toggleAudio} onReading={changeReading} supportOnly={supportOnly} support={supportOnly?helpRequest:undefined} onClose={() => setSettingsOpen(false)} />}
 
@@ -796,37 +796,18 @@ export function PlayApp({ code }: { code: string }) {
             <div className="grid-2">
               <div className="token"><small>Score</small><strong>{snap.team.score}</strong></div>
               <div className="token"><small>Positie</small><strong>#{snap.team.rank}</strong></div>
-              <div className="token"><small>Hints</small><strong>{snap.team.hintCount}</strong></div>
+              <div className="token"><small>Hints</small><strong>{snap.team.hintCount}</strong>{snap.team.instructorHintCount>0&&<small>+ {snap.team.instructorHintCount} van instructeur</small>}</div>
               <div className="token"><small>Speeltijd</small><strong className="mono">{clock(snap.finished.elapsedSec)}</strong></div>
               <div className="token"><small>Tijd over</small><strong className="mono">{clock(snap.session.remainingSec)}</strong></div>
               <div className="token"><small>Valse mail</small><strong>{snap.team.phishReported ? "herkend" : "niet gemeld"}</strong></div>
             </div>
+            <div className="eth-report-actions">
+              <button className="btn" type="button" onClick={download}>Resultaat bewaren</button>
+              {training && <button className="btn" type="button" onClick={saveTraining}>Trainingsrapport</button>}
+              <button className="btn btn-primary" type="button" onClick={() => setEvalOpen(true)}>Bekijk uitgebreide resultaten</button>
+              <a className="btn btn-ghost" href={`/results/${snap.team.code}`}>Opnieuw bekijken</a>
+            </div>
             <TeamFeedback key={snap.session.id+":"+code} code={code} offline={offline}/>
-            <div className="stack">
-              <p className="kicker">Missies</p>
-              {[1, 2, 3, 4, 5, 6].map((id) => {
-                const items = snap.puzzles.filter((item) => item.chapterId === id);
-                const done = items.length > 0 && items.every((item) => item.solved);
-                return <div key={id} className="token"><strong>{missionTitle(id)}</strong><small>{done ? "afgerond" : "open"}</small></div>;
-              })}
-            </div>
-            {lessons.length > 0 && (
-              <div className="stack">
-                <p className="kicker">Ontdekkingen</p>
-                {lessons.map((item) => (
-                  <div key={item.id} className="token"><strong>{item.title}</strong><small>{item.learn?.deed}</small></div>
-                ))}
-              </div>
-            )}
-            <div className="stack">
-              <p className="kicker">Tijdlijn</p>
-              {story.scenes.map((id) => {
-                const scene = speech(id, snap.team.phishReported);
-                if (!scene) return null;
-                const title = id === "incident" ? "De aanval begint" : asSector(snap.session.sector, scene.title);
-                return <div key={id} className="token"><strong>{title}</strong><small>{asSector(snap.session.sector, scene.kicker)}</small></div>;
-              })}
-            </div>
             {training && gameMode === "nis2" && (
               <EvalBoard
                 done={awareness.evals.filter((item) => item.correct).map((item) => item.id)}
@@ -835,18 +816,38 @@ export function PlayApp({ code }: { code: string }) {
                 onSubmit={(id, choice) => void send("eval", { id, choice })}
               />
             )}
+            <details className="eth-report-detail">
+              <summary>Missies · {snap.progress.chaptersDone} van 6 afgerond</summary>
+              {[1, 2, 3, 4, 5, 6].map((id) => {
+                const items = snap.puzzles.filter((item) => item.chapterId === id);
+                const done = items.length > 0 && items.every((item) => item.solved);
+                return <div key={id} className="token"><strong>{missionTitle(id)}</strong><small>{done ? "afgerond" : "open"}</small></div>;
+              })}
+            </details>
+            {lessons.length > 0 && (
+              <details className="eth-report-detail">
+                <summary>Ontdekkingen · {lessons.length}</summary>
+                {lessons.map((item) => (
+                  <div key={item.id} className="token"><strong>{item.title}</strong><small>{item.learn?.deed}</small></div>
+                ))}
+              </details>
+            )}
+            <details className="eth-report-detail">
+              <summary>Tijdlijn van het incident</summary>
+              {story.scenes.map((id) => {
+                const scene = speech(id, snap.team.phishReported);
+                if (!scene) return null;
+                const title = id === "incident" ? "De aanval begint" : asSector(snap.session.sector, scene.title);
+                return <div key={id} className="token"><strong>{title}</strong><small>{asSector(snap.session.sector, scene.kicker)}</small></div>;
+              })}
+            </details>
             {training && (
               <div className="token">
                 <strong>Missie 6</strong>
                 <small>Volg de incidentprocedure, werk samen en controleer of het herstel uit een gecontroleerde back-up komt.</small>
               </div>
             )}
-            <div className="row">
-              <button className="btn" type="button" onClick={download}>Resultaat bewaren</button>
-              {training && <button className="btn" type="button" onClick={saveTraining}>Trainingsrapport</button>}
-              <button className="btn btn-primary" type="button" onClick={() => setEvalOpen(true)}>Evaluatie</button>
-              <a className="btn btn-ghost" href={`/results/${snap.team.code}`}>Opnieuw bekijken</a>
-            </div>
+
           </div>
         </div>
       )}
@@ -875,24 +876,3 @@ function InstructorHint({ incoming, onClose }: { incoming: { id: string; puzzle:
   );
 }
 
-function FileNote({ file, onClose }: { file: PlayFile; onClose: () => void }) {
-  const sector = useSector();
-  return (
-    <article className="fp-file">
-      <header>
-        <p className="kicker mono">{file.name}</p>
-        <button className="btn btn-ghost" type="button" onClick={onClose}>Sluiten</button>
-      </header>
-      {file.meta && (
-        <table className="meta-table">
-          <tbody>
-            {file.meta.map((row) => (
-              <tr key={row.label}><td className="muted">{row.label}</td><td className="mono">{asSector(sector, row.value)}</td></tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      <div className="doc mono">{asSector(sector, file.body)}</div>
-    </article>
-  );
-}

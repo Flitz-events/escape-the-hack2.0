@@ -6,8 +6,8 @@ import { asSector } from "@/lib/game/sector";
 import { useSector } from "./SectorSkin";
 
 /** The offer never opens a dialog or requests a hint on its own. */
-export function TaskCoach({taskKey, action, mission, mode, counting, rejections, onOpen}: {
-  taskKey: string; action: string; mission: number; mode: GameMode; counting: boolean; rejections: number; onOpen: () => void;
+export function TaskCoach({taskKey, title, action, mission, mode, counting, rejections, supportPending = false, onOpen}: {
+  taskKey: string; title: string; action: string; mission: number; mode: GameMode; counting: boolean; rejections: number; supportPending?: boolean; onOpen: () => void;
 }) {
   const sector = useSector();
   const [seconds,setSeconds] = useState(0);
@@ -24,13 +24,16 @@ export function TaskCoach({taskKey, action, mission, mode, counting, rejections,
   const offer = level === 2 ? "Lukt het nog niet? NORA helpt stap voor stap." :
     showFirstStep(mode,level) && first ? asSector(sector,first) : null;
   return (
-    <div className={`ia-now${level > 0 ? " ia-offer" : ""}`}>
-      <span className="ia-coach-copy">
-        <small>{position ? `Opdracht ${position.index} van ${position.total} · ` : ""}Nu doen</small>
-        <strong>{asSector(sector,action)}</strong>
-        {offer && <small role="status">{offer}</small>}
-      </span>
-      <button className="btn" type="button" aria-haspopup="dialog" onClick={onOpen}>{level > 0 || mode !== "escape" ? "NORA · stap voor stap" : "Hulp van NORA"}</button>
+    <div className={`eth-task-command${level > 0 ? " ia-offer" : ""}`} aria-label="Huidige opdracht">
+      <div className="eth-task-command-copy">
+        <small className="eth-task-eyebrow">{position ? `Opdracht ${position.index} van ${position.total}` : "Huidige opdracht"}</small>
+        <div className="eth-task-command-title"><h2>{asSector(sector,title)}</h2><span>{asSector(sector,action)}</span></div>
+        {offer && <p className="eth-task-offer" role="status">{offer}</p>}
+      </div>
+      <button className="btn eth-task-help" type="button" aria-haspopup="dialog" onClick={onOpen}>
+        <span className="eth-nora-avatar" aria-hidden="true">N</span>
+        <span><strong>{supportPending ? "Hulp gevraagd" : "Hulp van NORA"}</strong><small>{supportPending ? "Bekijk jullie hulpvraag" : "Stap voor stap"}</small></span>
+      </button>
     </div>
   );
 }

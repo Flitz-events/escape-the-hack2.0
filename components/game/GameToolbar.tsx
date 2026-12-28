@@ -55,7 +55,7 @@ export function GameToolbar({ office, finished, team, mission, title, done, scor
       <nav className="eth-control-actions" aria-label="Spelfuncties">
         {activeCrisis && <>
           {help && <button className="eth-control-btn eth-control-help" type="button" aria-haspopup="dialog" disabled={busy} onClick={onHelp}>{supportPending?"Hulp gevraagd":"Hulp"}</button>}
-          <button className="eth-control-btn" type="button" aria-expanded={rail === "mission"} aria-controls="eth-mission-dossier" onClick={() => onRail("mission")}>Dossier</button>
+          <button className="eth-control-btn" type="button" id="eth-dossier-toggle" aria-expanded={rail === "mission"} aria-controls="eth-mission-dossier" onClick={() => onRail("mission")}>Dossier</button>
           <button className="eth-control-btn" type="button" aria-expanded={rail === "evidence"} aria-controls="eth-evidence-dossier" onClick={() => onRail("evidence")}>Bewijs</button>
         </>}
         {!finished && onSupport && (!activeCrisis || !help) && <button className="eth-control-btn eth-control-help" type="button" aria-haspopup="dialog" disabled={busy} onClick={onSupport}>{supportPending?"Hulp gevraagd":"Hulp"}</button>}

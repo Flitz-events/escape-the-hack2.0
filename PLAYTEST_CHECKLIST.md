@@ -84,11 +84,11 @@ Het halen van deze doelen is een interne acceptatietest, geen certificering, mar
 - Herhaal op 1024×768 en 1180×820 op echte tablets; noteer of beginners zonder uitleg weten waar te tikken. Geen antwoord of score wijzigen.
 
 ## NORA-coach en moeilijkheidsbeleving
-- Speel eerst Awareness eenvoudig en daarna Escape Room. Na respectievelijk 45 of 120 seconden op dezelfde zichtbare opdracht biedt NORA een concrete eerste stap; na 90 of 240 seconden meer hulp. Awareness/NIS2: 75/150 seconden. Een afwijzing biedt meteen hulp, twee afwijzingen intensiveren die.
+- Speel eerst Awareness eenvoudig en daarna Escape Room. Na 30/120 seconden op dezelfde zichtbare opdracht wordt de hulpknop nadrukkelijker; na 60/240 seconden meer hulp. Awareness/NIS2: 45/90 seconden. In trainingsmodi staat de eerste gratis aanpak vanaf het begin op de opdrachtbalk. Een afwijzing biedt meteen hulp, twee afwijzingen intensiveren die.
 - Controleer dat de hulp nooit automatisch een hint neemt, punten of tijd afschrijft of een venster opent. Offline, een ander dialoogvenster en een achtergrondtab tellen niet mee. Bij een pauze of nieuwe opdracht begint de lokale coach opnieuw.
-- Open Hulp in de bovenbalk of NORA onderaan: hetzelfde venster. Bekijk de drie gratis stappen, de teamtip en de hint met eventuele tijdstraf. In Awareness eenvoudig staan de drie bestaande aanwijzingen al gratis klaar en is extra hulp direct beschikbaar voor uitsluitend de actieve puzzel.
+- Open Hulp van NORA naast de huidige opdracht boven het onderzoek. Tijdens scènes of kantoor staat Hulp in de bovenbalk wanneer beschikbaar. Bekijk de drie gratis stappen, de teamtip en de hint met eventuele tijdstraf. In Awareness eenvoudig staan de drie bestaande aanwijzingen al gratis klaar en is extra hulp direct beschikbaar voor uitsluitend de actieve puzzel.
 - Laat teams bij een missieovergang van tabletbediener wisselen. Geen verplichte rolkeuze of nieuwe score.
-- Noteer voor 5–10 echte beginnersteams: tijd per missie, hints, waar ze vastlopen, finale bereikt ja/nee, plezier 1–5 en begrijpelijkheid 1–5. Streef naar minstens 80% finale bereikt; pas daarna de inhoud aan op basis van gemeten knelpunten.
+- Noteer voor 5–10 echte beginnersteams: tijd per missie, hints, waar ze vastlopen, finale bereikt ja/nee, plezier 1–10 en begrijpelijkheid 1–10. Streef naar minstens 80% finale bereikt; pas daarna de inhoud aan op basis van gemeten knelpunten.
 
 ## Filmgeluid en gerichte herkansing
 
@@ -174,3 +174,13 @@ Het rapport maakt onderscheid tussen 'bereikbaar' (voorgaande puzzels voltooid),
 4. Laat elk gestopt crisisteam op het eindrapport vrijwillig de knop Geef jullie feedback gebruiken. Twee scores (plezier, begrijpelijkheid) zijn voldoende; missie, opdracht, reden en opmerking zijn optioneel. Geen namen noteren.
 5. Open Game Control → Resultaten → Pilot & feedback → Vernieuwen. Bekijk de drie interne streefdoelen (80% finale zonder doorzetten bij gemeten gestopte teams, plezier 8/10, begrijpelijkheid 8/10), plus het aantal responses. Dit zijn pilotdoelen, geen marktkeurmerk.
 6. Open Waar lopen teams vast per opdracht? Vergelijk foutieve controles, hulpvragen, hints en zelf aangewezen knelpunten met het aantal bereikte/gemeten teams. Niet-gemeten waarden blijven leeg. Gebruik de twee CSV's om gericht de volgende verbeteringen te kiezen.
+
+
+### Focusbediening – UX-controle
+- Controleer bij iedere missie dat de opdrachtbalk direct onder de klok de huidige opdracht, teamactie en één knop voor NORA toont.
+- Open een bewijsstuk via Dossier tijdens een ingevulde opdracht; lees het hele document, sluit via Terug naar opdracht en controleer dat de keuzes intact zijn. Test ook sluiten met Escape en scrollen in het bewijsvenster.
+- Probeer onjuiste en juiste invoer. Controleer dat de feedback direct boven het onderzoek leesbaar is zonder een verplichte extra klik. Controleer statusmeldingen, pauze en herverbinden.
+- Ga bij opdrachten met meerdere vragen via de genummerde knoppen direct naar een open of ingevulde vraag. Een vinkje betekent ingevuld, niet goedgekeurd. Bevestigen vereist alle invoer.
+- Controleer missie 1: elke bron opent met één tik, gekoppelde bronnen blijven herkenbaar, en bij een onvolledig overzicht leidt Naar eerste open vraag terug naar de eerstvolgende ontbrekende koppeling.
+- Controleer het eindrapport: resultaat bewaren, uitgebreid resultaat en trainingsrapport indien van toepassing staan vóór de uitklapbare missie- en tijdlijndetails. NIS2-evaluatie blijft direct toegankelijk.
+- Herhaal in liggende stand op 1024×768 en 1180×820 (Safari/iPad) en Android. Test ook Grotere tekst, alle scrollvlakken en de zichtbaarheid van de bevestigingsknoppen. Dit is een fysieke acceptatietest, geen bewijs geleverd door de serverrooktest of statische webmarkup.

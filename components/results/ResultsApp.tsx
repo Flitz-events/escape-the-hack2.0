@@ -42,7 +42,7 @@ export function PlayerResults({ code, onClose }: { code: string; onClose: () => 
   if (error) {
     return <div className="rs rs-overlay"><div className="rs-wrap"><p>{error}</p><button type="button" className="rs-go" onClick={onClose}>Terug</button></div></div>;
   }
-  if (!data) return <div className="rs rs-overlay"><div className="rs-wrap"><p>Verslag laden…</p></div></div>;
+  if (!data) return <div className="rs rs-overlay"><div className="rs-wrap"><p role="status">Verslag laden…</p><button type="button" className="rs-go" onClick={onClose}>Terug naar het rapport</button></div></div>;
   return (
     <div className="rs-overlay">
       <PlayerBoard report={data} onClose={onClose} />
