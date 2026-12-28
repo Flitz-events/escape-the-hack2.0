@@ -184,3 +184,9 @@ Het rapport maakt onderscheid tussen 'bereikbaar' (voorgaande puzzels voltooid),
 - Controleer missie 1: elke bron opent met één tik, gekoppelde bronnen blijven herkenbaar, en bij een onvolledig overzicht leidt Naar eerste open vraag terug naar de eerstvolgende ontbrekende koppeling.
 - Controleer het eindrapport: resultaat bewaren, uitgebreid resultaat en trainingsrapport indien van toepassing staan vóór de uitklapbare missie- en tijdlijndetails. NIS2-evaluatie blijft direct toegankelijk.
 - Herhaal in liggende stand op 1024×768 en 1180×820 (Safari/iPad) en Android. Test ook Grotere tekst, alle scrollvlakken en de zichtbaarheid van de bevestigingsknoppen. Dit is een fysieke acceptatietest, geen bewijs geleverd door de serverrooktest of statische webmarkup.
+
+### Storytelling en afsluiting
+- Controleer de aanleiding bij Mara (de vertrouwelijke planning), de phishingkeuze, de herkenbare bijlagenaam en de bevestiging door NORA bij beide keuzes.
+- Open tijdens missie 2 het dossier: alleen afgeronde ontdekkingen worden bevestigd. Bewijsstukken blijven apart toegankelijk; missie 5 onthult pas later de bevinding over de deling.
+- Controleer het schriftelijke bericht van Mara na missie 3 en de afsluiting na geslaagd én niet voltooid spel. De eindscène verdwijnt niet automatisch. In trainingsmodi volgt eerst de nameting, daarna het rapport.
+- Vernieuw de tablet na de knop naar de nameting of het rapport; deze mag niet terugkeren naar de afgesloten eindscène. Test dit ook op een echte iPad en Android-tablet met een begeleide groep.

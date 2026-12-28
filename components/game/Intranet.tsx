@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { OFFICE_PHISH_ATTACHMENT } from "@/lib/game/office";
 import { colleaguePost } from "@/lib/game/footprint";
 import { chatThreads, deskNotes, projectTasks, socialExtras, tickets } from "./office/records";
 
@@ -74,8 +75,8 @@ const MAIL: Row[] = [
     source: "P. Hendriks · Astra Logistics",
     address: "p.hendriks@astra-logistics.nl",
     to: TO_MARA,
-    when: "di 16:22",
-    date: "dinsdag 13 oktober 2026, 16:22",
+    when: "wo 16:22",
+    date: "woensdag 14 oktober 2026, 16:22",
     stamp: 790,
     excerpt: "Externe partij ontving details over een interne Nexora-bijeenkomst.",
     body: "Beste Mara, gisteren ontvingen wij een bericht met details over een interne bijeenkomst van Nexora: een datum, een locatie en een indeling. Die informatie leek niet voor een externe partij bedoeld. Wij weten niet via wie dit bij ons terecht is gekomen. Kunnen jullie nagaan of dit klopt?",
@@ -242,8 +243,7 @@ const PHISH: Row = {
   excerpt: "Open onmiddelijk de bijlage en bevestig binnen 15 minuten.",
   body: "Hoi Mara, open onmiddelijk de bijlage met de definitieve indeling voor de Dokzaal. Bevestig binnen 15 minuten, anders kunnen wij de crew niet garanderen. Wacht niet op verdere bevestiging!",
   attachment: {
-    name: "Dokzaal-indeling.pdf",
-    meta: "PDF · 186 kB",
+    ...OFFICE_PHISH_ATTACHMENT,
     text: "Indeling Dokzaal. Bestand van de afzender.",
   },
   headers: [

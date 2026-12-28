@@ -74,16 +74,16 @@ const openIncident: Speech = {
     "En het mooiste is...",
     "Ik hoefde niet eens alles zelf uit te zoeken.",
     "Jullie hebben mij geholpen.",
-    "Jullie vertrouwden de naam Helix. En het logo.",
-    "Het adres hebben jullie niet gelezen.",
+    "De naam Helix en het logo leken betrouwbaar.",
+    "Maar het volledige adres week af.",
     "planning@helix-event.co.",
     "Dat is niet events@helix-events.nl.",
     "Een s te weinig. .co in plaats van .nl.",
     "Daarom was dit de verkeerde keuze.",
-    "De aanval gaat door. Ik was al binnen.",
+    "Deze opening bracht opnieuw risico met zich mee. Maar ik was al binnen vóór jullie deze mail kregen.",
     "Mijn naam is KADE.",
     "Ik heb toegang tot jullie systemen en jullie belangrijkste bestanden zijn vergrendeld.",
-    "Over zestig minuten activeert mijn laatste fase.",
+    "Mijn laatste fase komt eraan. NORA laat jullie zien hoeveel tijd er nog beschikbaar is.",
     "Willen jullie Nexora redden?",
     "Dan moeten jullie ontdekken hoe ik binnenkwam.",
     "Volg mijn sporen.",
@@ -415,9 +415,9 @@ export const winLines = [
 ];
 
 export const failLines = [
-  "De klok liep af voordat de laatste toegang werd ingetrokken.",
+  "Het onderzoek eindigde voordat de resterende dreiging volledig als opgelost was bevestigd.",
   "Wat jullie al hadden vastgelegd, blijft in dit rapport.",
-  "De sessie stond nog open.",
+  "Neem de vastgelegde sporen mee naar de verdere incidentrespons.",
 ];
 
 export function noraNote(missionId: number) {

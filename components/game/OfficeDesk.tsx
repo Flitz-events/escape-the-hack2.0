@@ -402,12 +402,12 @@ export function OfficeDesk({
   const tasks = officeProgress(seen);
   const completedTasks = tasks.filter(task=>task.done).length;
   const nextTask = tasks.find(task=>!task.done);
-  const nextOffice = ready ? "Open de nieuwe mail en beoordeel de afzender en het verzoek." : nextTask?.title ?? "Bekijk de onderzochte bronnen.";
+  const nextOffice = ready ? "Open de nieuwe mail en beoordeel de afzender en het verzoek. Een bekende naam is nog geen garantie." : nextTask?.title ?? "Bekijk de onderzochte bronnen.";
   const goNextOffice = () => ready ? openApp("outlook", "phish") : nextTask && openPiece(nextTask.id);
   const officeGuide = (
     <section className="eth-office-guide" aria-label="NORA kantooronderzoek">
       <div><p className="kicker">NORA · onderzoek het informatielek</p><strong>{ready ? "Er is een nieuw bericht" : nextOffice}</strong>
-      <small>{ready ? nextOffice : "Open de bron en bespreek welke informatie relevant is."}</small></div>
+      <small>{ready ? nextOffice : "Zoek aanwijzingen rond de interne planning; open de bron en bespreek welke informatie relevant is."}</small></div>
       <span className="eth-office-count">{completedTasks}/4 bekeken</span>
       <button type="button" className="btn eth-office-next" onClick={goNextOffice}>{ready?"Open nieuwe mail":`Open ${nextTask?.app ?? "bron"}`}</button>
     </section>
