@@ -30,6 +30,7 @@ import { PlayerResults } from "../results/ResultsApp";
 import { Pwa } from "../Pwa";
 import { investigationCue } from "@/lib/game/investigation-guide";
 import { InvestigationAssist } from "./InvestigationAssist";
+import { SupportCall } from "./SupportCall";
 import { TaskCoach } from "./TaskCoach";
 import { countRejection, taskLearning } from "@/lib/game/task-coach";
 import "./lobby.css";
@@ -55,6 +56,7 @@ export function PlayApp({ code }: { code: string }) {
   const [rail, setRail] = useState<"mission" | "evidence" | null>(null);
   const [audio, setAudio] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [supportOnly, setSupportOnly] = useState(false);
   const [reading, setReading] = useState<ReadingSize>("normal");
   const [officeReady, setOfficeReady] = useState(false);
   const [cine, setCine] = useState(false);
@@ -468,6 +470,8 @@ export function PlayApp({ code }: { code: string }) {
   const missionTwo = spoken?.id === "m2" || (snap.phase === "crisis" && missionId === 2 && !snap.finished && !spoken);
   const assist = snap.phase === "crisis" && !snap.finished && !cine && !gate && !held && snap.session.status !== "paused" ? investigationCue(beat,stagePuzzle ?? undefined) : null;
 
+  const helpRequest = snap.support && snap.session.status === "live" ? <SupportCall key={snap.support.task} code={code} status={snap.support} offline={offline} onUpdate={apply}/> : null;
+
   const currentRejection = assist && rejection?.key === assist.key ? rejection : null;
 
   const guided = Boolean(snap.guide && snap.guide.puzzleId === stagePuzzle?.id);
@@ -529,9 +533,11 @@ export function PlayApp({ code }: { code: string }) {
         help={Boolean(assist)}
         busy={busy}
         audio={audio}
+        supportPending={Boolean(snap.support?.request)}
+        onSupport={helpRequest&&!cine?()=>{setRail(null);setAssistKey(null);setSupportOnly(true);setSettingsOpen(true);}:undefined}
         onHelp={() => { if (assist) { setRail(null); setAssistKey(assist.key); } }}
         onRail={next => setRail(rail === next ? null : next)}
-        onSettings={() => { setRail(null); setAssistKey(null); setSettingsOpen(true); }}
+        onSettings={() => { setRail(null); setAssistKey(null); setSupportOnly(false);setSettingsOpen(true); }}
       />
       {offline && <div className="eth-player-offline" role="status"><span>Verbinding verbroken. Voortgang blijft op dit toestel staan.</span><button type="button" className="btn" onClick={()=>void pull()}>Opnieuw verbinden</button></div>}
 
@@ -729,7 +735,7 @@ export function PlayApp({ code }: { code: string }) {
         </div>
       )}
 
-      {settingsOpen && !cine && !snap.finished && snap.session.status !== "paused" && <PlayerSettings audio={audio} reading={reading} onAudio={toggleAudio} onReading={changeReading} onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && !cine && !snap.finished && snap.session.status !== "paused" && <PlayerSettings audio={audio} reading={reading} onAudio={toggleAudio} onReading={changeReading} supportOnly={supportOnly} support={supportOnly?helpRequest:undefined} onClose={() => setSettingsOpen(false)} />}
 
       {assist && assistKey === assist.key && <InvestigationAssist
         cue={{...assist,text:asSector(snap.session.sector,assist.text)}}
@@ -740,6 +746,7 @@ export function PlayApp({ code }: { code: string }) {
         hint={stagePuzzle&&!stagePuzzle.solved?{level:stagePuzzle.hintLevel,lines:stagePuzzle.hints.map(line=>asSector(snap.session.sector,line)),coach:stagePuzzle.coach,penaltySec:snap.session.hintPenalty?snap.session.hintPenaltySec:0,canExtra:(guided || stagePuzzle.hintLevel>=3)&&stagePuzzle.coach.length===0}:null}
         guide={snap.guide?.puzzleId===stagePuzzle?.id?snap.guide:null}
         busy={busy}
+        support={snap.support?.task===assist.key?helpRequest:undefined}
         feedback={currentRejection ? asSector(snap.session.sector,currentRejection.text) : null}
         onHint={()=>{if(guided || stagePuzzle?.hintLevel===3)setAssistKey(null);requestHint();}}
         onClose={()=>setAssistKey(null)}

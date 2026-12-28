@@ -97,3 +97,24 @@ const voiceScene=renderToStaticMarkup(<KadeTransmission scene={speech("m1",false
 assert.ok(voiceScene.includes("Stem afspelen"));
 assert.ok(!renderToStaticMarkup(<KadeTransmission scene={speech("m1",false)!} audio={false} onDone={noop}/>).includes("Stem afspelen"));
 console.log("Pilot audio markup ok — same sound check, muted modes and manual narration playback");
+
+import { createRequire } from "node:module";
+// The real Next.js build handles CSS; static markup tests only need the components.
+const loadTs = createRequire(import.meta.url);
+loadTs.extensions[".css"] = () => {};
+const { BoardPuzzle, ReconPuzzle } = loadTs("../components/game/Footprint") as typeof import("../components/game/Footprint");
+import { SupportCall } from "../components/game/SupportCall";
+const boardQuestion=renderToStaticMarkup(<BoardPuzzle {...deskProps}/>);
+assert.ok(boardQuestion.includes("Vraag 1 van 5")&&boardQuestion.includes("Wie leidt Nexora Day?"));
+assert.ok(!boardQuestion.includes("Waar is het evenement?"));
+const reconQuestion=renderToStaticMarkup(<ReconPuzzle {...deskProps}/>);
+assert.ok(reconQuestion.includes("Vraag 1 van 3")&&reconQuestion.includes("Welk evenement?"));
+assert.ok(!reconQuestion.includes("Welke naam kon KADE gebruiken?"));
+const support={task:"ch1-bays",label:"Wat wist KADE?",kind:"task" as const,request:null};
+const call=renderToStaticMarkup(<SupportCall code="TEST" status={support} offline={false} onUpdate={noop}/>);
+assert.ok(call.includes("Vraag de instructeur om hulp")&&call.includes("geen punten of hintstraf"));
+const offlineCall=renderToStaticMarkup(<SupportCall code="TEST" status={support} offline onUpdate={noop}/>);
+assert.match(offlineCall,/<button[^>]*disabled[^>]*>Vraag de instructeur om hulp/);
+const seenCall=renderToStaticMarkup(<SupportCall code="TEST" status={{...support,request:{task:support.task,id:"test",requestedAt:1,acknowledgedAt:2}}} offline={false} onUpdate={noop}/>);
+assert.ok(seenCall.includes("hulpvraag gezien")&&seenCall.includes("Hulpvraag intrekken"));
+console.log("Mission 1 and help markup ok — one question, explicit actionable help, offline and acknowledged state");

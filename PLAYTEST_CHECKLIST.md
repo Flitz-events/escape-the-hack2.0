@@ -159,3 +159,10 @@ Het rapport maakt onderscheid tussen 'bereikbaar' (voorgaande puzzels voltooid),
 - [ ] Test schermhoogtes met zichtbare Safari-balken, liggend en staand; alle vraag-, bron- en bevestigingsknoppen moeten bereikbaar zijn. Eén vinger gebruiken, ook bij een geopende verklaring en een nieuw vraagnummer. Test grotere tekst en sluiten van uitgeklapte instellingen.
 - [ ] Laat teams zonder IT-kennis in Awareness eenvoudig en Awareness spelen. NORA laat de eerste handeling vanaf het begin zien en wijst eerder naar extra hulp; controleer dat uitleg zelf geen hintstraf geeft. Controleer korte leeruitleg na een geaccepteerd antwoord, niet na een fout antwoord.
 - [ ] Controleer meerdere antwoorden bij trainingskeuzes en de voortgang van de vijf evaluatievragen. Afgeronde situaties tonen geen technische interne IDs.
+
+### Persoonlijke hulp op locatie
+- Vraag op de tablet via Hulp de instructeur om hulp (ook op kantoor); het eigen team toont de bevestiging.
+- In Game Control verschijnt het team onder Aandacht nodig met de actuele spelstap. Markeer de hulpvraag als gezien; de tablet toont dat na synchronisatie.
+- Trek een hulpvraag in en ga verder naar de volgende opdracht. Een oude aanvraag mag niet als nieuwe hulpvraag verschijnen.
+- Controleer bij onderbroken wifi dat de tablet niet ten onrechte zegt dat een aanvraag is afgeleverd. Spreek in dat geval de instructeur aan.
+- Hulpvragen veranderen geen punten, hintstraffen of resterende speeltijd; tijdens de crisis blijft de klok lopen.

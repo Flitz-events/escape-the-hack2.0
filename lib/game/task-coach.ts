@@ -5,8 +5,8 @@ import { chapters } from "./content";
 export const taskSteps: Record<string, readonly string[]> = {
   "ch1-bays": ["Lees de vraag bovenaan. Open een bericht uit de beschikbare bronnen.", "Lees de informatie en kies Bron koppelen als die past. Herhaal voor de zes vragen.", "Controleer jullie zes koppelingen en kies Verbanden indienen."],
   "ch1-login": ["Vergroot de foto met + en bekijk de details.", "Tik de plekken met informatie aan. Tik nog eens om een markering te wissen.", "Kies Details vastleggen."],
-  "ch1-nodes": ["Lees één vraag en zoek het bewijsstuk dat daar bij past.", "Tik het bewijsstuk en daarna de vraag aan. Herhaal voor alle vragen.", "Kies Bord controleren."],
-  "ch1-ports": ["Gebruik de informatie die jullie al hebben verzameld.", "Kies het evenement, de naam en de volgende stap.", "Kies Reconstructie vastleggen."],
+  "ch1-nodes": ["Lees één vraag en zoek het bewijsstuk dat daar bij past.", "Tik het passende bewijsstuk aan en kies Volgende vraag. Herhaal voor alle vragen.", "Kies Bord controleren."],
+  "ch1-ports": ["Gebruik de informatie die jullie al hebben verzameld.", "Kies het evenement, de naam en de volgende stap, één vraag tegelijk.", "Kies Reconstructie vastleggen."],
   "ch2-acrostic": ["Vergelijk het volledige afzenderadres van de berichten met het bekende adres uit het contract.", "Kies een verdacht bericht. Ga naar de tweede vraag en kies minstens twee bewijsbronnen.", "Controleer de antwoorden en kies Conclusie vastleggen."],
   "ch2-meta": ["Open de vergelijking van de bijlagen.", "Lees wat verschilt; vink de risico's aan in de opdracht.", "Kies Verschillen vastleggen."],
   "ch2-timeline": ["Open Tijdlijn en lees de tijdstippen in de nachtlog.", "Tik drie kaarten aan van vroeg naar laat. Tik opnieuw om een gekozen kaart weg te halen.", "Kies Keten vastleggen."],

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { investigationProgress, missionGoals, type investigationCue } from "@/lib/game/investigation-guide";
 import "./investigation-assist.css";
 import { EasyGuide } from "./EasyGuide";
@@ -10,9 +10,10 @@ import { asSector, type Sector } from "@/lib/game/sector";
 type Cue = NonNullable<ReturnType<typeof investigationCue>>;
 type Hint = { level:number; lines:string[]; coach:string[]; penaltySec:number; canExtra:boolean };
 
-export function InvestigationAssist({cue, mission, sector, done, discoveries, hint, busy, feedback, guide, onHint, onClose}:{
+export function InvestigationAssist({cue, mission, sector, done, discoveries, hint, busy, feedback, guide, support, onHint, onClose}:{
   cue:Cue; mission:number; sector:Sector; done:number;
   discoveries:{id:string;title:string;summary:string}[];
+  support?:ReactNode;
   hint:Hint|null; busy:boolean; feedback?:string|null; guide?:{title:string;action:string;text:string;steps:string[]}|null; onHint:()=>void; onClose:()=>void;
 }) {
   const closeLatest=useRef(onClose);
@@ -53,6 +54,7 @@ export function InvestigationAssist({cue, mission, sector, done, discoveries, hi
         {!guide && hint.level<3 ? <button className="btn btn-primary" type="button" disabled={busy} onClick={onHint}>{busy?"Hint ophalen…":`Hint ${hint.level+1} bekijken${hint.penaltySec>0?` · −${hint.penaltySec} sec`:" · gratis"}`}</button> :
           hint.canExtra ? <button className="btn btn-primary" type="button" disabled={busy} onClick={onHint}>Extra hint vragen · gratis</button> : <p className="muted">Vraag de instructeur om hulp als jullie nog vastlopen.</p>}
       </section>}
+      {support}
       <details className="ia-dossier">
         <summary>Ons onderzoeksdossier · {done}/6 missies afgerond</summary>
         <ol className="ia-progress">{investigationProgress(done,mission).map(step=><li key={step.id} className={step.state}><span>{step.id}</span><strong>{step.title}</strong><small>{step.state==="afgerond"?"Afgerond":step.state==="nu"?"Nu bezig":"Volgt"}</small></li>)}</ol>

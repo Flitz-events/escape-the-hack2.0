@@ -1,3 +1,5 @@
+import type { StoryState } from "./game/story";
+import type { SupportStatus } from "./game/support";
 import type { AwarenessState, GameMode } from "./game/awareness";
 import type { Sector } from "./game/sector";
 import type { PilotTiming } from "./game/pilot";
@@ -48,13 +50,7 @@ export type Team = {
   timeAdjustSec: number;
   coach: { puzzleId: string; text: string }[];
   awareness: AwarenessState;
-  story: {
-    scenes: string[];
-    social: boolean;
-    backup: boolean;
-    finale: string[];
-    replay: string | null;
-  };
+  story: StoryState;
 };
 
 export type Token = { id: string; label: string };
@@ -82,13 +78,8 @@ export type PlaySnapshot = {
     fails: number;
     phishReported: boolean;
   };
-  story: {
-    scenes: string[];
-    social: boolean;
-    backup: boolean;
-    finale: string[];
-    replay: string | null;
-  };
+  story: StoryState;
+  support?: SupportStatus | null;
   phase: "lobby" | "office" | "crisis";
   session: {
     id: string;
@@ -158,6 +149,7 @@ export type AdminTeam = {
   activityAgeSec: number;
   fails: number;
   currentPuzzle: string | null;
+  support?: SupportStatus | null;
   office: boolean;
   phishReported: boolean;
   extraSec: number;

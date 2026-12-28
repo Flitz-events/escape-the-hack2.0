@@ -8,6 +8,7 @@ import { chapters, files, puzzleCues, puzzles, tokenLabel } from "./content";
 import { pendingEvents } from "./events";
 import { hintText, rescueHint } from "./hints";
 import { emptyAwareness } from "./awareness";
+import { supportStatus } from "./support";
 import { presenceOf } from "./presence";
 import { emptyStory, lastTransmission, missionReady } from "./story";
 
@@ -113,6 +114,7 @@ export function present(session: Session, team: Team, teams: Team[], now: number
       phishReported: team.phishReported,
     },
     story: team.story ?? emptyStory(),
+    support: supportStatus(session,team),
     awareness: team.awareness ?? emptyAwareness(),
     phase,
     session: {
@@ -173,7 +175,7 @@ export async function adminSnapshot(sessionId: string): Promise<AdminSnapshot | 
     teams: ranked.map((team, index) => {
       const chapter = currentChapterId(team.solved);
       const office = inOffice(team);
-      const open = puzzles.find((puzzle) => puzzle.chapterId <= chapter && !team.solved.includes(puzzle.id));
+      const current = supportStatus(found.session,team);
       const idle = now - team.lastProgressAt > 5 * 60 * 1000;
       return {
         id: team.id,
@@ -196,7 +198,8 @@ export async function adminSnapshot(sessionId: string): Promise<AdminSnapshot | 
         seenAgeSec: team.lastSeenAt === null ? null : Math.max(0, Math.floor((now - team.lastSeenAt) / 1000)),
         activityAgeSec: Math.max(0, Math.floor((now - team.lastProgressAt) / 1000)),
         fails: team.fails,
-        currentPuzzle: office ? "Kantoor" : open?.title ?? null,
+        currentPuzzle: current?.label ?? null,
+        support: current,
         office,
         phishReported: team.phishReported,
         extraSec: found.session.timeAdjustSec + team.timeAdjustSec,
