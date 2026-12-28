@@ -130,6 +130,7 @@ export type PlaySnapshot = {
   };
   finished: { outcome: "completed" | "failed"; title: string; elapsedSec: number } | null;
   serverNow: number;
+  activityAgeSec?: number;
 };
 
 export type AdminTeam = {

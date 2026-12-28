@@ -41,7 +41,7 @@ export function Mission1Briefing({
       <div className="m1-modes" role="tablist" aria-label="Werkstand">
         <button type="button" role="tab" aria-selected={mode === "sources"} onClick={() => onMode("sources")}>Bronnen</button>
         <button type="button" role="tab" aria-selected={mode === "board"} onClick={() => onMode("board")}>
-          Onderzoeksbord
+          {filled === total ? "Onderzoeksbord controleren" : "Onderzoeksbord"}
           <b>{filled}/{total}</b>
         </button>
       </div>

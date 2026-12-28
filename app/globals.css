@@ -3408,3 +3408,14 @@ body.cine-fail .brief-app { animation: cine-jitter 0.45s steps(2, end) infinite;
 
 .home-staff-links { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; }
 .home-staff-links a { min-height:44px; display:inline-flex; align-items:center; }
+
+/* Guided tasks: report completeness without revealing answers. */
+.task-readiness { margin: 4px 0; padding: 8px 10px; border-left: 3px solid #6ac7e8; color: #d7ecf7; font-size: 13px; line-height: 1.4; background: #102533; }
+.task-return { min-height: 44px; padding: 8px 12px; color: #e8faff; background: #15405a; border: 1px solid #5ec8e9; border-radius: 9px; font-size: 13px; cursor: pointer; }
+.task-rotor { display: grid; gap: 4px; font-size: 12px; }
+.task-rotor select { color: #e8faff; background: #142b3a; border: 1px solid #6ac7e8; border-radius: 8px; min-height: 44px; min-width: 76px; font-size: 22px; }
+.sp-work { display: flex; flex: 1; min-height: 0; gap: 8px; position: relative; }
+.sp-work .sp-drawer { top: 0; }
+@media (min-width: 800px) {
+  .sp-work.task-open .sp-drawer:not([hidden]) { position: relative; inset: auto; width: clamp(270px, 42%, 400px); flex-shrink: 0; }
+}

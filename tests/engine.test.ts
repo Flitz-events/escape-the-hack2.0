@@ -620,3 +620,15 @@ test("de verteller houdt een zin lang genoeg aan om hem rustig uit te spreken", 
   assert.ok(short >= 4000);
   assert.ok(long > short + 2500);
 });
+
+test("samengestelde opdrachten geven nuttige voortgangsfeedback zonder correcte oplossingen te tonen",()=>{
+  const board=grade("ch1-nodes",{links:{lead:"vale",place:"dok",vendor:"helix",leak:"adler",trust:"listing"}});
+  assert.equal(board.ok,false);
+  if(!board.ok){assert.match(board.note??"",/4 van de 5/);assert.doesNotMatch(board.note??"",/adler|helix|mara/i);}
+  const cables=grade("ch3-cables",{DNS:"53",AUTH:"443",LOG:"514",TRAP:"PARK",order:["VAULT","AUTH","DNS"]});
+  assert.equal(cables.ok,false);
+  if(!cables.ok)assert.match(cables.note??"",/De kabels kloppen/);
+  const seals=grade("ch6-seals",{perimeter:"SEAL",trace:"DOCK-244",lockout:"WRONG"});
+  assert.equal(seals.ok,false);
+  if(!seals.ok){assert.match(seals.note??"",/2 van de 3/);assert.doesNotMatch(seals.note??"",/HX-19/);}
+});

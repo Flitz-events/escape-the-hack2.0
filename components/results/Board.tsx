@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { csvCell } from "@/lib/csv";
 import { formatClock, type Advice, type BoardRow, type MissionCard, type SessionReport, type TeamReport } from "@/lib/game/results";
 import "./desk.css";
 
@@ -122,6 +123,14 @@ export function TeamResult({ team, passRule, tieRule, disclaimer, modeNote, lega
           <div className="rs-card"><small>Valse mail</small><strong>{team.phish}</strong></div>
           <div className="rs-card"><small>Missies</small><strong>{team.missionsDone}/6</strong><small>{team.solved}/{team.total} opdrachten</small></div>
         </div>
+        {team.measurement && <article className="rs-note">
+          <h2>Cyberbewustzijn · voor en na</h2>
+          <div className="rs-stats">
+            <div className="rs-card"><small>Begin</small><strong>{team.measurement.before===null?"Niet ingevuld":`${team.measurement.before}/${team.measurement.total}`}</strong></div>
+            <div className="rs-card"><small>Eind</small><strong>{team.measurement.after===null?"Niet ingevuld":`${team.measurement.after}/${team.measurement.total}`}</strong></div>
+          </div>
+          <p className="rs-muted">Aantal gekozen voorkeursacties in vier dezelfde werksituaties. Geen onderdeel van de spelscore en geen individuele toets.</p>
+        </article>}
         <article className="rs-note">
           <h2>Belangrijkste prestaties</h2>
           {team.strengths.length > 0 ? <ul className="rs-good">{team.strengths.map((line) => <li key={line}>{line}</li>)}</ul> : <p>Nog geen afgeronde prestatie in het verslag.</p>}
@@ -153,7 +162,7 @@ export function PlayerBoard({ report, onClose }: { report: import("@/lib/game/re
     const header = ["positie", "team", "resultaat", "score", "missies", "hints", "crisistijd_sec"];
     const lines = [header.join(",")];
     for (const row of report.leaderboard) {
-      lines.push([row.rank, `"${row.name.replaceAll('"', '""')}"`, row.outcome, row.score, row.missionsDone, row.hints, row.elapsedSec].join(","));
+      lines.push([row.rank,row.name,row.outcome,row.score,row.missionsDone,row.hints,row.elapsedSec].map(csvCell).join(","));
     }
     const blob = new Blob([`\uFEFF${lines.join("\n")}`], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -221,15 +230,28 @@ export function ManageBoard({ report }: { report: SessionReport }) {
             <div className="rs-card"><small>Gemiddeld aantal hints</small><strong>{report.averageHints ?? "—"}</strong></div>
           </div>
           <article className="rs-note">
-            <h2>Missies die teams hebben afgerond</h2>
+            <h2>Missies en ondersteuning</h2>
+            <p className="rs-muted">Hintgebruik helpt de begeleider zien waar extra uitleg welkom was. Het is geen bewijs van onvoldoende kennis.</p>
             {report.missions.map((mission) => (
               <div key={mission.id} style={{ marginTop: 10 }}>
                 <strong>{mission.title}</strong>
-                <small>{mission.teamsDone} van {mission.teams}</small>
+                <small>{mission.teamsDone} van {mission.teams} afgerond · {mission.teamsWithHints} met hints · {mission.teamsWithInstructorHints} met instructeurhints</small>
                 <div className="rs-bar" aria-hidden><span style={{ width: `${mission.teams === 0 ? 0 : (mission.teamsDone / mission.teams) * 100}%` }} /></div>
               </div>
             ))}
           </article>
+          {report.measurement && <article className="rs-note">
+            <h2>Cyberbewustzijn · voor en na</h2>
+            <p>{report.measurement.paired} van {report.measurement.teams} teams hebben beide metingen ingevuld ({report.measurement.beforeComplete} beginmeting, {report.measurement.afterComplete} eindmeting).</p>
+            {report.measurement.paired > 0 ? <>
+              <div className="rs-stats">
+                <div className="rs-card"><small>Begin</small><strong>{report.measurement.beforePercent}%</strong></div>
+                <div className="rs-card"><small>Eind</small><strong>{report.measurement.afterPercent}%</strong></div>
+              </div>
+              {report.measurement.items.map(item=><p key={item.id}><strong>{item.prompt}</strong><br/>Voor: {item.before}/{report.measurement!.paired} · Na: {item.after}/{report.measurement!.paired}</p>)}
+            </> : <p>Nog geen volledige voor- en nameting om te vergelijken.</p>}
+            <p className="rs-muted">Alleen teams met beide volledige metingen tellen mee in de percentages. De meting telt niet mee in de score en bewijst geen blijvende gedragsverandering of naleving van wetgeving.</p>
+          </article>}
           <article className="rs-note">
             <h2>Score per team</h2>
             {report.leaderboard.map((row) => (

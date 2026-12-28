@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { adjacentRouteOptions } from "@/lib/game/task-input";
 import { bootServers, cables, network, ports, puzzleCues } from "@/lib/game/content";
 import {
   cableRole,
@@ -18,7 +19,7 @@ import { Mission3LogExplorer } from "./network/Logs";
 import { Mission3NetworkMap } from "./network/Map";
 import { nodeLabel } from "./network/shared";
 import { Mission3Timeline } from "./network/Timeline";
-import { Pick } from "./puzzles/ui";
+import { Pick, ReturnToTask, TaskReadiness } from "./puzzles/ui";
 import "./network/soc.css";
 
 function useDraft<T>(id: string, initial: T) {
@@ -150,6 +151,7 @@ export function NetworkDesk({
             {item.label}
           </button>
         ))}
+        {section !== preferred && <ReturnToTask onClick={() => setSection(preferred)} />}
       </nav>
       <div className="soc-grid">
         <div className="soc-main">
@@ -176,7 +178,7 @@ export function NetworkDesk({
             <SessionCase session={session} clues={pickedClues} setSession={setSession} setClues={setClues} solved={solved} busy={busy} onSolve={onSolve} />
           )}
           {puzzleId === "ch3-path" && (
-            <RouteCase path={path} flash={flash} solved={solved} busy={busy} onBack={() => path.length > 1 && setPath(path.slice(0, -1))} onSolve={onSolve} />
+            <RouteCase path={path} flash={flash} solved={solved} busy={busy} onBack={() => { if (path.length > 1) setPath(path.slice(0, -1)); setFlash(""); }} onTap={tapNode} onReset={() => { setPath(["CRU"]); setFlash(""); }} onSolve={onSolve} />
           )}
           {puzzleId === "ch3-boot" && (
             <IsolateCase actions={actions} solved={solved} busy={busy} onSolve={onSolve} />
@@ -231,6 +233,7 @@ function SessionCase({
         </div>
       </div>
       <p className="soc-count">{picked.length} aanwijzing{picked.length === 1 ? "" : "en"} gekozen</p>
+      <TaskReadiness ready={ready} missing={!session ? "Kies één sessie." : "Kies minstens twee aanwijzingen."} />
       <button className="btn soc-go" type="button" disabled={busy || solved || !ready} onClick={() => onSolve({ session, clues: picked })}>
         Conclusie vastleggen
       </button>
@@ -244,6 +247,8 @@ function RouteCase({
   solved,
   busy,
   onBack,
+  onTap,
+  onReset,
   onSolve,
 }: {
   path: string[];
@@ -251,10 +256,14 @@ function RouteCase({
   solved: boolean;
   busy: boolean;
   onBack: () => void;
+  onTap: (id: string) => void;
+  onReset: () => void;
   onSolve: (payload: unknown) => void;
 }) {
   const labels = path.map((id) => network.nodes.find((node) => node.id === id)?.label ?? id);
   const cue = puzzleCues["ch3-path"];
+  const options = adjacentRouteOptions(network.edges, path);
+  const neighbors = network.nodes.filter((node) => options.includes(node.id));
   return (
     <div className="soc-case">
       <p className="kicker">Sprongen</p>
@@ -264,9 +273,15 @@ function RouteCase({
           <p key={hop.id}><b>{hop.time}</b> {hop.text}</p>
         ))}
         <p className="soc-chain">{labels.join(" → ")}</p>
-        {flash && <p>{flash}</p>}
+        {flash && <p role="status">{flash}</p>}
+        <p><b>Kies de volgende verbinding</b> op de kaart of via deze knoppen.</p>
+        <div className="soc-picks stack">
+          {neighbors.map((node) => <button key={node.id} type="button" onClick={() => onTap(node.id)}>{node.label}</button>)}
+          {!neighbors.length && <p>Geen nieuwe verbinding vanaf hier. Ga een stap terug of controleer de route.</p>}
+        </div>
       </div>
-      <button className="btn btn-ghost" type="button" onClick={onBack}>Stap terug</button>
+      <button className="btn btn-ghost" type="button" disabled={path.length <= 1} onClick={onBack}>Stap terug</button>
+      <button className="btn btn-ghost" type="button" onClick={onReset}>Route wissen</button>
       <button className="btn soc-go" type="button" disabled={busy || solved || path.length < 2} onClick={() => onSolve({ path })}>
         Route vastleggen
       </button>
@@ -344,6 +359,7 @@ function RestoreCase({
           ))}
         </div>
       </div>
+      <TaskReadiness ready={ready} missing={`Aansluitingen: ${Object.keys(map).length}/4 · startvolgorde: ${order.length}/3. Vul beide onderdelen in.`} />
       <button className="btn soc-go" type="button" disabled={busy || solved || !ready} onClick={() => onSolve({ ...map, order })}>
         Verbindingen herstellen
       </button>

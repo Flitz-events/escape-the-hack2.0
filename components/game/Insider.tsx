@@ -15,7 +15,7 @@ import {
   shareHistory,
   wall,
 } from "@/lib/game/insider";
-import { Pick, TaskCue } from "./puzzles/ui";
+import { Pick, TaskCue, TaskReadiness, ReturnToTask } from "./puzzles/ui";
 
 function ChoiceGroup({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
   return (
@@ -60,7 +60,7 @@ export function InsiderDesk({
   busy: boolean;
   onSolve: (payload: unknown) => void;
 }) {
-  const preferred = puzzleId === "ch5-places" ? "time" : puzzleId === "ch5-share" ? "doc" : puzzleId === "ch5-accuse" ? "board" : "wall";
+  const preferred = puzzleId === "ch5-places" ? "time" : (puzzleId === "ch5-share" || puzzleId === "ch5-accuse") ? "doc" : "wall";
   const [section, setSection] = useState(preferred);
   const [intro, setIntro] = useState(false);
   const [zoom, setZoom] = useState<string | null>(null);
@@ -116,6 +116,7 @@ export function InsiderDesk({
             <button key={item.id} className={section === item.id ? "on" : ""} type="button" role="tab" aria-selected={section === item.id} onClick={() => { setSection(item.id); setZoom(null); }}>{item.label}</button>
           ))}
         </div>
+        {(section !== preferred || zoom) && <ReturnToTask onClick={() => { setSection(preferred); setZoom(null); }} />}
         {intro ? (
           <div className="in-banner">Nieuwe bewijsstukken beschikbaar.</div>
         ) : still && camera ? (
@@ -196,6 +197,10 @@ export function InsiderDesk({
           <p className="kicker">Momentopnames</p>
           <p>Bewaar het beeld waarop een persoon óf een pas een plek bewijst. Een pasregistratie noemt een naam. Een camera laat een plek zien. Dat hoeft niet dezelfde persoon te zijn. Meerdere beelden mogen. Tik nog eens om een bewaard beeld weg te halen.</p>
           <p>{frames.length} bewaard</p>
+          {wall.flatMap((camera) => camera.stills.filter((still) => frames.includes(still.id)).map((still) => (
+            <button key={still.id} className="fp-chip on" type="button" onClick={() => toggleFrame(still.id)}>{camera.code} · {still.time} · {still.caption} — verwijderen</button>
+          )))}
+          <TaskReadiness ready={frames.length > 0} missing="Open een camerabeeld en bewaar een momentopname." />
           <button className="btn btn-mint" type="button" disabled={busy || solved || frames.length === 0} onClick={() => onSolve({ frames })}>Beelden vastleggen</button>
         </aside>
       )}
@@ -390,6 +395,7 @@ function ShareCase({
           <Pick key={line.id} className="fp-chip" on={message === line.id} onClick={() => setMessage(line.id)}>{line.time} {line.who} · {line.text}</Pick>
         ))}
       </ChoiceGroup>
+      <TaskReadiness ready={ready} missing={`Beantwoord nog ${[setting, opened, message].filter((value) => !value).length} van de drie vragen.`} />
       <button className="btn btn-mint" type="button" disabled={busy || solved || !ready} onClick={() => onSolve({ setting, opened, message })}>Delen vastleggen</button>
     </aside>
   );
@@ -457,6 +463,7 @@ function ReportCase({
           <Pick key={item.id} many className="fp-chip" on={evidence.includes(item.id)} onClick={() => toggle(item.id)}>{item.label}</Pick>
         ))}
       </ChoiceGroup>
+      <TaskReadiness ready={ready} missing={`Nog open: ${[!person && "persoon", !documentId && "document", !cause && "oorzaak", !intent && "opzet", !evidence.length && "bewijs"].filter(Boolean).join(", ")}.`} />
       <button className="btn btn-mint" type="button" disabled={busy || solved || !ready} onClick={() => onSolve({ person, document: documentId, cause, intent, evidence })}>Rapport vastleggen</button>
     </aside>
   );
