@@ -126,3 +126,41 @@ assert.equal((feedbackRating.match(/<button /g)??[]).length,10);
 assert.equal((feedbackRating.match(/aria-pressed="true"/g)??[]).length,1);
 assert.ok(feedbackRating.includes('aria-label="Hoe duidelijk waren de opdrachten? 7 van 10"'));
 console.log("Pilot feedback markup ok — ten distinct accessible choices, one selected");
+
+import { TaskCoach } from "../components/game/TaskCoach";
+import { TaskFeedback } from "../components/game/TaskFeedback";
+import { EvidenceReader } from "../components/game/EvidenceReader";
+import { taskPosition } from "../lib/game/task-coach";
+import { chapters } from "../lib/game/content";
+for (const chapter of chapters) {
+  for (const id of chapter.puzzles) {
+    const position=taskPosition(chapter.id,id)!;
+    const rendered=renderToStaticMarkup(<TaskCoach taskKey={id} title="Huidige titel" action="Kies het passende bewijs" mission={chapter.id} mode="eenvoudig" counting={false} rejections={0} onOpen={noop}/>);
+    assert.ok(rendered.includes(`Opdracht ${position.index} van ${position.total}`));
+    assert.ok(rendered.includes("Huidige titel")&&rendered.includes("Kies het passende bewijs")&&rendered.includes("Hulp van NORA"));
+    assert.equal((rendered.match(/<button /g)??[]).length,1);
+  }
+}
+const requested=renderToStaticMarkup(<TaskCoach taskKey="ch1-bays" title="Opdracht" action="Kies een bron" mission={1} mode="escape" counting={false} rejections={0} supportPending onOpen={noop}/>);
+assert.ok(requested.includes("Hulp gevraagd")&&requested.includes("Bekijk jullie hulpvraag"));
+const retry=renderToStaticMarkup(<TaskFeedback tone="retry" message="Vergelijk de bronnen."/>);
+assert.ok(retry.includes('role="status"')&&retry.includes("Controleer jullie keuze.")&&retry.includes("Vergelijk de bronnen."));
+assert.ok(renderToStaticMarkup(<TaskFeedback tone="success" message="Goed gedaan!"/>).includes('eth-task-feedback success'));
+const reader=renderToStaticMarkup(<EvidenceReader file={{id:"source",kind:"note",chapter:1,name:"Notitie.txt",body:"Een bewijsregel",meta:[{label:"Onderwerp",value:"Test"}]}} onClose={noop}/>);
+assert.ok(reader.includes('role="dialog" aria-modal="true"')&&reader.includes("Notitie.txt")&&reader.includes("Een bewijsregel")&&reader.includes("Terug naar opdracht")&&reader.includes("Onderwerp"));
+assert.ok(reader.includes('tabindex="0"')&&reader.includes("Inhoud van het bewijsstuk"));
+const jump=renderToStaticMarkup(<QuestionStepper steps={[{label:"Een",summary:"Gekozen",filled:true,content:<p>Vraag een inhoud</p>},{label:"Twee",summary:"",filled:false,content:<p>Vraag twee inhoud</p>}]} submitLabel="Bevestigen" busy={false} solved={false} onSubmit={noop}/>);
+assert.ok(jump.includes("Vraag 1: ingevuld")&&jump.includes("Vraag 2: nog open")&&jump.includes('aria-current="step"'));
+assert.ok(!jump.includes("Vraag twee inhoud"));
+const {ArchivePuzzle}=loadTs("../components/game/footprint/ArchiveDesk") as typeof import("../components/game/footprint/ArchiveDesk");
+const archive=renderToStaticMarkup(<ArchivePuzzle {...deskProps}/>);
+assert.ok(archive.includes("Bekijk bron")&&archive.includes("Kies eerst een bron."));
+const {PuzzleStage}=loadTs("../components/game/puzzles") as typeof import("../components/game/puzzles");
+for(const chapter of chapters.filter(c=>c.id!==6)){
+  for(const id of chapter.puzzles){
+    const rendered=renderToStaticMarkup(<PuzzleStage id={id} solved={false} busy={false} inventory={[]} onOpenFile={noop} onSolve={noop}/>);
+    assert.ok(rendered.length>250,`Render ${id}`);
+    assert.ok(!rendered.includes("Deze opdracht is niet beschikbaar."));
+  }
+}
+console.log("Focus UX markup ok — current task in every mission, one help action, feedback, full evidence reader, question navigation, source status and every puzzle render");

@@ -50,6 +50,7 @@ export function ArchivePuzzle({solved,busy,onSolve}:{solved:boolean;busy:boolean
     </header>
     <div className="eth-archive-scroll" ref={scroll}>
       {review ? <ol className="eth-archive-review">
+        {filled<claims.length&&<li role="status" className="eth-review-notice">Nog {claims.length-filled} {claims.length-filled===1?"bron":"bronnen"} koppelen voordat jullie kunnen indienen.</li>}
         {claims.map((q,n)=><li key={q.id}><div><strong>{skin(q.label)}</strong><span>{skin(sources.find(s=>s.id===pins.find(pin=>pin.claim===q.id)?.id)?.title??"Nog niet gekoppeld")}</span></div><div className="eth-archive-review-actions"><button className="btn" type="button" onClick={()=>go(n)}>Wijzigen</button>{!solved&&!busy&&pins.some(pin=>pin.claim===q.id)&&<button className="btn" type="button" onClick={()=>setPins(unlinkArchiveSource(pins,q.id))}>Verwijderen</button>}</div></li>)}
       </ol> : open ? <div className="eth-archive-source">
         <button type="button" className="btn" onClick={()=>setSelected(null)}>← Alle bronnen</button>
@@ -59,13 +60,13 @@ export function ArchivePuzzle({solved,busy,onSolve}:{solved:boolean;busy:boolean
         {ordered.map(source=>{
           const other = pins.some(pin=>pin.id===source.id&&pin.claim!==question.id);
           return <button key={source.id} type="button" className={linked?.id===source.id?"on":""} aria-pressed={linked?.id===source.id} onClick={()=>setSelected(source.id)}>
-            <small>{typeLabel[source.kind]}</small><strong>{skin(source.title)}</strong><span>{skin(source.author)}</span>{other&&<small>Al gekoppeld</small>}
+            <small>{typeLabel[source.kind]}</small><strong>{skin(source.title)}</strong><span>{skin(source.author)}</span><span className={linked?.id===source.id?"eth-source-state linked":other?"eth-source-state used":"eth-source-state"}>{linked?.id===source.id?"✓ Aan deze vraag gekoppeld":other?"Bij andere vraag gekoppeld":"Bekijk bron →"}</span>
           </button>;
         })}
       </div>}
     </div>
     <footer className="eth-archive-foot">
-      {review ? <><button className="btn" type="button" onClick={()=>go(0)}>Terug naar vragen</button><button type="button" className="btn btn-primary" disabled={busy||solved||filled!==claims.length} onClick={()=>onSolve({pins})}>Verbanden indienen</button></> :
+      {review ? <><button className="btn" type="button" onClick={()=>go(Math.max(0,claims.findIndex(q=>!pins.some(pin=>pin.claim===q.id))))}>{filled<claims.length?"Naar eerste open vraag":"Terug naar vragen"}</button><button type="button" className="btn btn-primary" disabled={busy||solved||filled!==claims.length} onClick={()=>onSolve({pins})}>Verbanden indienen</button></> :
         <><button className="btn" type="button" disabled={index===0||busy} onClick={()=>go(index-1)}>Vorige vraag</button>
         <button className="btn" type="button" onClick={()=>{setReview(true);setSelected(null);}}>Bekijk koppelingen</button>
         {open?<button className="btn btn-primary" type="button" disabled={busy||solved||Boolean(unavailable)} onClick={link}>Bron koppelen</button>:
