@@ -1,55 +1,79 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DEMO_CODE } from "@/lib/game/demo";
 import { clearDemoClient, DemoJumps } from "./DemoJumps";
 import { Pwa } from "../Pwa";
+import "./home.css";
 
 export function HomeScreen() {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const joining = useRef(false);
 
   async function join(event: React.FormEvent) {
     event.preventDefault();
+    if (joining.current) return;
     const next = code.trim().toUpperCase();
-    if (next.length < 4) {
-      setError("Vul de teamcode in.");
+    if (!/^[A-Z0-9]{4,12}$/.test(next)) {
+      setError("Controleer de teamcode. Je krijgt deze van de instructeur.");
       return;
     }
-    const opening = next === DEMO_CODE;
-    const response = await fetch(`/api/play/${next}${opening ? "?start=1" : ""}`, { cache: "no-store" });
-    const data = await response.json().catch(() => null);
-    if (!response.ok) {
-      setError(typeof data?.error === "string" ? data.error : "Deze code hoort bij geen enkel team.");
-      return;
+    joining.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const opening = next === DEMO_CODE;
+      const response = await fetch(`/api/play/${encodeURIComponent(next)}${opening ? "?start=1" : ""}`, { cache: "no-store" });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        setError(response.status >= 500 ? "De spelserver is niet bereikbaar. Vraag de instructeur om hulp." : typeof data?.error === "string" ? data.error : "Deze code hoort bij geen enkel team.");
+        return;
+      }
+      if (opening) clearDemoClient(next);
+      router.push(`/play/${next}`);
+    } catch {
+      setError("Geen verbinding met de spelserver. Controleer het wifi-netwerk en probeer opnieuw.");
+    } finally {
+      joining.current = false;
+      setBusy(false);
     }
-    if (opening) clearDemoClient(next);
-    router.push(`/play/${next}`);
   }
 
   return (
-    <main className="scroll-page">
+    <main className="eth-home">
       <Pwa />
-      <div className="home">
-        <section className="hero">
-          <p className="kicker">Flitz-events · Nexora</p>
-          <h1>ESCAPE THE HACK<span>2.0 · THE BREACH</span></h1>
-          <p className="lede">Jullie zijn ingehuurd door Nexora Technologies. Er is een signaal dat informatie buiten het bedrijf ligt. Zoek zelf uit wat er is gebeurd.</p>
+      <header className="eth-home-header">
+        <div className="eth-home-brand"><img src="/icon.svg" width={44} height={44} alt="" /><span>Flitz-events</span></div>
+        <span className="eth-home-format">Interactieve cybersecurity-ervaring</span>
+      </header>
+      <div className="eth-home-main">
+        <section className="eth-home-intro">
+          <h1>ESCAPE<br />THE HACK<span>2.0 — THE BREACH</span></h1>
+          <p>Jullie zijn ingehuurd door Nexora Technologies. Er is een signaal dat informatie buiten het bedrijf ligt. Zoek samen uit wat er is gebeurd.</p>
+          <div className="eth-home-story"><span>Jullie rol</span><strong>Cybersecurityteam</strong></div>
         </section>
-        <form className="panel join" onSubmit={join}>
-          <p className="kicker">Teamtoegang</p>
-          <label htmlFor="code">Deelnamecode</label>
-          <input id="code" data-testid="join-code" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={12} value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} placeholder="K7MP4Q2R" />
-          {error && <p className="note">{error}</p>}
-          <button className="btn btn-primary" data-testid="join-submit" type="submit">Systeem openen</button>
-          <div className="home-staff-links">
-            <a className="linkish" href="/admin">Instructeur</a>
-            <a className="linkish" href="/admin/documenten" data-testid="documents-entry">Documentencentrum</a>
-          </div>
+        <div className="eth-home-access">
+          <form className="eth-home-card" onSubmit={join}>
+            <h2>Deelnemen aan het spel</h2>
+            <p>Voer de teamcode in die je van de instructeur hebt gekregen, of scan de QR-code van jouw team.</p>
+            <label htmlFor="code">Teamcode</label>
+            <input id="code" data-testid="join-code" autoCapitalize="characters" autoCorrect="off" autoComplete="off" spellCheck={false} maxLength={12} value={code} onChange={(event) => { setCode(event.target.value.toUpperCase()); setError(""); }} placeholder="K7MP4Q2R" aria-invalid={Boolean(error)} aria-describedby={error ? "join-error" : undefined} disabled={busy} />
+            {error && <p className="eth-home-error" role="alert" id="join-error">{error}</p>}
+            <button className="btn btn-primary" data-testid="join-submit" type="submit" disabled={busy}>{busy ? "Verbinding maken…" : "Naar de teamlobby"}</button>
+            <small>De spelklok begint nog niet.</small>
+          </form>
+          <section className="eth-home-staff" aria-label="Voor instructeurs">
+            <h2>Voor instructeurs</h2>
+            <a href="/admin"><span><strong>Game Control</strong><small>Sessies, teams en live spelbeheer</small></span><span aria-hidden="true">→</span></a>
+            <a href="/admin/documenten" data-testid="documents-entry"><span><strong>Documentencentrum</strong><small>Spelboek, antwoorden en handleidingen</small></span><span aria-hidden="true">→</span></a>
+            <small>Beide onderdelen vereisen instructeurstoegang.</small>
+          </section>
           <DemoJumps />
-        </form>
+        </div>
       </div>
     </main>
   );

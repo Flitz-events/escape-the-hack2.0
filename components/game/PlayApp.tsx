@@ -24,6 +24,7 @@ import { BackupBoard, SocialBoard } from "./StoryBoards";
 import { FinaleAlerts, RestoreCine, ShutdownDesk } from "./Shutdown";
 import { PlayerResults } from "../results/ResultsApp";
 import { Pwa } from "../Pwa";
+import "./lobby.css";
 
 const missionStepLabels = ["Footprint", "Leverancier", "Netwerk", "Encryptie", "Insider", "Finale"];
 
@@ -63,20 +64,24 @@ export function PlayApp({ code }: { code: string }) {
   const solvedSeen = useRef<number | null>(null);
   const starting = useRef(false);
   const originSync = useRef(false);
+  const pulling = useRef(false);
 
   const apply = useCallback((next: PlaySnapshot) => {
     setSnap(next);
     synced.current = Date.now();
-    localStorage.setItem(`eth-snap-${code}`, JSON.stringify(next));
+    try { localStorage.setItem(`eth-snap-${code}`, JSON.stringify(next)); } catch { /* cached progress is optional */ }
     setOffline(false);
     setError(null);
   }, [code]);
 
   const pull = useCallback(async () => {
+    if(pulling.current)return;
+    pulling.current=true;
     try {
       const response = await fetch(`/api/play/${code}`, { cache: "no-store" });
       const data = await response.json();
       if (!response.ok) {
+        if (response.status >= 500 || response.status === 429) { setOffline(true); return; }
         setError(data.error ?? "Code niet herkend.");
         return;
       }
@@ -105,7 +110,7 @@ export function PlayApp({ code }: { code: string }) {
       }
     } catch {
       setOffline(true);
-    }
+    } finally { pulling.current=false; }
   }, [apply, code]);
 
   useEffect(() => {
@@ -272,18 +277,44 @@ export function PlayApp({ code }: { code: string }) {
   if (error && !snap) {
     return (
       <main className="scroll-page">
-        <div className="panel" style={{ padding: 24, maxWidth: 480 }}>
-          <p className="kicker">NEXORA</p>
-          <h1>Code niet herkend</h1>
-          <p className="lede">{error}</p>
-          <a className="btn btn-primary" href="/" style={{ display: "inline-grid", marginTop: 16, placeItems: "center" }}>Terug</a>
+        <div className="panel eth-connect-card">
+          <h1>Teamcode niet beschikbaar</h1>
+          <p>{error}</p>
+          <a className="btn btn-primary" href="/">Terug naar startscherm</a>
+          <button className="btn" type="button" onClick={()=>void pull()}>Opnieuw controleren</button>
         </div>
       </main>
     );
   }
 
   if (!snap) {
-    return <main className="app-shell"><p className="kicker" style={{ padding: 24 }}>Verbinding met Nexora…</p></main>;
+    return <main className="eth-connect"><section className="panel eth-connect-card">
+      <h1>{offline?"Geen verbinding met de spelserver":"Verbinding met Nexora…"}</h1>
+      <p role="status">{offline?"Controleer of dit toestel op het evenement-wifi zit. We proberen automatisch opnieuw te verbinden.":"De teamgegevens worden opgehaald."}</p>
+      {offline && <button className="btn btn-primary" type="button" onClick={()=>void pull()}>Opnieuw proberen</button>}
+      <a className="btn" href="/">Terug naar startscherm</a>
+    </section></main>;
+  }
+
+  if (snap.phase === "lobby" && snap.team.status === "ready") {
+    return <main className="eth-lobby">
+      <Pwa />
+      <header className="eth-lobby-header"><div><strong>ESCAPE THE HACK 2.0</strong><small>THE BREACH</small></div><span className={offline?"eth-lobby-state offline":"eth-lobby-state"}>{offline?"Verbinding onderbroken":"Verbonden met spelserver"}</span></header>
+      <section className="eth-lobby-card" aria-label="Teamlobby">
+        <p className="eth-lobby-session">{snap.session.name}{snap.session.clientName?` · ${snap.session.clientName}`:""}</p>
+        <h1>{snap.team.name}</h1>
+        <p className="eth-lobby-wait" role="status">{offline?"We proberen opnieuw verbinding te maken":"Jullie staan klaar!"}</p>
+        <p>Wacht tot de instructeur alle teams start. Het spel opent vanzelf. De spelklok begint pas wanneer het onderzoek na de aanval start.</p>
+        <div className="eth-lobby-facts"><div><small>Teamcode</small><strong className="mono">{snap.team.code}</strong></div><div><small>Speelduur</small><strong>{Math.round(snap.session.durationSec/60)} min</strong></div></div>
+        <div className="eth-lobby-buttons">
+          <button className="btn" type="button" aria-pressed={audio} onClick={()=>{const next=!audio;setAudio(next);setSound(next);if(next)playClick();}}>{audio?"Geluid aan":"Geluid uit"}</button>
+          {audio && <button className="btn" type="button" onClick={()=>playClick()}>Geluid testen</button>}
+          {offline && <button className="btn" type="button" onClick={()=>void pull()}>Verbinding controleren</button>}
+        </div>
+        <p className="eth-lobby-tip">Speel op een tablet in liggende stand. Overleg met je team voordat je keuzes maakt.</p>
+      </section>
+      <a href="/" className="eth-lobby-back">← Ander team kiezen</a>
+    </main>;
   }
 
   const remaining = snap.session.running ? Math.max(0, snap.session.remainingSec - Math.floor((now - synced.current) / 1000)) : snap.session.remainingSec;
@@ -489,17 +520,9 @@ export function PlayApp({ code }: { code: string }) {
           </>
         )}
       </header>
-      {offline && <div className="offline" style={{ padding: "0 12px" }}>Verbinding verbroken. Voortgang blijft op dit toestel staan.</div>}
+      {offline && <div className="eth-player-offline" role="status"><span>Verbinding verbroken. Voortgang blijft op dit toestel staan.</span><button type="button" className="btn" onClick={()=>void pull()}>Opnieuw verbinden</button></div>}
       {snap.guide && stagePuzzle?.id === snap.guide.puzzleId && <EasyGuide guide={snap.guide} />}
 
-      {snap.team.status === "ready" && (
-        <section className="lobby" style={{ padding: 24 }}>
-          <p className="kicker">{snap.session.name}</p>
-          {snap.session.clientName ? <p>{snap.session.clientName}</p> : null}
-          <h1>{snap.team.name}</h1>
-          <p className="lede">Wacht tot de instructeur de missie start. Jullie scherm blijft hier.</p>
-        </section>
-      )}
 
       {showPulseBefore && (
         <PulseBoard when="before" busy={busy} onSubmit={(answers) => void send("pulse", { when: "before", answers })} />
