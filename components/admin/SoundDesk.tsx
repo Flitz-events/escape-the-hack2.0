@@ -45,6 +45,9 @@ export function SoundDesk() {
       window.removeEventListener("eth-sound-set", syncSet);
       window.removeEventListener("eth-voice", syncVoice);
       window.speechSynthesis?.removeEventListener("voiceschanged", read);
+      token.current += 1;
+      player.current?.pause();
+      stopNarration();
     };
   }, []);
 
@@ -55,19 +58,20 @@ export function SoundDesk() {
     stopNarration();
   }
 
-  function playMara() {
+  function playAsset(path: string) {
     hush();
     const mine = ++token.current;
-    const audio = player.current ?? new Audio("/mara-intro.mp4?v=20");
+    const audio = new Audio(path);
     player.current = audio;
-    audio.playbackRate = 0.94;
-    audio.currentTime = 0;
-    void audio.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
-    window.setTimeout(() => {
+    const finish = () => {
       if (mine !== token.current) return;
       audio.pause();
       setPlaying(false);
-    }, 20000);
+    };
+    audio.addEventListener("ended", finish, { once: true });
+    audio.addEventListener("error", finish, { once: true });
+    void audio.play().then(() => { if (mine === token.current) setPlaying(true); }).catch(finish);
+    window.setTimeout(finish, 20000);
   }
 
   return (
@@ -92,7 +96,7 @@ export function SoundDesk() {
         {voicePresets.map((preset) => (
           <button key={preset.id} className={`gcc-btn${preset.id === voiceId ? " primary" : ""}`} type="button" aria-pressed={preset.id === voiceId} onClick={() => { hush(); previewVoice(preset.id); }}>{preset.label}</button>
         ))}
-        <button className={`gcc-btn${playing ? " primary" : ""}`} type="button" onClick={() => (playing ? hush() : playMara())}>{playing ? "Stop Mara" : "Mara"}</button>
+        <button className={`gcc-btn${playing ? " primary" : ""}`} type="button" onClick={() => (playing ? hush() : playAsset("/mara-intro.mp4?v=20"))}>{playing ? "Stop voorbeeld" : "Mara"}</button>
       </div>
       {voices.length > 0 && (
         <>
@@ -115,7 +119,7 @@ export function SoundDesk() {
               </div>
               <div className="gcc-deck-mark">
                 {set.id === activeSet && <em>Gekozen</em>}
-                {set.id === "kade" && <button className="gcc-btn bad" type="button" onClick={() => { hush(); previewKade(); }}>Hoor KADE</button>}
+                {set.id === "kade" && <button className="gcc-btn bad" type="button" onClick={() => { hush(); previewKade(); }}>Test apparaatstem KADE</button>}
               </div>
             </header>
             <div className="gcc-keys" role="group" aria-label={`Fragmenten van ${set.label}`}>
@@ -133,12 +137,13 @@ export function SoundDesk() {
         <label>Effecten <input type="range" min={0} max={100} value={fx} onChange={(event) => { const value = Number(event.target.value); setFxVolume(value); setMixVolume("fx", value); }} /></label>
       </div>
       <p className="gcc-note">Tijdens gesproken tekst zakt de muziek vanzelf. Zonder audiobestand blijft de apparaatstem het woord doen.</p>
-      <h3>Bestanden voor later</h3>
+      <h3>Filmstemmen en muziek</h3>
       <ul className="gcc-slots">
         {mediaSlots.map((slot) => (
-          <li key={slot.id}><strong>{slot.role}</strong><span>{slot.path ? "aanwezig" : "wacht op bestand"}</span><small>{slot.note}</small></li>
+          <li key={slot.id}><strong>{slot.role}</strong><span>{slot.path ? "aanwezig" : "wacht op bestand"}</span><small>{slot.note}</small>{slot.path && <button className="gcc-btn" type="button" onClick={() => { if (slot.path) playAsset(slot.path); }}>Beluister {slot.role}</button>}</li>
         ))}
       </ul>
+      {playing && <button className="gcc-btn" type="button" onClick={hush}>Stop voorbeeld</button>}
     </div>
   );
 }

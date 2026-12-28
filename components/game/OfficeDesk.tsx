@@ -226,12 +226,14 @@ export function OfficeDesk({
   audio,
   onToggleAudio,
   onBreach,
+  onDeskReady,
 }: {
   teamCode: string;
   busy: boolean;
   audio: boolean;
   onToggleAudio: () => void;
   onBreach: (reported: boolean) => void;
+  onDeskReady?: (ready: boolean) => void;
 }) {
   const [app, setApp] = useState<AppId>("home");
   const [mailOpen, setMailOpen] = useState(false);
@@ -306,6 +308,11 @@ export function OfficeDesk({
     const timer = window.setTimeout(() => setGrant(false), 4600);
     return () => window.clearTimeout(timer);
   }, [grant]);
+
+  useEffect(() => {
+    onDeskReady?.(restored && briefed);
+    return () => onDeskReady?.(false);
+  }, [restored, briefed, onDeskReady]);
 
   if (!restored) return null;
   if (!briefed) {
