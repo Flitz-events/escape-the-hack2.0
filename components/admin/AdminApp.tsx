@@ -203,7 +203,7 @@ export function AdminApp() {
   const [eventDate, setEventDate] = useState("");
   const [duration, setDuration] = useState(60);
   const [customDuration, setCustomDuration] = useState("");
-  const [penaltyOn, setPenaltyOn] = useState(true);
+  const [penaltyOn, setPenaltyOn] = useState(false);
   const [penaltySec, setPenaltySec] = useState(30);
   const [teams, setTeams] = useState(["Team 1", "Team 2"]);
   const [mode, setMode] = useState<GameMode>("escape");
@@ -730,7 +730,8 @@ export function AdminApp() {
                 <p>{SECTOR_PLAN[sector]}</p>
                 <button className="gcc-btn" type="button" disabled={mode==="eenvoudig"} onClick={() => setPenaltyOn((value) => !value)}>Hintstraffen: {penaltyOn ? "aan" : "uit"}</button>
                 <label>Strafseconden per hint<input type="number" min={0} max={300} disabled={!penaltyOn} value={penaltySec} onChange={(event) => setPenaltySec(Number(event.target.value))} /></label>
-                <p className="gcc-note">Gekozen: {customDuration || duration} minuten, {sectorLabel(sector)}, hints {penaltyOn ? `${penaltySec} seconden` : "uit"}.</p>
+                <p className="gcc-note">Voor nieuwe teams adviseren we hints zonder tijdstraf. Zo durven deelnemers sneller hulp te vragen. Zet tijdstraf alleen aan bij ervaren groepen.</p>
+                <p className="gcc-note">Gekozen: {customDuration || duration} minuten, {sectorLabel(sector)}, tijdstraf hints {penaltyOn ? `${penaltySec} seconden` : "uit"}.</p>
               </section>
             )}
             {step === 3 && (

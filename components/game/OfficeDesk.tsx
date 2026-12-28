@@ -6,6 +6,7 @@ import { Briefing } from "./Briefing";
 import { IntranetBody, type IntranetPage, type Suspicion } from "./Intranet";
 import { OS_APPS, type OsAppId } from "./office/Center";
 import { OfficeSuite } from "./office/Suite";
+import "./investigation-assist.css";
 
 const APPS = ["home", "center", "outlook", "crm", "downloads", "agenda", "nieuws", "dossier", "social", "chat", "projecten", "contacten", "notities", "helpdesk", "security", "instellingen"] as const;
 type AppId = (typeof APPS)[number];
@@ -431,6 +432,14 @@ export function OfficeDesk({
                 </p>
                 <p className="tb-profile"><b>MV</b><span>Mara de Vries</span></p>
               </div>
+              {!ready && <section className="ia-office-start" aria-label="Waar begin ik?">
+                <div><strong>Waar begin ik?</strong><small>Bekijk deze bronnen en bespreek welke informatie relevant is. Je hoeft niet alle apps te openen.</small></div>
+                <div className="ia-office-links">
+                  <button type="button" onClick={()=>openPiece("doc-plan")}>Planning {seen.includes("doc-plan") ? "✓" : "→"}</button>
+                  <button type="button" onClick={()=>openPiece("agenda-event")}>Agenda {seen.includes("agenda-event") ? "✓" : "→"}</button>
+                  <button type="button" onClick={()=>openPiece("vendor-helix")}>Leveranciers {["mail-helix","vendor-helix","doc-contract"].some(id=>seen.includes(id)) ? "✓" : "→"}</button>
+                </div>
+              </section>}
               <div className="tb-iconbar">
                 {homeApps.map((id) => {
                   const badge = badgeFor(id);

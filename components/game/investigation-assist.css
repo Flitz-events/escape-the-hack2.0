@@ -1,0 +1,51 @@
+.assist-foot{align-items:center;min-height:44px;gap:6px 10px}
+.assist-foot .ia-now{display:flex;align-items:center;gap:10px;flex:1 1 270px;min-width:0}
+.ia-now>span{display:flex;min-width:0;gap:4px;flex-direction:column;font-size:12px;line-height:1.35;color:#a9c2d5}
+.ia-now strong{font-size:13px;font-weight:600;color:#f0f7fc;overflow-wrap:anywhere}
+.ia-now .btn{min-height:40px;padding:6px 12px;border-color:#509db8;color:#ddf7ff;white-space:nowrap;flex:none;font-size:13px}
+.assist-foot .note{flex:1 1 170px;max-width:48%;min-width:0}
+.assist-foot .note:empty{display:none}
+.assist-foot .grow{display:none}
+.ia-scrim{position:fixed;inset:0;z-index:55;display:grid;place-items:safe center;padding:18px;background:rgba(3,8,15,.78);overflow:auto}
+.ia-dialog{width:min(720px,100%);max-height:calc(100dvh - 36px);overflow:auto;padding:20px;display:grid;gap:14px;background:#0c1a28;color:#e8f4fb;border:1px solid #44778d;border-radius:16px;box-shadow:0 20px 70px #0009}
+.ia-dialog .btn{min-height:44px}
+.ia-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.ia-head p{font-size:12px;color:#67def3}
+.ia-head h2{font-size:22px;font-weight:600;line-height:1.3}
+.ia-task,.ia-help,.ia-dossier{background:#102334;border:1px solid #294f65;border-radius:12px;padding:14px;display:grid;gap:9px}
+.ia-task h3,.ia-help h3,.ia-dossier h3{font-size:18px;font-weight:600}
+.ia-task h4{font-size:15px;color:#b9ecf8;font-weight:600;margin:0}
+.ia-dialog p{line-height:1.5}
+.ia-dialog .ia-goal{color:#b7cbd9;font-size:14px}
+.ia-dialog .ia-free{font-size:12px;color:#9be9c4}
+.ia-hint{border-left:3px solid #62dff3;padding:6px 10px;background:#0b1c2a}
+.ia-hint strong{display:block;color:#9eddf0;font-size:12px;margin-bottom:4px}
+.ia-help .btn{justify-self:start}
+.ia-dossier summary{cursor:pointer;min-height:40px;line-height:1.4;font-weight:600}
+.ia-progress{display:grid;gap:7px;list-style:none;padding:0}
+.ia-progress li{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #2f4556;font-size:13px}
+.ia-progress li span{padding:3px;text-align:center;border-radius:6px;background:#1f3347}
+.ia-progress li.afgerond span{color:#9df2c4;background:#153b32}
+.ia-progress li.nu span{color:#05222a;background:#67def3}
+.ia-progress small{color:#a7bacb}
+.ia-discoveries{display:grid;gap:10px;margin-top:12px}
+.ia-discoveries article{border-left:2px solid #60bbda;padding-left:9px}
+.ia-discoveries p{font-size:13px;color:#b7cbd9}
+.ia-return{justify-self:end}
+.ia-dialog :is(button,summary):focus-visible{outline:2px solid #a7f2ff;outline-offset:3px}
+.eth-lobby-roles{border-top:1px solid #355268;padding-top:10px;display:grid;gap:7px}
+.eth-lobby-roles h2{font-size:15px;font-weight:600}
+.eth-lobby-roles p{font-size:13px;color:#b9ccda;line-height:1.5}
+.eth-lobby-roles ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.eth-lobby-roles li{padding:9px;background:#0c1c2a;border-radius:8px;display:grid;gap:3px;font-size:12px}
+.eth-lobby-roles li strong{font-size:13px;color:#c5edfa}
+@media(max-width:900px){.assist-foot .note{max-width:none}.ia-now>span{font-size:11px}}
+@media(max-width:520px){.eth-lobby-roles ul{grid-template-columns:1fr}.ia-dialog{padding:14px}.ia-progress li{grid-template-columns:24px 1fr auto}}
+.ia-office-start{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#f2f8fb;border:1px solid #b5cddd;color:#163d50;border-radius:12px;padding:12px 14px}
+.ia-office-start>div:first-child{flex:1 1 270px;min-width:0}
+.ia-office-start strong,.ia-office-start small{display:block}
+.ia-office-start strong{font-size:15px}
+.ia-office-start small{font-size:12px;line-height:1.45;margin-top:3px;color:#415f71}
+.ia-office-links{display:flex;flex-wrap:wrap;gap:7px}
+.ia-office-links button{min-height:44px;background:white;border:1px solid #9dbccd;border-radius:9px;color:#21546e;font-size:13px;font-weight:600;padding:7px 12px}
+.ia-office-links button:focus-visible{outline:2px solid #19588c;outline-offset:3px}
