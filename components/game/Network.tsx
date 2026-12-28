@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTeamScope, useTeamDraft, useClearTeamDraft } from "./TeamDraft";
+import { routeComplete, setUniqueAssignment } from "@/lib/game/guided-ui";
 import { adjacentRouteOptions } from "@/lib/game/task-input";
 import { bootServers, cables, network, ports, puzzleCues } from "@/lib/game/content";
 import {
@@ -22,25 +24,7 @@ import { Mission3Timeline } from "./network/Timeline";
 import { Pick, ReturnToTask, TaskReadiness, TaskTabLabel } from "./puzzles/ui";
 import "./network/soc.css";
 
-function useDraft<T>(id: string, initial: T) {
-  const key = `eth-m3-${id}`;
-  const [value, setValue] = useState<T>(initial);
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(key);
-      if (raw) setValue(JSON.parse(raw) as T);
-    } catch {
-      /* keep the empty case file */
-    }
-    setReady(true);
-  }, [key]);
-  useEffect(() => {
-    if (!ready) return;
-    localStorage.setItem(key, JSON.stringify(value));
-  }, [key, ready, value]);
-  return [value, setValue] as const;
-}
+function useDraft<T>(id:string,initial:T) { return useTeamDraft("m3",id,initial); }
 
 export function NetworkDesk({
   puzzleId,
@@ -53,6 +37,8 @@ export function NetworkDesk({
   busy: boolean;
   onSolve: (payload: unknown) => void;
 }) {
+  const animationKey=useTeamScope()+":eth-m3-glitch";
+  const clearDraft=useClearTeamDraft("m3");
   const preferred = puzzleId === "ch3-boot" ? "measures" : puzzleId === "ch3-cables" ? "patch" : "board";
   const [section, setSection] = useState(preferred);
   const [glitch, setGlitch] = useState(false);
@@ -79,21 +65,19 @@ export function NetworkDesk({
 
   useEffect(() => {
     if (puzzleId !== "ch3-logic") return;
-    if (sessionStorage.getItem("eth-m3-glitch")) return;
+    if (sessionStorage.getItem(animationKey)) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     setGlitch(true);
     const timer = window.setTimeout(() => {
       setGlitch(false);
-      sessionStorage.setItem("eth-m3-glitch", "1");
+      sessionStorage.setItem(animationKey, "1");
     }, 900);
     return () => window.clearTimeout(timer);
   }, [puzzleId]);
 
   useEffect(() => {
     if (!solved) return;
-    for (const key of Object.keys(localStorage)) {
-      if (key.startsWith(`eth-m3-${puzzleId}`)) localStorage.removeItem(key);
-    }
+    clearDraft(puzzleId);
   }, [puzzleId, solved]);
 
   const pickFlow = useCallback((id: string) => {
@@ -126,14 +110,9 @@ export function NetworkDesk({
     setActions((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
   }
 
-  function assignPort(portId: string) {
-    if (!cablePick) return;
-    setCableMap((prev) => {
-      const next = { ...prev };
-      for (const key of Object.keys(next)) if (next[key] === portId) delete next[key];
-      next[cablePick] = portId;
-      return next;
-    });
+  function assignPort(portId:string, cableId=cablePick) {
+    if(!cableId)return;
+    setCableMap(prev=>setUniqueAssignment(prev,cableId,portId));
     setCablePick(null);
   }
 
@@ -161,19 +140,19 @@ export function NetworkDesk({
             <PatchBoard pick={cablePick} map={cableMap} onPick={setCablePick} onAssign={assignPort} />
           ) : (
             <>
-              <Mission3NetworkMap focusId={focus} flow={flow} path={path} tracing={tracing} onTap={tapNode} />
-              <Mission3Timeline selectedId={flowId} playing={playing} onPick={pickFlow} onPlaying={setPlaying} />
-              <Mission3LogExplorer
-                selectedId={flowId}
-                system={system}
-                onSystem={setSystem}
-                onSelect={(row) => { setPlaying(false); pickFlow(row.id); }}
-              />
+              {puzzleId==="ch3-logic"&&<SessionOverview selected={session} onSelect={id=>{if(id!==session)setClues([]);setSession(id);}}/>}
+              {tracing&&<Mission3NetworkMap focusId={focus} flow={flow} path={path} tracing={tracing} onTap={tapNode}/>}
+              <details className="eth-source-details"><summary>Volledige netwerkbronnen bekijken</summary>
+                {!tracing&&<Mission3NetworkMap focusId={focus} flow={flow} path={path} tracing={false} onTap={tapNode}/>}
+                <Mission3Timeline selectedId={flowId} playing={playing} onPick={pickFlow} onPlaying={setPlaying}/>
+                <Mission3LogExplorer selectedId={flowId} system={system} onSystem={setSystem} onSelect={row=>{setPlaying(false);pickFlow(row.id);}}/>
+                <Mission3SessionInspector flow={flow} focusId={focus}/>
+              </details>
             </>
           )}
         </div>
         <aside className="soc-rail">
-          {section === "board" && <Mission3SessionInspector flow={flow} focusId={focus} />}
+
           {puzzleId === "ch3-logic" && (
             <SessionCase session={session} clues={pickedClues} setSession={setSession} setClues={setClues} solved={solved} busy={busy} onSolve={onSolve} />
           )}
@@ -192,6 +171,11 @@ export function NetworkDesk({
   );
 }
 
+function SessionOverview({selected,onSelect}:{selected:string;onSelect:(id:string)=>void}){
+  return <section className="eth-session-overview"><header><h2>Vergelijk de verbindingen</h2><p>Een sessie is een actieve verbinding van een account. Vergelijk de tijd, het doel en wat er gebeurde.</p></header>
+    {sessions.map(id=><Pick key={id} className="eth-session-card" on={selected===id} onClick={()=>onSelect(id)}><b>{id}</b><span>{flows.filter(row=>row.account===id).map(row=><small key={row.id}>{row.time} · {row.source} → {row.dest} · {row.note}</small>)}</span></Pick>)}
+  </section>;
+}
 function SessionCase({
   session,
   clues: picked,
@@ -219,12 +203,8 @@ function SessionCase({
       <p className="kicker">Onderzoek</p>
       {cue && <p className="soc-cue"><b>Nu doen. </b>{cue.text}</p>}
       <div className="soc-ask">
-        <p>Welke sessie wijkt af? Kies één.</p>
-        <div className="soc-picks">
-          {sessions.map((id) => (
-            <Pick key={id} className="soc-pick" on={session === id} onClick={() => setSession(id)}>{id}</Pick>
-          ))}
-        </div>
+        <p>Welke sessie wijkt af? Kies een account in het overzicht. Vergelijk wat het deed en wanneer.</p>
+        <p className="eth-evidence-note"><b>Gekozen verbinding:</b> {session||"Nog geen. Kies een account in het overzicht."}</p>
         <p>Waar blijkt dat uit? Kies meerdere. Het vakje vinkt aan.</p>
         <div className="soc-picks stack">
           {clues.map((item) => (
@@ -262,6 +242,7 @@ function RouteCase({
 }) {
   const labels = path.map((id) => network.nodes.find((node) => node.id === id)?.label ?? id);
   const cue = puzzleCues["ch3-path"];
+  const complete=routeComplete(path,"CRU","VAULT");
   const options = adjacentRouteOptions(network.edges, path);
   const neighbors = network.nodes.filter((node) => options.includes(node.id));
   return (
@@ -282,8 +263,8 @@ function RouteCase({
       </div>
       <button className="btn btn-ghost" type="button" disabled={path.length <= 1} onClick={onBack}>Stap terug</button>
       <button className="btn btn-ghost" type="button" onClick={onReset}>Route wissen</button>
-      <TaskReadiness ready={path.length >= 2} missing="Kies de volgende verbinding op de kaart of met de knoppen." />
-      <button className="btn soc-go" type="button" disabled={busy || solved || path.length < 2} onClick={() => onSolve({ path })}>
+      <TaskReadiness ready={complete} missing="Begin bij NEX en volg de verbindingen totdat je de bestandskluis bereikt." />
+      <button className="btn soc-go" type="button" disabled={busy || solved || !complete} onClick={() => onSolve({ path })}>
         Route vastleggen
       </button>
     </div>
@@ -375,9 +356,9 @@ function MeasureBoard({ actions, onToggle }: { actions: string[]; onToggle: (id:
       <Lights actions={actions} restore={false} />
       <div className="soc-cards">
         {measures.map((item) => (
-          <button key={item.id} type="button" className={actions.includes(item.id) ? "on" : ""} onClick={() => onToggle(item.id)}>
+          <button key={item.id} type="button" className={actions.includes(item.id) ? "on" : ""} aria-pressed={actions.includes(item.id)} onClick={() => onToggle(item.id)}>
             <strong>{item.label}</strong>
-            {actions.includes(item.id) && <small>{item.preview}</small>}
+            <small>{item.preview}</small>
           </button>
         ))}
       </div>
@@ -412,7 +393,7 @@ function PatchBoard({
   pick: string | null;
   map: Record<string, string>;
   onPick: (id: string) => void;
-  onAssign: (portId: string) => void;
+  onAssign: (portId: string,cableId?:string) => void;
 }) {
   return (
     <div className="soc-tools">
@@ -420,7 +401,8 @@ function PatchBoard({
       <div className="soc-schema">
         {schema.map((line) => <p key={line}>{line}</p>)}
       </div>
-      <div className="soc-bay">
+      <div className="eth-cable-list"><p>Maak per kabel één keuze. Dezelfde poort kan maar één keer worden gebruikt.</p>{cables.map(cable=><label key={cable.id}><span><b>{cable.label}</b><small>{cableRole[cable.id]}</small></span><select aria-label={`Poort voor ${cable.label}`} value={map[cable.id]??""} onChange={event=>onAssign(event.target.value,cable.id)}><option value="">Kies poort</option>{ports.map(port=><option key={port.id} value={port.id}>{port.label}</option>)}</select></label>)}</div>
+      <details className="eth-source-details"><summary>Ook beschikbaar: aansluitkast met tikbediening</summary><div className="soc-bay">
         <div>
           {cables.map((cable) => (
             <button key={cable.id} type="button" className={pick === cable.id ? "on" : ""} onClick={() => onPick(cable.id)}>
@@ -434,7 +416,7 @@ function PatchBoard({
             <button key={port.id} type="button" disabled={!pick} onClick={() => onAssign(port.id)}>{port.label}</button>
           ))}
         </div>
-      </div>
+      </div></details>
     </div>
   );
 }

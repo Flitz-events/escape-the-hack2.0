@@ -129,7 +129,7 @@ Vastgelopen: “Alleen wat jullie al hebben aangetoond. Hoe hij het netwerk in k
 
 ### Missie 2 — The Fake Supplier
 
-**5. De afzender.** Wijs de mail van **`planning@helix-event.co`** aan (onderwerp: Bijgewerkte planning voor het dok). Het echte adres in het dossier is **`events@helix-events.nl`**. Onderbouw met minstens twee van: **adres op het contract**, **eerder bericht van Helix**, **headers van het aangewezen bericht**. Alleen “de naam Helix in de ondertekening” telt niet. Geen token.
+**5. De afzender.** Kies eerst een mail, daarna twee bewijsbronnen en controleer de antwoorden. Wijs de mail van **`planning@helix-event.co`** aan (onderwerp: Bijgewerkte planning voor het dok). Het echte adres in het dossier is **`events@helix-events.nl`**. Onderbouw met minstens twee van: **adres op het contract**, **eerder bericht van Helix**, **headers van het aangewezen bericht**. Alleen “de naam Helix in de ondertekening” telt niet. Geen token.
 
 Vastgelopen: “Vergelijk het hele adres. Er mist een s en `.nl` is `.co`. Leg het contract en een oude mail ernaast.”
 
@@ -149,7 +149,7 @@ Vastgelopen: “De tijden staan in de log. Eerst de mail, dan de pas, dan de exp
 
 **8. Het exportspoor.** Job **DOCK-244**. Niet CORE-011 (afgebroken) en niet DOCK-198 (afgekeurde proef). Vink **regel in de exportlog** en **dokregel in de bijlage**. Het kantinebericht telt niet. Token: **DOCK-244**.
 
-Vastgelopen: “02:44, helix-svc, en hetzelfde nummer in de bijlage.”
+Vastgelopen: “De exportlog noemt 02:44 en DOCK-244. De gewijzigde bijlage bevat een nieuwe instructie voor de dokpoort.”
 
 ### Missie 3 — Network Lockdown
 
@@ -180,7 +180,7 @@ Vastgelopen: “Volg de tijden 01:52, 01:58, 02:04, 02:06. De scan van 01:55 is 
 
 Vastgelopen: “Apart zetten, niet alles uitzetten. De log moet blijven.”
 
-**12. Herstel (patchkast).** Kabels:
+**12. Herstel (patchkast).** Gebruik de keuzevelden per kabel of de aansluitkast. Kabels:
 
 | Kabel | Poort |
 | --- | --- |
@@ -227,7 +227,7 @@ Vastgelopen: “Eerst cyclus 22, dan de log openen, dan de crewpas op de dokpoor
 
 Deze missie staat in het spel. Vier schermen, in deze volgorde.
 
-**18. Camerabeelden.** Bewaar alleen deze fragmenten:
+**18. Camerabeelden.** Kies één relevant fragment per camera (tik desgewenst direct op Bewaren). Bewaar alleen deze fragmenten:
 
 - Kantine **02:36** (cafe-0236): de pas ligt er nog, de tafel is leeg.
 - Dokzaal **02:31** (dock-0231): werkjas bij de deur.
@@ -289,7 +289,7 @@ Vastgelopen: “De naam Helix is niet genoeg. Wijs aan wat die sessie deed: klui
 
 **23. Intrekken.** Vink **Ik trek deze sessie in**, dan **Lijn verbreken**. Er is geen code. De log blijft bewaard. Daarna een korte KADE-tekst; knop **Verder**.
 
-**24. Vastzetten.** Leg deze tokens op deze systemen. Het dossiernummer, de route en het lek-token horen hier niet.
+**24. Vastzetten.** Gebruik de drie keuzevelden. Leg deze tokens op deze systemen. Het dossiernummer, de route en het lek-token horen hier niet.
 
 | Systeem | Token op het scherm | Code |
 | --- | --- | --- |
@@ -313,7 +313,7 @@ Niet: **De deellink open laten staan**. Die ene vink maakt de hele controle fout
 
 Vastgelopen: “Alles wat de deur dichtdoet. De deellink niet open laten.”
 
-**26. Afsluiten.** Vier vakken, in de volgorde van de missies. Vasthouden of **Bevestig afsluiten**.
+**26. Afsluiten.** Vier keuzevelden in de volgorde van de missies. Druk op **Bevestig afsluiten**.
 
 | Vak | Token |
 | --- | --- |

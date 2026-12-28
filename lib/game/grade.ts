@@ -134,7 +134,7 @@ function gradeTrace(body: Record<string, unknown>): Grade {
   if (supports.length < 2) return nora("Koppel het spoor aan de nachtlog en aan de bijlage.", "incomplete");
   if (job !== "DOCK-244") return nora("Die job is niet de export die het dok verliet.", "mismatch");
   if (!supports.includes("export-log") || !supports.includes("attachment")) {
-    return nora("Het nummer moet terugkomen in de nachtlog en in de gewijzigde bijlage.", "incomplete");
+    return nora("Verbind de exportregel uit de nachtlog met de afwijkende dokinstructie in de gewijzigde bijlage.", "incomplete");
   }
   return { ok: true, token: "DOCK-244" };
 }

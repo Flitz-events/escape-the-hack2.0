@@ -1,5 +1,6 @@
 "use client";
 
+import { TeamDraftProvider } from "./TeamDraft";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { emptyAwareness, gradeDecision, includesTraining, pendingStoryDecision, prologueComplete, pulseComplete, trainingReport } from "@/lib/game/awareness";
 import { chapters, puzzleCues } from "@/lib/game/content";
@@ -504,6 +505,7 @@ export function PlayApp({ code }: { code: string }) {
 
   return (
     <SectorProvider sector={snap.session.sector ?? "general"}>
+    <TeamDraftProvider key={snap.session.id+":"+code} scope={snap.session.id+":"+code}>
     <main className={`${snap.phase === "office" ? "office-root" : "play-root"}${missionOne ? " m1-shell" : ""}${missionTwo ? " m2-shell" : ""} app-shell`} data-reading={reading}>
       <Pwa />
       <div className="turn">
@@ -839,6 +841,7 @@ export function PlayApp({ code }: { code: string }) {
         </div>
       )}
     </main>
+    </TeamDraftProvider>
     </SectorProvider>
   );
 }

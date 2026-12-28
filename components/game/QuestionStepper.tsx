@@ -1,0 +1,28 @@
+"use client";
+import { useState, useEffect, useRef, type ReactNode } from "react";
+import { firstMissingStep } from "@/lib/game/guided-ui";
+
+export type QuestionStep={label:string;summary:string;filled:boolean;content:ReactNode};
+export function QuestionStepper({steps,submitLabel,busy,solved,onSubmit}:{steps:QuestionStep[];submitLabel:string;busy:boolean;solved:boolean;onSubmit:()=>void}) {
+  const [index,setIndex]=useState(0);
+  const review=index===steps.length;
+  const active=steps[index];
+  const count=steps.filter(step=>step.filled).length;
+  const ready=count===steps.length;
+  const heading=useRef<HTMLHeadingElement>(null);
+  const previous=useRef(index);
+  useEffect(()=>{
+    if(previous.current!==index){heading.current?.focus({preventScroll:true});heading.current?.scrollIntoView({block:"start",inline:"nearest"});previous.current=index;}
+  },[index]);
+  return <section className="eth-stepper" aria-label="Vragen stap voor stap">
+    <header className="eth-stepper-head"><h3 ref={heading} tabIndex={-1}>{review?"Controleer jullie antwoorden":`Vraag ${index+1} van ${steps.length} · ${active.label}`}</h3>
+      <span>{count}/{steps.length} ingevuld</span><progress value={count} max={steps.length} aria-label="Ingevulde vragen"/></header>
+    {review?<div className="eth-stepper-review">{steps.map((step,i)=><div key={step.label}><span><b>{step.label}</b><small>{step.summary||"Nog niet ingevuld"}</small></span><button className="btn" type="button" onClick={()=>setIndex(i)}>Wijzigen</button></div>)}</div>:active.content}
+    <footer className="eth-stepper-nav">
+      <button className="btn" type="button" disabled={index===0||busy} onClick={()=>setIndex(Math.max(0,index-1))}>Vorige vraag</button>
+      {review?<button className="btn btn-mint" type="button" disabled={busy||solved||!ready} onClick={onSubmit}>{submitLabel}</button>:<button className="btn btn-mint" type="button" disabled={busy||!active.filled} onClick={()=>setIndex(index+1)}>{index===steps.length-1?"Antwoorden controleren":"Volgende vraag"}</button>}
+      {review&&!ready&&<button className="btn" type="button" onClick={()=>setIndex(firstMissingStep(steps.map(step=>step.filled)))}>Naar ontbrekend antwoord</button>}
+      {!review&&<button className="btn btn-ghost" type="button" onClick={()=>setIndex(steps.length)}>Bekijk antwoorden</button>}
+    </footer>
+  </section>;
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTeamScope, useTeamDraft, useClearTeamDraft } from "./TeamDraft";
 import { useEffect, useState } from "react";
 import { asSector } from "@/lib/game/sector";
 import { useSector } from "./SectorSkin";
@@ -20,25 +21,7 @@ import { RecoveryAwareness } from "./AwarenessBeats";
 import { Shape, ReturnToTask, TaskReadiness, TaskTabLabel } from "./puzzles/ui";
 import "./recovery/desk.css";
 
-function useDraft<T>(id: string, initial: T) {
-  const key = `eth-m4-${id}`;
-  const [value, setValue] = useState<T>(initial);
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(key);
-      if (raw) setValue(JSON.parse(raw) as T);
-    } catch {
-      /* keep the empty case file */
-    }
-    setReady(true);
-  }, [key]);
-  useEffect(() => {
-    if (!ready) return;
-    localStorage.setItem(key, JSON.stringify(value));
-  }, [key, ready, value]);
-  return [value, setValue] as const;
-}
+function useDraft<T>(id:string,initial:T) { return useTeamDraft("m4",id,initial); }
 
 function turn(shift: number) {
   const step = ((shift % 26) + 26) % 26;
@@ -77,6 +60,8 @@ export function RecoveryDesk({
   priorityText?: string;
   onPriority?: (choice: string) => void;
 }) {
+  const animationKey=useTeamScope()+":eth-m4-intro";
+  const clearDraft=useClearTeamDraft("m4");
   const preferred = puzzleId === "ch4-symbols" ? "files" : puzzleId === "ch4-decode" ? "restore" : puzzleId === "ch4-backup" ? "copies" : "protocol";
   const [section, setSection] = useState(preferred);
   const [openId, setOpenId] = useState<string | null>(vaultFiles[0]?.id ?? null);
@@ -112,15 +97,15 @@ export function RecoveryDesk({
 
   useEffect(() => {
     if (puzzleId !== "ch4-symbols") return;
-    if (sessionStorage.getItem("eth-m4-intro")) return;
+    if (sessionStorage.getItem(animationKey)) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      sessionStorage.setItem("eth-m4-intro", "1");
+      sessionStorage.setItem(animationKey, "1");
       return;
     }
     setIntro(true);
     const timer = window.setTimeout(() => {
       setIntro(false);
-      sessionStorage.setItem("eth-m4-intro", "1");
+      sessionStorage.setItem(animationKey, "1");
     }, 1400);
     return () => window.clearTimeout(timer);
   }, [puzzleId]);
@@ -129,9 +114,7 @@ export function RecoveryDesk({
     if (!solved) return;
     setFlash(true);
     const timer = window.setTimeout(() => setFlash(false), 1600);
-    for (const key of Object.keys(localStorage)) {
-      if (key.startsWith(`eth-m4-${puzzleId}`)) localStorage.removeItem(key);
-    }
+    clearDraft(puzzleId);
     return () => window.clearTimeout(timer);
   }, [puzzleId, solved]);
 
@@ -200,7 +183,7 @@ export function RecoveryDesk({
             setCycle={setCycle}
             route={route?.label ?? "route-token"}
             showRotor={puzzleId === "ch4-rotor"}
-            showCycle={puzzleId !== "ch4-symbols"}
+            showCycle={puzzleId !== "ch4-symbols" && puzzleId !== "ch4-rotor"}
             canCycle={puzzleId === "ch4-sequence"}
             canSeal={puzzleId === "ch4-rotor"}
             solved={solved}
@@ -333,6 +316,7 @@ function Files({
         {open ? <Preview file={open} marking={marking} marked={damaged.includes(open.id)} onToggle={() => onToggle(open.id)} /> : <p className="m4-empty">Open een bestand.</p>}
         {note && <p className="m4-note" role="status">{note}</p>}
       </section>
+      {marking&&<div className="eth-recovery-footer"><div><b>{damaged.length} bestanden gemarkeerd</b><small>Controleer ieder bestand. Je kunt een markering steeds verwijderen.</small></div><button className="m4-mini" type="button" onClick={onDamage}>{damageOpen?"Overzicht sluiten":"Bekijk markeringen"}</button><button className="m4-go" type="button" disabled={busy||solved||!damaged.length} onClick={onSolve}>Schade vastleggen</button></div>}
       {marking && damageOpen && (
         <aside className="m4-damage" aria-label="Schadeoverzicht">
           <header>
@@ -351,8 +335,7 @@ function Files({
               </article>
             );
           })}
-          <TaskReadiness ready={damaged.length > 0} missing="Open een bestand en markeer de schade." />
-          <button className="m4-go" type="button" disabled={busy || solved || damaged.length === 0} onClick={onSolve}>Schade vastleggen</button>
+          <p>Sluit het overzicht om verder te gaan met de bestanden, of gebruik Schade vastleggen onderaan.</p>
         </aside>
       )}
     </div>
@@ -507,6 +490,7 @@ function Protocol({
             </div>
             {canCycle && (
               <>
+                <label className="eth-cycle-input">Volgende controlewaarde<input aria-label="Volgende controlewaarde" inputMode="numeric" pattern="[0-9]*" maxLength={2} value={cycle} onChange={event=>setCycle(event.target.value.replace(/[^0-9]/g,"").slice(0,2))} placeholder="?" /></label>
                 <div className="m4-keys">
                   {["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "wissen"].map((key) => (
                     <button key={key} type="button" onClick={() => press(key)}>{key}</button>
@@ -521,7 +505,7 @@ function Protocol({
           </>
         )}
         {!showRotor && !showCycle && <p className="m4-empty">Het handboek in de bestanden noemt de cycli en de rotatie. De console opent zodra de schade is vastgelegd.</p>}
-        {showRotor && <p className="m4-cue" style={{ padding: "0 12px" }}>Het routetoken ligt in de inventaris: {route}.</p>}
+        {showRotor && <p className="m4-cue" style={{ padding: "0 12px" }}>Gebruik het nummer in jullie routetoken ({route}) om de rotor in te stellen. Zoek daarna welk symbool in het lege vak past.</p>}
       </section>
       {showRotor && <section className="m4-pane">
         <header><h2>Cassette en rotor</h2></header>
@@ -604,6 +588,7 @@ function Copies({
   onSolve: () => void;
 }) {
   const reports = compare.map((id) => backupReports.find((item) => item.id === id)).filter((item): item is BackupReport => Boolean(item));
+  if(choosing)return <section className="eth-guided-work" aria-label="Back-ups vergelijken"><header className="eth-guided-intro"><h2>Welke kopie kunnen we veilig terugzetten?</h2><p>Vergelijk de drie rapporten op tijd, verbinding, integriteit en toegang. De nieuwste kopie is niet vanzelf veilig.</p></header><div className="eth-guided-scroll eth-backup-grid">{backupReports.map(report=><article key={report.id} className={`m4-card eth-backup-card${copy===report.id?" on":""}`}><h3>{report.title}</h3><p><b>Tijd</b>{report.time}</p><p><b>Verbinding</b>{report.link}</p><p><b>Integriteit (is de kopie intact?)</b>{report.integrity}</p><p><b>Toegang</b>{report.access}</p><p><b>Verschil</b>{report.diff}</p><p><b>Controle</b>{report.check}</p><button className="btn" aria-pressed={copy===report.id} type="button" onClick={()=>onChoose(report.id)}>{copy===report.id?"Gekozen":"Kies deze kopie"}</button></article>)}</div><footer className="eth-guided-confirm"><TaskReadiness ready={Boolean(copy)} missing="Kies één van de drie kopieën."/><button className="m4-go" type="button" disabled={busy||solved||!copy} onClick={onSolve}>Deze kopie gebruiken</button></footer></section>;
   return (
     <div className="m4-copies">
       <section className="m4-pane" aria-label="Back-ups">
@@ -719,11 +704,12 @@ function RestoreConsole({
             <>
               <div className="m4-picks">
                 {points.map((item) => (
-                  <button key={item.id} className={checkpoint === item.id ? "on" : ""} type="button" aria-pressed={checkpoint === item.id} onClick={() => setCheckpoint(item.id)}>{item.label}</button>
+                  <button key={item.id} className={checkpoint === item.id ? "on" : ""} type="button" aria-pressed={checkpoint === item.id} onClick={() => {setCheckpoint(item.id);setLocal("");}} disabled={ran}>{item.label}</button>
                 ))}
               </div>
               {!ran && <button className="m4-go" type="button" disabled={!checkpoint} onClick={start}>Integriteit en herstel</button>}
               {local && <p className="m4-note" role="status">{local}</p>}
+              {ran&&<button className="btn" type="button" onClick={()=>{onOpen("access");setReading("access");}}>Dok-toegang.log openen</button>}
               {ran && body && (
                 <article className="m4-text">
                   <button className="m4-mini" type="button" onClick={() => setReading(null)}>Herstelde set</button>
