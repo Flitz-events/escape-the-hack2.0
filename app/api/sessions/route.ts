@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     const created = await createSession({
       name: clip(body.name, 60) || "Escape the Hack",
       durationSec: Math.round(durationMin * 60),
-      hintPenalty: mode === "eenvoudig" ? false : body.hintPenalty !== false,
+      hintPenalty: mode === "eenvoudig" ? false : body.hintPenalty === true,
       hintPenaltySec: Math.round(penalty),
       teamNames: teams,
       mode,

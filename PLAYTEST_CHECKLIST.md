@@ -6,7 +6,7 @@ Voor één begeleider en 3 tot 5 spelers die het spel nog niet kennen. Eén tabl
 
 - [ ] Productieserver, of een dev-server die niet halverwege herstart.
 - [ ] `ADMIN_PASSWORD` staat. De fallback is niet oké buiten het evenement-wifi.
-- [ ] Nieuwe sessie, eigen teamnamen, duur 60 minuten, hintstraf aan zoals op het evenement.
+- [ ] Nieuwe sessie, eigen teamnamen, duur 60 minuten, hintstraf uit voor een eerste groep. Kies de spelvariant die je echt gaat verkopen.
 - [ ] Spelers zien het instructeurscherm niet, en drukken niet op de demoknoppen op het startscherm.
 - [ ] Klok, pen, en dit blad. Eén tijdlijn per team.
 
@@ -24,7 +24,7 @@ De speelklok start **alleen** als het team na NORA op **Onderzoek starten** druk
 Per team, kort:
 
 - Tijd bij start onderzoek, bij het einde van elke missie, en bij het eindscherm.
-- Waar ze stilvallen (langer dan ongeveer drie minuten zonder een nieuwe actie).
+- Waar ze stilvallen (langer dan ongeveer twee minuten zonder voortgang). Noteer of NORA’s hulpknop de groep daadwerkelijk verder hielp.
 - Welke hint ze pakken (missie, opdracht, niveau 1, 2 of 3).
 - Een zin die ze hardop verkeerd begrijpen.
 - Of ze de mail melden of de bijlage openen.
@@ -48,7 +48,7 @@ Per team, kort:
 Vraag, en schrijf de antwoorden op:
 
 1. Waar dachten jullie dat het verhaal over ging, in één zin?
-2. Welke opdracht was te makkelijk, welke oneerlijk?
+2. Welke opdracht was onduidelijk, te technisch of kostte te veel tijd?
 3. Heeft NORA of een tekst het antwoord weggegeven?
 4. Wisten jullie wanneer de klok ging lopen?
 5. Zou je dit op een bedrijfsuitje uitzitten?
@@ -57,3 +57,18 @@ Vraag, en schrijf de antwoorden op:
 
 - [ ] Antwoorden voorzeggen in de eerste sessie. Hint 3 is hun vangnet, niet dat van de begeleider.
 - [ ] Deze checklist afvinken op basis van een automatische doorklik. Alleen echte spelers tellen.
+
+
+## Vrijgave voor evenementen
+
+Gebruik onderstaande **doelen**, niet behaalde resultaten. Organiseer minimaal twee proefrondes met verschillende groepen medewerkers die de antwoorden niet kennen. Leg per team de spelvariant, speelduur, extra tijd, afgeronde missies en hulpvragen vast. Gebruik geen individuele persoonsgegevens in de proefnotities.
+
+- [ ] Minimaal 80% van de teams haalt de finale binnen de geplande crisistijd, met de aangeboden hints maar zonder dat de begeleider antwoorden voorzegt.
+- [ ] Deelnemers begrijpen het doel van elke missie en kunnen aan het einde in gewone woorden één veilige actie noemen.
+- [ ] Een echte iPad en Android-tablet doorlopen de volledige route liggend, inclusief geluidskeuze, dialoogvensters, hints, foutmelding, timer, finale en rapport.
+- [ ] Test met het verwachte aantal gelijktijdige teams op het geplande evenement-wifi; ook verbinding kort verbreken, terugkeren, pauzeren en extra tijd geven.
+- [ ] Controleer of alle lokale beelden, stemmen en muziek werkelijk aanwezig zijn; leg toestelafhankelijke fallback vast.
+- [ ] In een trainingssessie klopt de voor- en nameting met de bewaarde antwoorden; ontbrekende metingen worden niet als fout geteld.
+- [ ] Bespreek de missies met de meeste hulpvragen. Verduidelijk eerst de opdracht of interactie; schrap pas daarna eventueel een puzzel na inhoudelijke controle.
+
+Het halen van deze doelen is een interne acceptatietest, geen certificering, marktkeurmerk of bewijs van NIS2-naleving.

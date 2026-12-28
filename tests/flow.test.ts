@@ -80,11 +80,11 @@ function solvedIds(current: PlaySnapshot) {
   return current.puzzles.filter((puzzle) => puzzle.solved).map((puzzle) => puzzle.id);
 }
 
-async function openSession(name: string, teams: string[], mode: "escape" | "awareness" | "nis2") {
+async function openSession(name: string, teams: string[], mode: "escape" | "awareness" | "nis2" | "eenvoudig") {
   const created = await actions.createSession({
     name,
     durationSec: 3600,
-    hintPenalty: true,
+    hintPenalty: mode !== "eenvoudig",
     hintPenaltySec: 30,
     teamNames: teams,
     mode,
@@ -92,7 +92,7 @@ async function openSession(name: string, teams: string[], mode: "escape" | "awar
   return created;
 }
 
-async function stepStory(code: string, mode: "escape" | "awareness" | "nis2") {
+async function stepStory(code: string, mode: "escape" | "awareness" | "nis2" | "eenvoudig") {
   for (let guard = 0; guard < 80; guard += 1) {
     const current = await snap(code);
     if (current.finished) return current;
@@ -165,7 +165,7 @@ async function playFinale(code: string, step: "access" | "revoke" | "backup-chec
   assert.equal("error" in closed, false);
 }
 
-async function playThrough(code: string, mode: "escape" | "awareness" | "nis2") {
+async function playThrough(code: string, mode: "escape" | "awareness" | "nis2" | "eenvoudig") {
   for (let guard = 0; guard < 80; guard += 1) {
     const current = await stepStory(code, mode);
     if (current.finished) return current;
@@ -190,7 +190,7 @@ async function playThrough(code: string, mode: "escape" | "awareness" | "nis2") 
       const retry = await actions.takeHint(code, beat.puzzleId, 1);
       assert.equal("error" in retry, false);
       const hinted = await snap(code);
-      assert.equal(hinted.team.penaltySec, 30);
+      assert.equal(hinted.team.penaltySec, mode === "eenvoudig" ? 0 : 30);
       assert.equal(hinted.puzzles.find((puzzle) => puzzle.id === "ch1-bays")?.hintLevel, 1);
     }
     const solved = await actions.solve(code, beat.puzzleId, PAYLOADS[beat.puzzleId]);
@@ -632,4 +632,27 @@ test("na drie hints kan een vastgelopen team nog één extra hint krijgen", asyn
   assert.equal(after.team.score, before.team.score);
   assert.equal(after.progress.solved, 0);
   assert.equal(after.team.status, "playing");
+});
+
+
+test("Awareness en Awareness eenvoudig doorlopen ook alle 23 opdrachten",async()=>{
+  await load();
+  for(const mode of ["awareness","eenvoudig"] as const){
+    const created=await openSession(mode,[mode],mode);
+    const code=created.teams[0].code;
+    await actions.controlSession(created.session.id,"start");
+    assert.equal((await snap(code)).session.running,false);
+    await actions.savePrologue(code,"skip");
+    await actions.triggerBreach(code,true);
+    await actions.saveStory(code,{scene:"incident"});
+    await actions.saveStory(code,{scene:"m1"});
+    const open=await snap(code);
+    assert.equal(open.guide?.puzzleId??null,mode==="eenvoudig"?"ch1-bays":null);
+    if(mode==="eenvoudig")assert.equal(open.guide?.steps.length,3);
+    const finished=await playThrough(code,mode);
+    assert.equal(finished.finished?.outcome,"completed");
+    assert.equal(finished.progress.solved,23);
+    assert.equal(finished.guide,null);
+    assert.equal(finished.team.penaltySec,mode==="eenvoudig"?0:30);
+  }
 });

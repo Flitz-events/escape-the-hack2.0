@@ -18,7 +18,7 @@ Tablets op hetzelfde wifi openen de QR-link. Staat het beheer op `localhost`, da
 ## Sessie
 
 1. Log in als instructeur.
-2. Vul teamnamen, duur en hintstraf in.
+2. Vul teamnamen, duur en spelvariant in. Hints kosten bij nieuwe sessies standaard geen tijd; kies Awareness eenvoudig voor een begeleide training.
 3. Laat elk team de eigen QR of code openen. Ze wachten in de lobby.
 4. Start iedereen tegelijk. Elk team begint op kantoor bij Nexora. De klok van 60 minuten start pas als dat team na NORA op Onderzoek starten drukt.
 
@@ -36,7 +36,7 @@ DATABASE_URL=postgres://user:pass@host:5432/escape
 
 ## Spel
 
-Eén doorlopend incident: werkdag, phishingmail, aanval, en daarna negentien opdrachten in één spoor. Een herkende phishingmail levert 200 punten op; de aanval start dan alsnog. Hints hebben drie niveaus. De score telt opgeloste opdrachten, afgeronde missies, resterende crisistijd en een afrondingsbonus.
+Eén doorlopend incident: werkdag, phishingmail, aanval, en daarna 23 opdrachten in één spoor. Een herkende phishingmail levert 200 punten op; de aanval start dan alsnog. Hints hebben drie niveaus en een extra vangnet. NORA geeft gratis uitleg bij de huidige opdracht en verwijst naar hulp na een afwijzing of twee minuten zonder voortgang. De uitgebreide stapsgewijze hulp is onderdeel van Awareness eenvoudig. In het begin- en eindrapport van de trainingsvarianten wordt dezelfde korte meting op teamniveau naast elkaar gezet; geen onderdeel van de spelscore. De score telt opgeloste opdrachten, afgeronde missies, resterende crisistijd en een afrondingsbonus.
 
 ## Scripts
 

@@ -49,3 +49,8 @@
 .ia-office-links{display:flex;flex-wrap:wrap;gap:7px}
 .ia-office-links button{min-height:44px;background:white;border:1px solid #9dbccd;border-radius:9px;color:#21546e;font-size:13px;font-weight:600;padding:7px 12px}
 .ia-office-links button:focus-visible{outline:2px solid #19588c;outline-offset:3px}
+
+.ia-offer .btn{border-color:#9be9c4;background:#123d3c;color:#e3fff3}
+.ia-clock-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 12px;color:#ffe4a3;background:#2c2417;font-size:12px;flex:none}
+.ia-clock-notice .btn{min-height:36px;font-size:12px;white-space:nowrap}
+.ia-dialog .easy-guide{margin:0;padding:12px;border:1px solid #294f65;border-radius:12px;background:#102334;color:#e8f4fb}

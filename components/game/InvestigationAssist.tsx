@@ -2,14 +2,15 @@
 import { useEffect, useRef } from "react";
 import { investigationProgress, missionGoals, type investigationCue } from "@/lib/game/investigation-guide";
 import "./investigation-assist.css";
+import { EasyGuide } from "./EasyGuide";
 
 type Cue = NonNullable<ReturnType<typeof investigationCue>>;
 type Hint = { level:number; lines:string[]; coach:string[]; penaltySec:number; canExtra:boolean };
 
-export function InvestigationAssist({cue, mission, done, discoveries, hint, busy, feedback, onHint, onClose}:{
+export function InvestigationAssist({cue, mission, done, discoveries, hint, busy, feedback, guide, onHint, onClose}:{
   cue:Cue; mission:number; done:number;
   discoveries:{id:string;title:string;summary:string}[];
-  hint:Hint|null; busy:boolean; feedback?:string|null; onHint:()=>void; onClose:()=>void;
+  hint:Hint|null; busy:boolean; feedback?:string|null; guide?:{title:string;action:string;text:string;steps:string[]}|null; onHint:()=>void; onClose:()=>void;
 }) {
   const closeRef=useRef<HTMLButtonElement>(null);
   const dialogRef=useRef<HTMLElement>(null);
@@ -37,6 +38,7 @@ export function InvestigationAssist({cue, mission, done, discoveries, hint, busy
         <p>{cue.text}</p>
         <p className="ia-free">Deze uitleg kost geen tijd of punten.</p>
       </section>
+      {guide && <EasyGuide guide={guide} />}
       {hint && <section className="ia-help">
         <h3>Kom je er nog niet uit?</h3>
         {feedback&&<p role="status" className="ia-hint">{feedback}</p>}

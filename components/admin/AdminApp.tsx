@@ -707,6 +707,7 @@ export function AdminApp() {
                 <label>Bedrijfsnaam<input maxLength={80} value={client} onChange={(event) => setClient(event.target.value)} placeholder="Bijvoorbeeld Gemeente Havenstad" /></label>
                 <label>Datum<input type="date" value={eventDate} onChange={(event) => setEventDate(event.target.value)} /></label>
                 <h2 className="gcc-section-heading">Kies de spelvariant</h2>
+                <p className="gcc-note">Voor bedrijfsuitjes: Escape Room met gratis hints. Voor beginners met een trainingsdoel: Awareness eenvoudig. Geen ICT-kennis nodig.</p>
                 <div className="gcc-mode-grid">
                   {GAME_MODES.map((item) => (
                     <button key={item} className={`gcc-mode-card${mode === item ? " on" : ""}`} aria-pressed={mode===item} type="button" onClick={() => { setMode(item); if (item === "eenvoudig") setPenaltyOn(false); }}><strong>{modeLabel(item)}</strong><small>{MODE_PLAN[item]}</small></button>
@@ -1069,7 +1070,7 @@ function LiveDesk({
                   <small><span className={`gcc-pill ${state.tone}`}><i />{state.label}</span></small>
                   <small className={`gcc-link ${team.presence}`}>{presenceLabel(team.presence)}</small>
                   <small>Verbinding {clockTime(team.lastSeenAt)}</small>
-                  <small>Activiteit {clockTime(team.lastProgressAt)}{thinking(team.presence, team.status, team.activityAgeSec) ? " · team overlegt" : ""}</small>
+                  <small>Activiteit {clockTime(team.lastProgressAt)}{thinking(team.presence, team.status, team.activityAgeSec) ? " · 2+ min zonder voortgang" : ""}</small>
                   <small>{state.link}</small>
                   <ul className="gcc-facts">
                     <li>Missie {team.chapter}</li>
@@ -1102,7 +1103,7 @@ function LiveDesk({
                 <div><small>Status</small><strong>{teamTone(board.session.status, focus).label}</strong></div>
                 <div><small>Verbinding</small><strong className={`gcc-link ${focus.presence}`}>{presenceLabel(focus.presence)}</strong></div>
                 <div><small>Laatste verbinding</small><strong>{clockTime(focus.lastSeenAt)}</strong></div>
-                <div><small>Laatste activiteit</small><strong>{clockTime(focus.lastProgressAt)}{thinking(focus.presence, focus.status, focus.activityAgeSec) ? " · overlegt" : ""}</strong></div>
+                <div><small>Laatste activiteit</small><strong>{clockTime(focus.lastProgressAt)}{thinking(focus.presence, focus.status, focus.activityAgeSec) ? " · 2+ min zonder voortgang" : ""}</strong></div>
                 <div><small>Missie</small><strong>{focus.chapter}</strong></div>
                 <div><small>Opdracht</small><strong>{focus.currentPuzzle ?? "Geen open opdracht"}</strong></div>
                 <div><small>Opgelost</small><strong>{focus.solved}/{focus.total}</strong></div>

@@ -1,3 +1,5 @@
+import { csvCell } from "../csv";
+import { teamMeasurement, groupMeasurement, type TeamMeasurement, type GroupMeasurement } from "./training-measurement";
 import { decisionView, evalView, EVAL_IDS, LEGAL_NOTE, MISSION_LEARN, type GameMode } from "./awareness";
 import { parseSector, sectorLine, type Sector } from "./sector";
 import { chapters, puzzles } from "./content";
@@ -84,6 +86,7 @@ export type TeamReport = {
   strengths: string[];
   improvements: string[];
   advice: Advice[];
+  measurement: TeamMeasurement | null;
 };
 
 export type BoardRow = {
@@ -121,7 +124,8 @@ export type SessionReport = {
   averageElapsedSec: number | null;
   averageElapsedNote: string;
   averageHints: number | null;
-  missions: { id: number; title: string; theme: string; teamsDone: number; teams: number }[];
+  measurement: GroupMeasurement | null;
+  missions: { id: number; title: string; theme: string; teamsDone: number; teams: number; teamsWithHints: number; teamsWithInstructorHints: number }[];
   topics: { topic: string; teams: number }[];
   leaderboard: BoardRow[];
   teams: TeamReport[];
@@ -199,12 +203,11 @@ function missionCards(team: Team): MissionCard[] {
     }
     const good: string[] = [];
     const improve: string[] = [];
-    if (state === "afgerond" && hinted.length === 0) good.push("Alle opdrachten afgerond zonder hint van het team.");
-    else if (state === "afgerond") good.push("Alle opdrachten afgerond.");
+    if (state === "afgerond") good.push("Alle opdrachten afgerond.");
     if (chapter.id === 2 && team.phishReported) good.push("De valse mail is gemeld.");
     if (chapter.id === 6 && team.story.finale.length > 0) good.push(`${team.story.finale.length} afsluitstap${team.story.finale.length === 1 ? "" : "pen"} vastgelegd.`);
     if (open.length > 0 && state !== "niet gestart") improve.push(`Nog open: ${open.map((puzzle) => puzzle.title).join(", ")}.`);
-    if (hinted.length > 0) improve.push(`Hints gebruikt bij: ${hinted.map((puzzle) => puzzle.title).join(", ")}.`);
+    if (hinted.length > 0) signals.push(`Hulp gevraagd bij: ${hinted.map((puzzle) => puzzle.title).join(", ")}.`);
     if (chapter.id === 2 && team.breachOffsetSec !== null && !team.phishReported) improve.push("De valse mail is niet gemeld.");
     return {
       id: chapter.id,
@@ -284,18 +287,6 @@ function advice(team: Team, mode: GameMode, cards: MissionCard[]): Advice[] {
       });
     }
   }
-  const hinted = [...cards].filter((card) => card.hints > 0).sort((a, b) => b.hints - a.hints)[0];
-  if (hinted) {
-    measured.push({
-      id: `hints-${hinted.id}`,
-      topic: hinted.theme,
-      kind: "gemeten",
-      why: "Een hint betekent dat het team de bronnen op dat moment nog niet genoeg had.",
-      trigger: `Hints van het team bij ${hinted.title}: ${hinted.hintedPuzzles.join(", ")}.`,
-      change: "Oefen die opdracht opnieuw en vergelijk eerst de bronnen voordat je bevestigt.",
-      exercise: `Herhaal ${hinted.hintedPuzzles[0] ?? hinted.title} zonder hint.`,
-    });
-  }
   if (team.fails > 0) {
     measured.push({
       id: "fails",
@@ -352,11 +343,11 @@ function teamReport(session: Session, team: Team, now: number): TeamReport {
   const strengths: string[] = [];
   if (team.status === "completed") strengths.push("Alle missies zijn afgerond.");
   if (team.phishReported) strengths.push("De valse mail is gemeld.");
-  if (hintCount(team) === 0 && team.solved.length > 0) strengths.push("Geen hint van het team gebruikt.");
+
   if (team.fails === 0 && team.solved.length > 0) strengths.push("Geen afgekeurde poging bewaard.");
   for (const card of cards) {
     if (strengths.length >= 4) break;
-    if (card.state === "afgerond" && card.hints === 0) strengths.push(`${card.title} afgerond zonder hint.`);
+    if (card.state === "afgerond") strengths.push(`${card.title} afgerond.`);
   }
   const improvements = points.filter((item) => item.kind === "gemeten").map((item) => `${item.topic}: ${item.trigger}`);
   return {
@@ -381,6 +372,7 @@ function teamReport(session: Session, team: Team, now: number): TeamReport {
     strengths: strengths.slice(0, 4),
     improvements: improvements.slice(0, 4),
     advice: points,
+    measurement: teamMeasurement(mode,team.awareness),
   };
 }
 
@@ -451,12 +443,15 @@ export function sessionReport(session: Session, teams: Team[], now: number): Ses
     averageElapsedSec: finished.length > 0 ? Math.round(finished.reduce((sum, team) => sum + team.elapsedSec, 0) / finished.length) : null,
     averageElapsedNote: "Gemiddelde crisistijd van teams die geslaagd of niet geslaagd zijn. Teams die nog bezig zijn, zitten hier niet in.",
     averageHints: reports.length > 0 ? Math.round((reports.reduce((sum, team) => sum + team.hints, 0) / reports.length) * 10) / 10 : null,
+    measurement: groupMeasurement(session.mode ?? "escape",ranked.map(team=>team.awareness)),
     missions: chapters.map((chapter) => ({
       id: chapter.id,
       title: chapter.title,
       theme: THEME[chapter.id] ?? chapter.subtitle,
       teamsDone: reports.filter((team) => team.missions.find((mission) => mission.id === chapter.id)?.state === "afgerond").length,
       teams: reports.length,
+      teamsWithHints: reports.filter(team=>team.missions.some(m=>m.id===chapter.id&&m.hints>0)).length,
+      teamsWithInstructorHints: reports.filter(team=>team.missions.some(m=>m.id===chapter.id&&m.instructorHints>0)).length,
     })),
     topics,
     leaderboard: reports.map((team, index) => ({
@@ -499,10 +494,6 @@ export function playerReport(session: Session, teams: Team[], code: string, now:
   };
 }
 
-function cell(value: string | number) {
-  return `"${String(value).replaceAll('"', '""')}"`;
-}
-
 export function resultsCsv(report: SessionReport, includeCodes: boolean) {
   const missionHeaders = chapters.flatMap((chapter) => [`m${chapter.id}_afgerond`, `m${chapter.id}_hints`]);
   const header = [
@@ -526,7 +517,7 @@ export function resultsCsv(report: SessionReport, includeCodes: boolean) {
   ];
   const lines = [header.join(",")];
   for (const row of report.leaderboard) {
-    const team = report.teams.find((item) => item.name === row.name && item.score === row.score);
+    const team = report.teams.find((item) => item.code === row.code);
     const missionCells = chapters.flatMap((chapter) => {
       const mission = team?.missions.find((item) => item.id === chapter.id);
       return [mission?.state === "afgerond" ? "ja" : "nee", mission?.hints ?? 0];
@@ -550,7 +541,7 @@ export function resultsCsv(report: SessionReport, includeCodes: boolean) {
         row.elapsedSec,
         row.remainingSec,
         ...missionCells,
-      ].map(cell).join(","),
+      ].map(csvCell).join(","),
     );
   }
   return `\uFEFF${lines.join("\n")}`;
