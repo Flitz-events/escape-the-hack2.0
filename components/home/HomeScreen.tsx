@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DEMO_CODE } from "@/lib/game/demo";
+import { normalizeTeamCode, validTeamCode } from "@/lib/game/player-ui";
 import { clearDemoClient, DemoJumps } from "./DemoJumps";
 import { Pwa } from "../Pwa";
 import "./home.css";
@@ -17,8 +18,8 @@ export function HomeScreen() {
   async function join(event: React.FormEvent) {
     event.preventDefault();
     if (joining.current) return;
-    const next = code.trim().toUpperCase();
-    if (!/^[A-Z0-9]{4,12}$/.test(next)) {
+    const next = normalizeTeamCode(code);
+    if (!validTeamCode(next)) {
       setError("Controleer de teamcode. Je krijgt deze van de instructeur.");
       return;
     }
@@ -61,7 +62,7 @@ export function HomeScreen() {
             <h2>Deelnemen aan het spel</h2>
             <p>Voer de teamcode in die je van de instructeur hebt gekregen, of scan de QR-code van jouw team.</p>
             <label htmlFor="code">Teamcode</label>
-            <input id="code" data-testid="join-code" autoCapitalize="characters" autoCorrect="off" autoComplete="off" spellCheck={false} maxLength={12} value={code} onChange={(event) => { setCode(event.target.value.toUpperCase()); setError(""); }} placeholder="K7MP4Q2R" aria-invalid={Boolean(error)} aria-describedby={error ? "join-error" : undefined} disabled={busy} />
+            <input id="code" data-testid="join-code" autoCapitalize="characters" autoCorrect="off" autoComplete="off" spellCheck={false} maxLength={24} value={code} onChange={(event) => { setCode(normalizeTeamCode(event.target.value)); setError(""); }} placeholder="Vul je code in" aria-invalid={Boolean(error)} aria-describedby={error ? "join-error" : undefined} disabled={busy} />
             {error && <p className="eth-home-error" role="alert" id="join-error">{error}</p>}
             <button className="btn btn-primary" data-testid="join-submit" type="submit" disabled={busy}>{busy ? "Verbinding maken…" : "Naar de teamlobby"}</button>
             <small>De spelklok begint nog niet.</small>
