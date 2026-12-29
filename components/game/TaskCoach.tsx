@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { GameMode } from "@/lib/game/awareness";
-import { coachLevel, taskPosition, taskSteps, showFirstStep } from "@/lib/game/task-coach";
+import { coachLevel, taskPosition, taskSteps, showFirstStep, taskContext, taskTerms } from "@/lib/game/task-coach";
 import { asSector } from "@/lib/game/sector";
 import { useSector } from "./SectorSkin";
 import { missionPresentationFor } from "@/lib/game/experience";
@@ -24,7 +24,10 @@ export function TaskCoach({taskKey, title, action, mission, mode, counting, reje
   const position=taskPosition(mission,taskKey);
   const presentation=missionPresentationFor(mission);
   const first=taskSteps[taskKey]?.[0];
-  const offer=level===2?"NORA helpt jullie verder. Open de begeleiding.":showFirstStep(mode,level)&&first?asSector(sector,first):null;
+  const context=taskContext[taskKey];
+  const terms=taskTerms[taskKey]??[];
+  const training=mode!=="escape";
+  const offer=level===2?"Loop je vast? Open de gratis begeleiding van NORA.":showFirstStep(mode,level)&&first?asSector(sector,first):null;
   const inline=mode==="eenvoudig"&&easySteps&&easySteps.length>0;
   const helper=supportPending?"Bekijk jullie hulpvraag":level===2?"Open aanwijzingen":"Stap voor stap";
   return (
@@ -38,7 +41,11 @@ export function TaskCoach({taskKey, title, action, mission, mode, counting, reje
             {position&&<span className="eth-task-segments" aria-hidden="true">{Array.from({length:position.total},(_,i)=><i key={i} className={i+1<position.index?"done":i+1===position.index?"current":""}/>)}</span>}
           </div>
           <div className="eth-task-command-title"><h2>{asSector(sector,title)}</h2><span>{asSector(sector,action)}</span></div>
-          {offer && <p className="eth-task-offer" role="status">{mode==="eenvoudig"&&level<2?<b>Begin hier: </b>:null}{offer}</p>}
+          {offer && <p className="eth-task-offer" role="status">{training&&level<2?<b>Begin hier: </b>:null}{offer}</p>}
+          {training&&context&&<details className="eth-task-context eth-task-offer"><summary style={{cursor:"pointer",minHeight:30,padding:"5px 0"}}>Waar kijken? Waarom?{terms.length>0?" · Begrippen":""}</summary>
+            <p style={{margin:"3px 0"}}><b>Waar:</b> {asSector(sector,context.where)}. <b>Waarom:</b> {asSector(sector,context.why)}</p>
+            {terms.map(term=><p key={term.term} style={{margin:"3px 0"}}><b>{asSector(sector,term.term)}:</b> {asSector(sector,term.meaning)}</p>)}
+          </details>}
         </div>
         <button className={`btn eth-task-help${level===2?" eth-help-attention":""}`} type="button" aria-haspopup="dialog" onClick={onOpen}>
           <span className="eth-nora-avatar" aria-hidden="true">N</span>

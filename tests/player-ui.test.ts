@@ -27,3 +27,18 @@ test("reading size defaults safely and stores only supported choices", () => {
   assert.equal(readingSize("large"), "large");
   assert.equal(readingSize("unsupported"), "normal");
 });
+
+import { taskContext, taskSteps } from "../lib/game/task-coach";
+import { existsSync } from "node:fs";
+import { sceneVoice } from "../lib/game/media";
+test("alle begeleide opdrachten hebben een plaats en een leerdoel zonder cijfers of antwoordcodes",()=>{
+  assert.deepEqual(Object.keys(taskContext).sort(),Object.keys(taskSteps).sort());
+  for(const entry of Object.values(taskContext)){
+    assert.ok(entry.where.length>0&&entry.why.length>0);
+    assert.doesNotMatch(entry.why,/\d{3,}/);
+  }
+});
+test("de neutrale opgenomen stemtest is als lokale audio beschikbaar",()=>{
+  const file=sceneVoice("soundcheck");
+  assert.ok(file&&existsSync("public"+file));
+});
