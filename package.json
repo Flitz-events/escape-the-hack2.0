@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev -H 0.0.0.0",
-    "build": "npm test && next build",
+    "build": "node scripts/test-isolated.cjs && next build",
     "start": "next start -H 0.0.0.0",
     "test": "tsx --conditions=react-server --test --test-concurrency=1 tests/engine.test.ts tests/flow.test.ts tests/results.test.ts tests/documenten.test.ts tests/investigation-guide.test.ts tests/film-media.test.ts tests/pilot.test.ts tests/readiness.test.ts tests/player-ui.test.ts && tsx scripts/check-player-ui.tsx",
     "typecheck": "tsc --noEmit"
