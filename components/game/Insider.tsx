@@ -55,6 +55,7 @@ export function InsiderDesk({
   const [zoom, setZoom] = useState<string | null>(null);
   const [cameraIndex,setCameraIndex]=useState(0);
   const [cameraFrame,setCameraFrame]=useState(0);
+  const [compare,setCompare]=useState(false);
   const [frames, setFrames] = useDraft<string[]>("ch5-camera", []);
   const [places, setPlaces] = useDraft<Record<string, string>>("ch5-places", blankPlaces);
   const [badge, setBadge] = useDraft("ch5-places-badge", "");
@@ -97,7 +98,7 @@ export function InsiderDesk({
   const guidedCamera=simple&&puzzleId==="ch5-camera";
   const activeCamera=wall[cameraIndex];
   const activeStill=activeCamera.stills[cameraFrame]??activeCamera.stills[0];
-  function pickCamera(index:number){setCameraIndex(index);setCameraFrame(0);setZoom(null);}
+  function pickCamera(index:number){setCameraIndex(index);setCameraFrame(0);setZoom(null);setCompare(false);}
   const savedCamera=(id:string)=>Boolean(wall.find(c=>c.id===id)?.stills.some(still=>frames.includes(still.id)));
 
   return (
@@ -125,11 +126,13 @@ export function InsiderDesk({
           />
         ) : section === "wall" ? (
           <div className="eth-camera-workspace">
-            <section className="eth-camera-overview"><header><h2>Camerawand</h2><small>Vier beschikbare camera's</small></header><div className="eth-camera-wall" aria-label="Kies camera">{wall.map((cam,index)=><button type="button" key={cam.id} className={cameraIndex===index?"on":""} aria-pressed={cameraIndex===index} onClick={()=>pickCamera(index)}><img src={cam.stills[0].image} alt=""/><span><b>{cam.code}</b> {cam.place}</span>{savedCamera(cam.id)&&<small>Beeld bewaard</small>}</button>)}</div></section>
+            <section className="eth-camera-overview"><header><h2>Camerawand</h2><small>Vier camera's · gesimuleerde beelden</small></header><div className="eth-camera-wall" aria-label="Kies camera">{wall.map((cam,index)=><button type="button" key={cam.id} className={cameraIndex===index?"on":""} aria-pressed={cameraIndex===index} onClick={()=>pickCamera(index)}><img src={cam.stills[0].image} alt=""/><span><b>{cam.code}</b> {cam.place}</span>{savedCamera(cam.id)&&<small>Beeld bewaard</small>}</button>)}</div></section>
             <section className="eth-camera-detail"><header><h2>{activeCamera.code} · {activeCamera.place}</h2><small>Stilstaand beeld · {activeStill.time}</small></header>
-              <img src={activeStill.image} alt={activeStill.caption} className="eth-camera-large"/>
+              <button className="eth-camera-enlarge" type="button" onClick={()=>setZoom(activeStill.id)} aria-label="Bekijk dit camerabeeld groot"><img src={activeStill.image} alt={activeStill.caption} className="eth-camera-large"/><span>⤢ Vergroten</span></button>
               <p>{activeStill.caption}</p>
               <div className="eth-camera-timeline" aria-label="Beschikbare tijdstippen">{activeCamera.stills.map((frame,index)=><button className={index===cameraFrame?"on":""} type="button" key={frame.id} aria-pressed={index===cameraFrame} onClick={()=>setCameraFrame(index)}><span>{frame.time}</span>{frames.includes(frame.id)&&<small>Bewaard</small>}</button>)}</div>
+              <button type="button" className="btn eth-camera-compare" aria-expanded={compare} onClick={()=>setCompare(value=>!value)}>{compare?"Vergelijking sluiten":"Vergelijk twee tijdstippen"}</button>
+              {compare&&<div className="eth-camera-pair" aria-label="Vergelijk twee tijdstippen">{activeCamera.stills.map((frame,index)=><button key={frame.id} type="button" className={index===cameraFrame?"on":""} onClick={()=>setCameraFrame(index)} aria-pressed={index===cameraFrame}><img src={frame.image} alt={frame.caption}/><strong>{frame.time}</strong><small>{frame.caption}</small></button>)}</div>}
               {puzzleId==="ch5-camera"&&<button type="button" className="btn btn-primary" aria-pressed={frames.includes(activeStill.id)} onClick={()=>toggleFrame(activeStill.id)} disabled={busy||solved}>{frames.includes(activeStill.id)?"Bewaard · verwijderen":"Dit beeld bewaren"}</button>}
               {guidedCamera&&cameraIndex<wall.length-1&&<button type="button" className="btn" disabled={busy||!savedCamera(activeCamera.id)} onClick={()=>pickCamera(cameraIndex+1)}>Volgende camera</button>}
             </section>

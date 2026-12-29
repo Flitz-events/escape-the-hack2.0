@@ -110,7 +110,7 @@ export function PilotPanel({ sessionId, onClose }: { sessionId: string; onClose:
   const eligible = report?.teams.filter(row => row.feedbackAllowed) ?? [];
   return <section className="gcc-panel pilot-panel" aria-label="Pilot en feedback">
     <header className="pilot-head">
-      <div><h2>Pilot &amp; feedback</h2><p className="gcc-note">Meet waar teams vastlopen. Alleen voor instructeurs; heeft geen invloed op score of speeltijd.</p></div>
+      <div><h2>Pilot &amp; feedback</h2><a className="gcc-btn" href="/cinematic/ipad-pilot.html" target="_blank" rel="noreferrer">Praktijktest iPads · checklist</a><p className="gcc-note">Meet waar teams vastlopen. Alleen voor instructeurs; heeft geen invloed op score of speeltijd.</p></div>
       <div className="gcc-row">
         <button type="button" className="gcc-btn" disabled={loading} onClick={() => void load()}>Vernieuwen</button>
         {report && <><a className="gcc-btn" href={`/api/sessions/${sessionId}/pilot?format=csv`}>Pilot CSV</a><a className="gcc-btn" href={`/api/sessions/${sessionId}/pilot?format=tasks`}>Opdrachten CSV</a></>}

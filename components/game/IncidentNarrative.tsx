@@ -4,6 +4,7 @@ import type { Speech, StoryState } from "@/lib/game/story";
 import { CASE_OBJECTIVE, CASE_REFERENCE, caseProgress, incidentChoice, maraMidpoint, maraEnding, sceneContext, type CaseOutcome } from "@/lib/game/narrative";
 import { asSector } from "@/lib/game/sector";
 import { useSector } from "./SectorSkin";
+import { CinematicFilm } from "./CinematicFilm";
 
 export function MaraMessage({message}:{message:string}) {
   const sector=useSector();
@@ -45,7 +46,7 @@ export function NarrativeCue({scene}:{scene:Speech}) {
   if(!context)return null;
   const {chapter,discovery}=context;
   return <div className={`eth-story-cue${discovery?" eth-discovery":""}`}>
-    <small>{discovery?"Dossier bijgewerkt":"Jullie onderzoeksvraag"}</small>
+    <small>{discovery?<><span className="eth-discovery-check" aria-hidden="true">✓</span> Dossier bijgewerkt</>:"Jullie onderzoeksvraag"}</small>
     <strong>{asSector(sector,discovery?chapter.finding:chapter.question)}</strong>
     <p>{asSector(sector,discovery?chapter.next:chapter.purpose)}</p>
     {discovery&&scene.learn&&<div className="eth-story-learn"><b>Op jullie eigen werk</b><p>{asSector(sector,scene.learn.voorkom)}</p>
@@ -72,6 +73,7 @@ export function RestoreCine({ score, outcome, confirmed, training, onDone }: {
       <p className="eth-epilogue-status">{restored?"Dreiging beheerst · herstel gecontroleerd":"Dreiging niet volledig beëindigd"}</p>
       <div className="eth-epilogue-metrics"><span><strong>{score}</strong> punten</span><span><strong>{confirmed}/6</strong> bevestigde bevindingen</span></div>
       <MaraMessage message={maraEnding(outcome,confirmed)}/>
+      {restored&&<CinematicFilm id="ending"/>}
       <button className="m6-go" type="button" onClick={onDone}>{training?"Naar de nameting":"Naar het rapport"}</button>
     </section>
   );

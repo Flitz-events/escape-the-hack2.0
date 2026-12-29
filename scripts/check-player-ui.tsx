@@ -216,3 +216,8 @@ const modules=renderToStaticMarkup(<Seals busy={false} inventory={[]} onSolve={n
 assert.ok(modules.includes("Perimeter")&&modules.includes("Trace")&&modules.includes("Lockout")&&!modules.includes("<select"));
 assert.ok(settings.includes("Achtergrondmuziek")&&settings.includes("Gesproken uitleg")&&settings.includes('type="range"'));
 console.log("NJ moodboard markup: seven destinations, three-pane investigation, documents, camera wall, separate audio and visual modules");
+
+assert.ok(briefing.includes("Filmische openingsmontage")&&briefing.includes("30 sec")&&briefing.includes("optioneel"));
+assert.ok(ending.includes("Nexora na het herstel")&&!unresolved.includes("Nexora na het herstel"));
+assert.ok(camera.includes("Vergelijk twee tijdstippen")&&camera.includes("Bekijk dit camerabeeld groot")&&camera.includes("gesimuleerde beelden"));
+console.log("Cinematic presentation markup ok — optional silent film, success-only epilogue, CCTV comparison and enlargement");

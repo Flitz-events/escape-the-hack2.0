@@ -290,7 +290,7 @@ export function OriginPrologue({
           <button type="button" onClick={() => { sessionStorage.setItem(`eth-origin-${code}`, "skip"); currentScene.current = undefined; setIndex(PROLOGUE_SCENES.length); onSeen("skip"); }}>Naar Mara</button>
         </span>
       </header>
-      <div className="og-stage">
+      <div className={`og-stage eth-origin-scene eth-origin-${scene}`}>
         {scene === "brief" && <p className="og-ops-status" aria-hidden="true"><i /> signaal</p>}
         {scene === "brief" && (
           <div className="og-brief">
