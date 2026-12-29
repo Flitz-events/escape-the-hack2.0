@@ -15,3 +15,13 @@ export function missionIndicators(done: number, current: number) {
 export function clockTone(remaining: number) {
   return remaining < 120 ? "late" : remaining < 600 ? "warn" : "normal";
 }
+
+/** A pasted team code may contain spaces or printed separators. Do not repair
+ * other characters or silently truncate an invalid code. */
+export function normalizeTeamCode(value: string) {
+  return value.toUpperCase().replace(/[\s-]+/g, "");
+}
+
+export function validTeamCode(value: string) {
+  return /^[A-Z0-9]{4,12}$/.test(normalizeTeamCode(value));
+}

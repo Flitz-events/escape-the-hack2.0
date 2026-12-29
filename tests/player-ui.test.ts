@@ -42,3 +42,22 @@ test("de neutrale opgenomen stemtest is als lokale audio beschikbaar",()=>{
   const file=sceneVoice("soundcheck");
   assert.ok(file&&existsSync("public"+file));
 });
+
+import { normalizeTeamCode, validTeamCode } from "../lib/game/player-ui";
+import { questionStepAction } from "../lib/game/guided-ui";
+test("geplakte teamcodes werken met hoofdletters, spaties en koppeltekens",()=>{
+  assert.equal(normalizeTeamCode(" abcd - 2345 "),"ABCD2345");
+  assert.ok(validTeamCode("abcd-2345"));
+  assert.equal(validTeamCode("ABCD!2345"),false);
+  assert.equal(validTeamCode("ABCDEFGHIJKLMNOP"),false);
+  assert.equal(validTeamCode("   "),false);
+});
+test("stapsgewijze vragen maken onderscheid tussen navigeren en indienen",()=>{
+  assert.deepEqual(questionStepAction(0,[false,true]),{kind:"next",count:1,enabled:false});
+  assert.deepEqual(questionStepAction(0,[true,false]),{kind:"next",count:1,enabled:true});
+  assert.deepEqual(questionStepAction(1,[true,false]),{kind:"review",count:1,enabled:false});
+  assert.deepEqual(questionStepAction(1,[true,true]),{kind:"review",count:2,enabled:true});
+  assert.deepEqual(questionStepAction(2,[true,false]),{kind:"missing",count:1,enabled:true});
+  assert.deepEqual(questionStepAction(2,[true,true]),{kind:"submit",count:2,enabled:true});
+  assert.deepEqual(questionStepAction(0,[]),{kind:"submit",count:0,enabled:false});
+});
