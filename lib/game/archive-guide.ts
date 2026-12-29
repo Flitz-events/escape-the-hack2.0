@@ -25,8 +25,8 @@ export function archiveFilled(pins: ArchivePin[]) {
 
 export const archiveQuestions: Record<(typeof claims)[number]["id"],string> = {
   who: "Wie leidt Nexora Day? Welke bron vertelt dat?",
-  where: "Waar vindt Nexora Day plaats? Welke bron helpt jullie dat ontdekken?",
-  vendor: "Welke partner helpt met de opbouw? Welke bron vertelt dat?",
+  where: "Welke evenementenfoto hoort bij het locatieonderzoek? Zoek de foto van de opbouw, niet het draaiboek.",
+  vendor: "Welk bedrijfsbericht vertelt welke partner helpt met de opbouw?",
   leak: "Wie deelde te veel informatie? Zoek het bericht waarin interne details zichtbaar zijn.",
   trust: "Waarom is een e-mail namens een partner geloofwaardig? Zoek de openbare partnervermelding.",
   public: "Welk bericht is expliciet voor iedereen openbaar, maar bevat geen bedrijfsinformatie?",

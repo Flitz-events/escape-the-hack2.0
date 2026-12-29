@@ -46,7 +46,7 @@ export function ArchivePuzzle({solved,busy,onSolve}:{solved:boolean;busy:boolean
     <header className="eth-archive-head">
       <div><p className="kicker">NORA · Wat wist KADE?</p>
         <h2>{review?"Controleer jullie zes verbanden":skin(archiveQuestions[question.id])}</h2>
-        <p>{review?"Bekijk jullie keuzes en pas ze aan als dat nodig is.":"KADE gebruikte openbare informatie. Zoek de bron die deze vraag beantwoordt."}</p></div>
+        <p>{review?"Bekijk jullie keuzes en pas ze aan als dat nodig is.":"Kies per vraag één bron. Meerdere bronnen kunnen hetzelfde vertellen; let op het gevraagde brontype."}</p></div>
       <div className="eth-archive-counter"><strong>{filled}/6 gekoppeld</strong><progress value={filled} max={claims.length} aria-label="Bronnen gekoppeld"/><span>{review?"Controle":"Vraag "+(index+1)+" van "+claims.length}</span></div>
     </header>
     <div className="eth-archive-scroll" ref={scroll}>
@@ -56,7 +56,7 @@ export function ArchivePuzzle({solved,busy,onSolve}:{solved:boolean;busy:boolean
       </ol> : open ? <div className="eth-archive-source">
         <button type="button" className="btn" onClick={()=>setSelected(null)}>← Alle bronnen</button>
         <Mission1SourceContent source={open}/>
-        {unavailable && <p role="status">Deze bron is al aan een andere vraag gekoppeld. Kies een andere bron of wijzig de eerdere koppeling.</p>}
+        {unavailable && <p role="status">Deze bron is al gekoppeld aan een andere vraag. Bekijk jullie koppelingen of kies een bron van het gevraagde type.</p>}
       </div> : <><nav className="eth-source-filters" aria-label="Filter bronnen op soort">{filters.map(item=><button type="button" key={item.id} className="btn" aria-pressed={filter===item.id} onClick={()=>setFilter(item.id)}>{item.label} <small>{ordered.filter(s=>item.id==="all"||s.kind===item.id).length}</small></button>)}</nav><div className="eth-archive-grid">
         {ordered.filter(source=>filter==="all"||source.kind===filter).map(source=>{
           const other = pins.some(pin=>pin.id===source.id&&pin.claim!==question.id);

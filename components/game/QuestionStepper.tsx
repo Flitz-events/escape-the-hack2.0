@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useRef, useId, type ReactNode } from "react";
-import { firstMissingStep, questionStepAction } from "@/lib/game/guided-ui";
+import { firstMissingStep, questionStepAction, questionReviewLabel } from "@/lib/game/guided-ui";
 
 export type QuestionStep={label:string;summary:string;filled:boolean;content:ReactNode};
 export function QuestionStepper({steps,submitLabel,busy,solved,onSubmit}:{steps:QuestionStep[];submitLabel:string;busy:boolean;solved:boolean;onSubmit:()=>void}) {
@@ -11,6 +11,7 @@ export function QuestionStepper({steps,submitLabel,busy,solved,onSubmit}:{steps:
   const filled=steps.map(step=>step.filled);
   const action=questionStepAction(index,filled);
   const count=action.count;
+  const reviewLabel=questionReviewLabel(index,filled);
   const ready=count===steps.length;
   const helpId=useId();
   const missing=steps.length-count;
@@ -49,7 +50,7 @@ export function QuestionStepper({steps,submitLabel,busy,solved,onSubmit}:{steps:
       {action.kind==="submit"?<button className="btn btn-mint" type="button" disabled={busy||solved||!action.enabled} onClick={onSubmit}>{busy?"Bezig met indienen…":submitLabel}</button>:
         action.kind==="missing"?<button className="btn btn-mint" type="button" disabled={busy} onClick={()=>setIndex(firstMissingStep(filled))}>Naar eerste open vraag</button>:
           <button className="btn btn-mint" type="button" disabled={busy||!action.enabled} aria-describedby={!action.enabled?helpId:undefined} onClick={()=>setIndex(index+1)}>{action.kind==="review"?"Bekijk jullie keuzes":"Volgende vraag"}</button>}
-      {!review&&count>0&&(action.kind!=="review"||!action.enabled)&&<button className="btn btn-ghost" type="button" disabled={busy} onClick={()=>setIndex(steps.length)}>Bekijk jullie keuzes</button>}
+      {reviewLabel&&<button className="btn btn-ghost" type="button" disabled={busy} onClick={()=>setIndex(steps.length)}>{reviewLabel}</button>}
       {!review&&!action.enabled&&<small id={helpId} style={{flexBasis:"100%",color:"#c5deeb"}}>Kies eerst een antwoord om verder te gaan.</small>}
     </footer>
   </section>;
