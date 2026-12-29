@@ -856,3 +856,13 @@
 @keyframes eth-cine-dossier{from{transform:translateY(4px);opacity:.65}to{transform:none;opacity:1}}
 @keyframes eth-cine-finale{from{transform:scale(.78);opacity:.5}to{transform:none;opacity:1}}
 @media(max-height:700px){.eth-film-box video{max-height:180px}}
+
+/* Clear live connection confirmation and next action on landscape tablets. */
+.eth-control-brand .eth-connection{display:inline-flex!important;align-items:center;gap:5px;font-size:10px;line-height:1.1;color:#94e5b7}
+.eth-connection i{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0}
+.eth-control-brand .eth-connection.pending{color:#ffd27c}
+.eth-control-brand .eth-connection.offline{color:#f3a5a9}
+.eth-office-next-label{color:#a7eaff!important;font-size:11px!important}
+.eth-player-offline{border-color:#d29952!important;background:#241d17!important}
+.eth-control-help{min-width:52px}
+@media(min-width:900px) and (max-width:1190px){.eth-controlbar .eth-control-btn{padding-inline:7px}.eth-control-brand .eth-connection{font-size:10px}}

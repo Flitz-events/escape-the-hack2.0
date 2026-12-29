@@ -45,7 +45,7 @@ export const puzzles: { id: string; chapterId: number; title: string; brief: str
   { id: "ch1-nodes", chapterId: 1, title: "Onderzoeksbord", brief: "Koppel de bewijsstukken aan de vragen op het bord.", bridge: "" },
   { id: "ch1-ports", chapterId: 1, title: "recon-nexora.zip", brief: "Reconstrueer wat KADE wist voordat hij een leveranciersnaam gebruikte.", bridge: "" },
   { id: "ch2-acrostic", chapterId: 2, title: "De afzender", brief: "Wijs het bericht aan dat niet van Helix Events komt, en onderbouw dat met minstens twee bronnen.", bridge: "" },
-  { id: "ch2-meta", chapterId: 2, title: "De bijlage", brief: "Vergelijk de bijlage met de eerdere planning en markeer wat het bestand riskant maakte.", bridge: "" },
+  { id: "ch2-meta", chapterId: 2, title: "De bijlage", brief: "Vergelijk de twee documenten. Tik op relevante verschillen in de nieuwe bijlage.", bridge: "" },
   { id: "ch2-timeline", chapterId: 2, title: "De nachtlog", brief: "Zet de voorbereiding van die nacht op volgorde. De tijden staan in de log.", bridge: "" },
   { id: "ch2-trace", chapterId: 2, title: "Het exportspoor", brief: "Bevestig welke export het dok verliet, met de log en de bijlage.", bridge: "" },
   { id: "ch3-logic", chapterId: 3, title: "De sessie", brief: "Vergelijk de verkeerslog en markeer de sessie die afwijkt, met minstens twee aanwijzingen.", bridge: "" },
@@ -68,7 +68,7 @@ export const puzzles: { id: string; chapterId: number; title: string; brief: str
 /** Wat het team moet doen, zonder het antwoord. De actieregel noemt alleen de handeling. */
 export const puzzleCues: Record<string, { text: string; action: string }> = {
   "ch1-bays": {
-    text: "Bekijk één vraag tegelijk. Open een bron, lees de informatie en kies Bron koppelen. Controleer aan het eind de zes koppelingen en kies Verbanden indienen.",
+    text: "Bekijk één vraag tegelijk. Open een bron, lees de informatie en kies Koppel aan dossier. Controleer aan het eind de zes koppelingen en kies Verbanden indienen.",
     action: "Kies een bron bij deze vraag",
   },
   "ch1-login": {
@@ -88,7 +88,7 @@ export const puzzleCues: Record<string, { text: string; action: string }> = {
     action: "Vergelijk de e-mailadressen",
   },
   "ch2-meta": {
-    text: "Vergelijk de bijlage met de eerdere planning en markeer wat het bestand riskant maakte. Druk daarna op Verschillen vastleggen.",
+    text: "Vergelijk de bijlage met de eerdere planning en markeer wat het bestand riskant maakte. Druk daarna op Verschillen opslaan.",
     action: "Vergelijk, daarna vastleggen",
   },
   "ch2-timeline": {
@@ -160,7 +160,7 @@ export const puzzleCues: Record<string, { text: string; action: string }> = {
     action: "Bevestig, daarna verbreken",
   },
   seals: {
-    text: "Kies voor ieder systeem het passende eerder gevonden bewijsstuk. Druk daarna op Systemen vastzetten.",
+    text: "Tik een eerder gevonden bewijsstuk aan en plaats het bij het passende systeem. Druk daarna op Systemen vastzetten.",
     action: "Koppel, daarna vastzetten",
   },
   "backup-check": {
@@ -168,7 +168,7 @@ export const puzzleCues: Record<string, { text: string; action: string }> = {
     action: "Vink af, daarna vastleggen",
   },
   shutdown: {
-    text: "Kies per stap een eerder gevonden bewijsstuk, in de volgorde waarin jullie het vonden. Druk op Bevestig afsluiten.",
+    text: "Tik een bewijsstuk aan en plaats het op de juiste plek in de afsluitvolgorde. Druk op Bevestig afsluiten.",
     action: "Zet in volgorde, daarna afsluiten",
   },
 };

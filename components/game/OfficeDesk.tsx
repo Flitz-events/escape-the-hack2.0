@@ -128,7 +128,7 @@ export function OfficeDesk({
 
   useEffect(() => {
     if (!restored) return;
-    localStorage.setItem(`eth-office-${teamCode}`, JSON.stringify({ desk: app, mailOpen, briefed, seen, dossier, marks, noticed, readMail, startedAt }));
+    try{localStorage.setItem(`eth-office-${teamCode}`, JSON.stringify({ desk: app, mailOpen, briefed, seen, dossier, marks, noticed, readMail, startedAt }));}catch{/* optional device cache */}
   }, [restored, teamCode, app, mailOpen, briefed, seen, dossier, marks, noticed, readMail, startedAt]);
 
   useEffect(() => {
@@ -251,8 +251,8 @@ export function OfficeDesk({
     <section className="eth-office-guide eth-office-guide-v2" aria-label="NORA kantooronderzoek">
       <span className="eth-nora-avatar" aria-hidden="true">N</span>
       <div><p className="kicker">NORA</p><strong>{nextOffice}</strong>
-      <small>{ready ? "Er is een nieuw bericht beschikbaar." : `${Math.min(completedTasks,3)}/3 bronnen bekeken · kies zelf een bron`}</small></div>
-      {app!==nextApp&&<button type="button" className="btn eth-office-next" onClick={goNextOffice}>{ready?"Open nieuwe mail":"Bekijk bron"}</button>}
+      <small>{ready ? "Er is een nieuw bericht beschikbaar." : `${Math.min(completedTasks,3)}/3 benodigde bronnen bekeken`}</small></div>
+      <button type="button" className="btn eth-office-next" onClick={goNextOffice}>{ready?"Open nieuwe mail":"Open deze bron"}</button>
     </section>
   );
   if(app==="home")return <OfficeHome guide={officeGuide} nextApp={nextApp} mailCue={mailCue} dossierCount={dossier.length} onOpen={openApp}/>;
@@ -307,6 +307,7 @@ export function OfficeHome({guide,nextApp,mailCue,dossierCount,onOpen}:{guide:Re
           {officeApps.map(item=><button key={item.id} className={`eth-office-tile${item.id===nextApp?" next":""}`} type="button" onClick={()=>onOpen(item.id)} aria-label={item.label+(item.id===nextApp?" · volgende bron":"")}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={item.icon}/></svg>
             <strong>{item.label}</strong>
+            {item.id===nextApp&&!mailCue&&<small className="eth-office-next-label">Volgende bron</small>}
             {item.id==="outlook"&&mailCue&&<span className="eth-office-notification">Nieuw bericht</span>}
             {item.id==="dossier"&&dossierCount>0&&<small>{dossierCount} bewaard</small>}
           </button>)}

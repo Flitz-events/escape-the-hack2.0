@@ -39,6 +39,7 @@ import { IncidentCasebook, RestoreCine } from "./IncidentNarrative";
 import { confirmedTaskAdvance } from "@/lib/game/experience";
 import { caseChapters, caseProgress } from "@/lib/game/narrative";
 import { countRejection, taskLearning } from "@/lib/game/task-coach";
+import { createTransportGate, readQueuedActions, enqueueAction, transientStatus, retryWaitMs, submissionKey, confirmedBySnapshot, belongsToSession, currentSnapshot, isWritePath, type QueuedAction } from "@/lib/game/client-transport";
 import "./lobby.css";
 import "./player-ui.css";
 
@@ -56,7 +57,9 @@ export function PlayApp({ code }: { code: string }) {
   const [reportOpen, setReportOpen] = useState(false);
   const [dossierView,setDossierView] = useState<"story"|"files">("story");
   const [evalOpen, setEvalOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [writing, setBusy] = useState(false);
+  const [pendingCount,setPendingCount]=useState(0);
+  const busy=writing||pendingCount>0;
   const [fileId, setFileId] = useState<string | null>(null);
   const [mode, setMode] = useState<"puzzle" | "file">("puzzle");
   const [rail, setRail] = useState<"mission" | "evidence" | null>(null);
@@ -85,65 +88,134 @@ export function PlayApp({ code }: { code: string }) {
   const originSync = useRef(false);
   const originWrites = useRef<Promise<unknown>>(Promise.resolve());
   const pulling = useRef(false);
+  const sending=useRef(false);
+  const transport=useRef(createTransportGate());
+  const snapshotRef=useRef<PlaySnapshot|null>(null);
+  const pendingRef=useRef<QueuedAction[]>([]);
+  const retryAt=useRef(0);
+
+  const saveQueue=useCallback((items:QueuedAction[])=>{
+    pendingRef.current=items;
+    setPendingCount(items.length);
+    try {
+      if(items.length)localStorage.setItem(`eth-queue-${code}`,JSON.stringify(items));
+      else localStorage.removeItem(`eth-queue-${code}`);
+    } catch { /* The in-memory queue is still available while this screen is open. */ }
+  },[code]);
+
+  async function request(url:string,init?:RequestInit){
+    const controller=new AbortController();
+    const timer=window.setTimeout(()=>controller.abort(),10000);
+    try {
+      const response=await fetch(url,{...init,signal:controller.signal});
+      let data:any=null;
+      try{data=await response.json();}catch{if(response.ok)throw new Error("Onvolledige serverreactie");}
+      return {response,data};
+    }finally{window.clearTimeout(timer);}
+  }
 
   const apply = useCallback((next: PlaySnapshot) => {
+    if(!currentSnapshot(snapshotRef.current,next))return;
+    snapshotRef.current=next;
     setSnap(next);
-    synced.current = Date.now();
-    try { localStorage.setItem(`eth-snap-${code}`, JSON.stringify(next)); } catch { /* cached progress is optional */ }
+    synced.current=Date.now();
+    try {
+      localStorage.setItem(`eth-snap-${code}`, JSON.stringify(next));
+      localStorage.setItem(`eth-snap-received-${code}`,String(synced.current));
+    } catch { /* cached progress is optional */ }
     setOffline(false);
     setError(null);
   }, [code]);
 
   const pull = useCallback(async () => {
-    if(pulling.current)return;
+    if(pulling.current||sending.current||Date.now()<retryAt.current)return;
     pulling.current=true;
     try {
-      const response = await fetch(`/api/play/${code}`, { cache: "no-store" });
-      const data = await response.json();
-      if (!response.ok) {
-        if (response.status >= 500 || response.status === 429) { setOffline(true); return; }
-        setError(data.error ?? "Code niet herkend.");
-        return;
-      }
-      apply(data);
-      const key = `eth-queue-${code}`;
-      const queued = localStorage.getItem(key);
-      if (queued) {
-        const items = JSON.parse(queued) as { url: string; body: unknown }[];
-        const pending: { url: string; body: unknown }[] = [];
-        for (const item of items) {
-          try {
-            const retry = await fetch(item.url, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(item.body),
-            });
-            if (!retry.ok && (retry.status >= 500 || retry.status === 429)) pending.push(item);
-          } catch {
-            pending.push(item);
+      await transport.current.run(async()=>{
+        const {response,data}=await request(`/api/play/${code}`,{cache:"no-store"});
+        if (!response.ok) {
+          if (transientStatus(response.status)) {
+            retryAt.current=Date.now()+retryWaitMs(response.headers.get("Retry-After"));
+            setOffline(true);return;
           }
+          if(response.status===404){snapshotRef.current=null;setSnap(null);setOffline(false);try{localStorage.removeItem(`eth-snap-${code}`);}catch{}}
+          setError(data?.error ?? "Code niet herkend.");return;
         }
-        if (pending.length) localStorage.setItem(key, JSON.stringify(pending));
-        else localStorage.removeItem(key);
-        const again = await fetch(`/api/play/${code}`, { cache: "no-store" });
-        if (again.ok) apply(await again.json());
-      }
+        if(!data?.ok)throw new Error("Geen geldige spelstand");
+        apply(data);
+        let latest=snapshotRef.current!;
+        while(pendingRef.current.length){
+          const item=pendingRef.current[0];
+          if(!belongsToSession(item,latest)){
+            saveQueue(pendingRef.current.slice(1));
+            setNote("Een oudere invoer hoort niet bij deze sessie en is niet opnieuw verstuurd.");
+            continue;
+          }
+          // An already recorded action (e.g. response lost after saving) needs no replay.
+          const already=confirmedBySnapshot(item,latest);
+          if(!already&&latest.session.status==="paused")break;
+          if(!already){
+            const result=await request(`/api/play/${code}/${item.path}`,{
+              method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(item.body),
+            });
+            if(transientStatus(result.response.status)){
+              retryAt.current=Date.now()+retryWaitMs(result.response.headers.get("Retry-After"));
+              setOffline(true);break;
+            }
+            const received=result.data?.snapshot??(result.data?.team?result.data:null);
+            if(received){apply(received);latest=snapshotRef.current!;}
+            if(!result.response.ok){
+              if(latest.session.status==="paused")break;
+              setNote(result.data?.error??"De server heeft jullie invoer niet bevestigd. Controleer de huidige opdracht.");
+              const key=submissionKey(item.path,item.body);
+              if(key&&(result.response.status===422||(item.path==="story"&&result.response.status===400&&latest.session.status==="live"))){
+                setRejection(prev=>({...countRejection(prev,key),text:result.data?.error??"Bekijk de opdracht en probeer het opnieuw."}));
+              }
+              saveQueue(pendingRef.current.slice(1));continue;
+            }
+            if(!received)throw new Error("Onvolledige serverreactie");
+            if(typeof result.data?.feedback==="string"){
+              const body=item.body as {id?:string};
+              if(body?.id)setFeedback({id:body.id,text:result.data.feedback});
+            }
+          }
+          let rest=pendingRef.current.slice(1);
+          // The team explicitly clicked Onderzoek starten. Finish the already-viewed incident
+          // when its breach request was saved while the device had no connection.
+          if(item.path==="breach"&&latest.phase==="crisis"){
+            // Preserve any other queued actions behind the incident.
+            if(!latest.story.scenes.includes("incident"))rest=[{path:"story",body:{scene:"incident"},sessionId:latest.session.id},...pendingRef.current.slice(1).filter(action=>!(action.path==="story"&&(action.body as {scene?:string})?.scene==="incident"))];
+            try{sessionStorage.removeItem(`eth-hack-${code}`);sessionStorage.removeItem(`eth-cine-${code}`);}catch{}
+            setCine(false);setCineResume(false);starting.current=false;
+          }
+          saveQueue(rest);
+          const confirmedKey=submissionKey(item.path,item.body);
+          if(confirmedKey)setRejection(prev=>prev?.key===confirmedKey?null:prev);
+          setNote("Verbinding hersteld · invoer bevestigd door de spelserver.");
+        }
+      });
     } catch {
       setOffline(true);
+      retryAt.current=Date.now()+2500;
     } finally { pulling.current=false; }
-  }, [apply, code]);
+  }, [apply, code,saveQueue]);
 
   useEffect(() => {
-    const cached = localStorage.getItem(`eth-snap-${code}`);
-    if (cached) {
-      try {
-        const parsed = JSON.parse(cached) as PlaySnapshot;
-        if (parsed.story) setSnap(parsed);
-      } catch { /* oude cache negeren */ }
-    }
+    try{
+      saveQueue(readQueuedActions(localStorage.getItem(`eth-queue-${code}`),code));
+      const cached=localStorage.getItem(`eth-snap-${code}`);
+      if(cached){
+        const parsed=JSON.parse(cached) as PlaySnapshot;
+        if(parsed.story&&parsed.awareness&&parsed.session&&Array.isArray(parsed.puzzles)){
+          snapshotRef.current=parsed;setSnap(parsed);setOffline(true);
+          const received=Number(localStorage.getItem(`eth-snap-received-${code}`));
+          synced.current=Number.isFinite(received)&&received>0?Math.min(Date.now(),received):Date.now();
+        }
+      }
+    }catch{ /* Device cache is optional. */ }
     setAudio(soundOn());
     try { setReading(readingSize(localStorage.getItem("eth-reading-size"))); } catch { /* device setting is optional */ }
-    setAlertsSeen(sessionStorage.getItem(`eth-m6-alerts-${code}`) === "1");
+    try{setAlertsSeen(sessionStorage.getItem(`eth-m6-alerts-${code}`) === "1");}catch{}
     try {
       const stored = JSON.parse(localStorage.getItem(`eth-inbox-${code}`) || "[]") as string[];
       if (Array.isArray(stored)) setDismissedHints(stored.filter((item) => typeof item === "string"));
@@ -152,11 +224,15 @@ export function PlayApp({ code }: { code: string }) {
     void pull();
     const poll = window.setInterval(() => void pull(), 2500);
     const tick = window.setInterval(() => setNow(Date.now()), 1000);
+    const reconnect=()=>void pull();
+    const visible=()=>{if(document.visibilityState==="visible")reconnect();};
+    window.addEventListener("online",reconnect);document.addEventListener("visibilitychange",visible);
     return () => {
+      window.removeEventListener("online",reconnect);document.removeEventListener("visibilitychange",visible);
       window.clearInterval(poll);
       window.clearInterval(tick);
     };
-  }, [code, pull]);
+  }, [code, pull,saveQueue]);
 
   useEffect(() => {
     if (cine) sessionStorage.setItem(`eth-cine-${code}`, "1");
@@ -259,56 +335,60 @@ export function PlayApp({ code }: { code: string }) {
   }, [snap?.finished]);
 
   async function send(path: string, body: unknown) {
+    if(!isWritePath(path)||sending.current)return false;
+    const queued:QueuedAction={path,body,sessionId:snapshotRef.current?.session.id};
+    if(pendingRef.current.length){
+      if(path==="origin")saveQueue(enqueueAction(pendingRef.current,queued));
+      setNote("Jullie eerdere invoer wacht op bevestiging. Laat dit scherm open.");
+      return false;
+    }
+    sending.current=true;
     playClick();
     setBusy(true);
     setNote(null);
-    const before = snap?.progress.solved ?? 0;
-    const beforeStory = snap?.story ?? emptyStory();
-    const submitted = body && typeof body === "object" ? body as Record<string,unknown> : {};
-    const actionKey = path==="solve" ? String(submitted.puzzleId ?? "") : path==="story" ? (submitted.social ? "social" : submitted.backup ? "backup" : String(submitted.finale ?? "")) : "";
     try {
-      const response = await fetch(`/api/play/${code}/${path}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+      return await transport.current.run(async()=>{
+        const before=snapshotRef.current?.progress.solved??0;
+        const beforeStory=snapshotRef.current?.story??emptyStory();
+        const actionKey=submissionKey(path,body);
+        const queue=()=>{
+          saveQueue(enqueueAction(pendingRef.current,queued));
+          setOffline(true);
+          setNote("Invoer op dit toestel bewaard. Wacht op bevestiging van de server; stuur dit niet opnieuw.");
+        };
+        try {
+          const {response,data}=await request(`/api/play/${code}/${path}`,{
+            method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),
+          });
+          if(transientStatus(response.status)){
+            retryAt.current=Date.now()+retryWaitMs(response.headers.get("Retry-After"));queue();return false;
+          }
+          if (data?.snapshot) apply(data.snapshot);
+          else if (data?.team) apply(data as PlaySnapshot);
+          if (!response.ok) {
+            setNote(data?.error ?? "De keuze is nog niet opgeslagen. Probeer opnieuw.");
+            if (actionKey && (response.status === 422 || (path === "story" && response.status === 400 && data?.snapshot?.session?.status === "live"))) setRejection(prev => ({...countRejection(prev,actionKey),text:data?.error ?? "Bekijk de opdracht en probeer het opnieuw."}));
+            else { setShaking(true); window.setTimeout(() => setShaking(false), 400); }
+            return false;
+          }
+          if(!data?.snapshot&&!data?.team)throw new Error("Geen geldige spelstand");
+          if(actionKey)setRejection(null);
+          if(typeof data.feedback==="string"&&data.feedback){
+            const id=body&&typeof body==="object"&&"id" in body?String((body as {id:unknown}).id):"";
+            if(id)setFeedback({id,text:data.feedback});
+          }
+          if(path==="rescue"){setNote("Extra hint staat bij de opdracht.");return true;}
+          if(["decision","eval","origin","pulse"].includes(path))return true;
+          const accepted=data.snapshot??(data.team?data:null);
+          const solvedNow=(accepted?.progress?.solved??before)>before;
+          const learned=actionKey&&taskLearning[actionKey];
+          const advanced=actionKey&&accepted&&confirmedTaskAdvance(actionKey,{solved:before,story:beforeStory},{solved:accepted.progress.solved,story:accepted.story??emptyStory()});
+          setNote(advanced&&learned?"Goed gedaan! "+learned:solvedNow?"Goed gedaan! Bewijs vastgelegd.":null);
+          if(advanced||solvedNow)playOk();
+          return true;
+        }catch{retryAt.current=Date.now()+2500;queue();return false;}
       });
-      const data = await response.json();
-      if (data.snapshot) apply(data.snapshot);
-      else if (data.team) apply(data as PlaySnapshot);
-      if (!response.ok) {
-        setNote(data.error ?? "De keuze is nog niet opgeslagen. Probeer opnieuw.");
-        if (actionKey && (response.status === 422 || (path === "story" && response.status === 400 && data.snapshot?.session?.status === "live"))) setRejection(prev => ({...countRejection(prev,actionKey),text:data.error ?? "Bekijk de opdracht en probeer het opnieuw."}));
-        else { setShaking(true); window.setTimeout(() => setShaking(false), 400); }
-        return false;
-      }
-      if(actionKey) setRejection(null);
-      if (typeof data.feedback === "string" && data.feedback) {
-        const id = body && typeof body === "object" && "id" in body ? String((body as { id: unknown }).id) : "";
-        if (id) setFeedback({ id, text: data.feedback });
-      }
-      if (path === "rescue") {
-        setNote("Extra hint staat bij de opdracht.");
-        return true;
-      }
-      if (path === "decision" || path === "eval" || path === "origin" || path === "pulse") return true;
-      const solvedNow = (data.progress?.solved ?? data.snapshot?.progress?.solved ?? before) > before;
-      const learned=actionKey && taskLearning[actionKey];
-      const accepted=data.snapshot ?? (data.team ? data : null);
-      const advanced=actionKey && accepted && confirmedTaskAdvance(actionKey,{solved:before,story:beforeStory},{solved:accepted.progress.solved,story:accepted.story ?? emptyStory()});
-      setNote(advanced && learned ? "Goed gedaan! " + learned : solvedNow ? "Goed gedaan! Bewijs vastgelegd." : null);
-      if (advanced || solvedNow) playOk();
-      return true;
-    } catch {
-      setOffline(true);
-      setNote("Verbinding verbroken. De invoer wordt opnieuw verstuurd zodra het netwerk terug is.");
-      const key = `eth-queue-${code}`;
-      const queue = JSON.parse(localStorage.getItem(key) || "[]") as { url: string; body: unknown }[];
-      queue.push({ url: `/api/play/${code}/${path}`, body });
-      localStorage.setItem(key, JSON.stringify(queue));
-      return false;
-    } finally {
-      setBusy(false);
-    }
+    } finally { sending.current=false;setBusy(false); }
   }
 
   useEffect(() => {
@@ -507,7 +587,7 @@ export function PlayApp({ code }: { code: string }) {
   }
 
   async function enterCrisis() {
-    if (starting.current) return;
+    if (starting.current||pendingRef.current.length) return;
     starting.current = true;
     const ok = await send("breach", { reported });
     if (!ok) {
@@ -543,17 +623,18 @@ export function PlayApp({ code }: { code: string }) {
         clock={clockLabel}
         remaining={remaining}
         rail={rail}
-        help={false}
+        help={Boolean(assist)}
         hintLevel={stagePuzzle?.hintLevel}
-        busy={busy}
+        busy={writing}
         audio={audio}
+        connection={pendingCount>0?"pending":offline?"offline":"online"}
         supportPending={Boolean(snap.support?.request)}
         onSupport={helpRequest&&!cine&&!assist?()=>{setRail(null);setAssistKey(null);setSupportOnly(true);setSettingsOpen(true);}:undefined}
         onHelp={() => { if (assist) { setRail(null); setAssistKey(assist.key); } }}
         onRail={next => { closeFile(); setRail(rail === next ? null : next); }}
         onSettings={() => { closeFile(); setRail(null); setAssistKey(null); setSupportOnly(false);setSettingsOpen(true); }}
       />
-      {offline && <div className="eth-player-offline" role="status"><span><strong>Geen verbinding.</strong> Laat dit scherm open; we proberen automatisch opnieuw te verbinden.</span><button type="button" className="btn" onClick={()=>void pull()}>Opnieuw verbinden</button></div>}
+      {(offline||pendingCount>0) && <div className="eth-player-offline" role="status"><span><strong>{pendingCount>0?"Invoer wacht op bevestiging.":"Verbinding onderbroken."}</strong> {pendingCount>0?"Jullie invoer is op dit toestel bewaard. Wacht tot de server reageert; verstuur niet opnieuw.":"Laat dit scherm open; we verbinden automatisch opnieuw. De weergegeven tijd is indicatief."}</span><button type="button" className="btn" onClick={()=>void pull()}>Verbinding controleren</button></div>}
 
 
       {showPulseBefore && (
