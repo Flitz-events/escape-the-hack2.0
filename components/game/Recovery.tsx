@@ -744,6 +744,7 @@ function RestoreConsole({
       <aside className="m4-pane">
         <header><h2>Systeemstatus</h2></header>
         <div className="m4-side">
+          <div className="eth-restore-meter"><b>Herstelvoortgang</b><progress value={ran ? opened.length : 0} max={restoredItems.length} aria-label="Bestanden bekeken"/><small>{ran ? opened.length : 0} van {restoredItems.length} bestanden bekeken</small></div>
           <div className={`m4-stat ${ran ? "good" : "bad"}`}><span>Bestanden</span><em>{ran ? "Set leesbaar" : "Vergrendeld"}</em></div>
           <div className="m4-stat wait"><span>EDGE</span><em>Beperkt</em></div>
           <div className="m4-stat good"><span>LOG</span><em>Online</em></div>

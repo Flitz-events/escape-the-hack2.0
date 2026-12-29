@@ -50,7 +50,9 @@ export function NarrativeCue({scene}:{scene:Speech}) {
     <p>{asSector(sector,discovery?chapter.next:chapter.purpose)}</p>
     {discovery&&scene.learn&&<div className="eth-story-learn"><b>Op jullie eigen werk</b><p>{asSector(sector,scene.learn.voorkom)}</p>
       <details><summary>Waarom is dit belangrijk?</summary><p>{asSector(sector,scene.learn.hoe)}</p></details></div>}
+    {scene.id==="d2"&&<MaraMessage message="Dank voor het controleren van de leverancier. Onderzoek nu of er nog toegang openstaat."/>}
     {scene.id==="d3"&&<MaraMessage message={maraMidpoint}/>}
+    {scene.id==="d5"&&<MaraMessage message="Dank voor het zorgvuldig onderzoeken van de registraties. Rond de beveiligingscontroles af voordat we de planning vrijgeven."/>}
   </div>;
 }
 
@@ -66,6 +68,7 @@ export function RestoreCine({ score, outcome, confirmed, training, onDone }: {
       {restored&&<div className="m6-safe" aria-hidden>
         {["NEX", "EDGE", "DNS", "AUTH", "VAULT", "LOG"].map((node) => <b key={node}>{node}</b>)}
       </div>}
+      {restored&&<ol className="eth-restore-sequence" aria-label="Bevestigde herstelstappen">{["Ongewenste toegang gesloten","Herstel gecontroleerd","Systemen vrijgegeven"].map((label,i)=><li key={label} style={{animationDelay:`${i*160}ms`}}><span aria-hidden="true">✓</span>{label}</li>)}</ol>}
       <p className="eth-epilogue-status">{restored?"Dreiging beheerst · herstel gecontroleerd":"Dreiging niet volledig beëindigd"}</p>
       <div className="eth-epilogue-metrics"><span><strong>{score}</strong> punten</span><span><strong>{confirmed}/6</strong> bevestigde bevindingen</span></div>
       <MaraMessage message={maraEnding(outcome,confirmed)}/>

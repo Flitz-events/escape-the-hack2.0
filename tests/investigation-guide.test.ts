@@ -29,14 +29,14 @@ test("de voortgang toont geen niet-afgeronde missies als afgerond",()=>{
 });
 
 test("NORA biedt eerder hulp aan beginners en bouwt die op na herhaalde pogingen",()=>{
-  assert.equal(coachLevel("eenvoudig",29,0),0);
-  assert.equal(coachLevel("eenvoudig",30,0),1);
-  assert.equal(coachLevel("eenvoudig",60,0),2);
-  assert.equal(coachLevel("awareness",44,0),0);
-  assert.equal(coachLevel("nis2",45,0),1);
-  assert.equal(coachLevel("escape",119,0),0);
-  assert.equal(coachLevel("escape",120,0),1);
-  assert.equal(coachLevel("escape",240,0),2);
+  assert.equal(coachLevel("eenvoudig",19,0),0);
+  assert.equal(coachLevel("eenvoudig",20,0),1);
+  assert.equal(coachLevel("eenvoudig",40,0),2);
+  assert.equal(coachLevel("awareness",29,0),0);
+  assert.equal(coachLevel("nis2",30,0),1);
+  assert.equal(coachLevel("escape",59,0),0);
+  assert.equal(coachLevel("escape",60,0),1);
+  assert.equal(coachLevel("escape",120,0),2);
   assert.equal(coachLevel("escape",0,1),1);
   assert.equal(coachLevel("escape",0,2),2);
   const once=countRejection(null,"a");
@@ -178,3 +178,4 @@ test("cameranavigatie volgt het geopende fragment en één keuze per camera",asy
   assert.deepEqual(toggleCameraSelection(["b","c"],["a","b"],"b"),["c"]);
   assert.deepEqual(toggleCameraSelection(["b","c"],["a","b"],"z"),["b","c"]);
 });
+

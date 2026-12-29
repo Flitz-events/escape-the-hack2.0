@@ -143,6 +143,7 @@ export function InsiderDesk({
         ) : section === "time" ? (
           <ol className="in-time">
             {puzzleId === "ch5-places" && <li><b>Gebruik deze regels</b><p>Combineer beelden, verklaringen en de onafhankelijke dienstcontrole. Een pas of werkjas alleen bewijst geen identiteit.</p></li>}
+            <li className="eth-camera-crossref"><details><summary>Bekijk camerabeelden naast de registraties</summary><p>Een camera toont een waarneming; een registratie toont een gebeurtenis. Vergelijk beide met de verklaringen.</p><div className="eth-crossref-grid">{wall.flatMap(cam=>cam.stills.map(still=><button type="button" className="btn" key={still.id} onClick={()=>setZoom(still.id)}><img src={still.image} alt={still.caption}/><strong>{cam.place}</strong><small>{still.time} · {still.caption}</small></button>))}</div></details></li>
             {accessRows.map((row) => (
               <li key={`${row.time}-${row.kind}`}>
                 <b>{row.time}</b>

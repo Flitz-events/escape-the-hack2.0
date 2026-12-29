@@ -142,6 +142,7 @@ export function ShutdownDesk({
           <span className="up">LOG online</span>
           <span className={step === "shutdown" ? "up" : "warn"}>{step === "shutdown" ? "Herstel gecontroleerd" : "Herstel open"}</span>
         </div>
+        <div className="eth-finale-meter"><progress value={Math.max(0,actionOrder.indexOf(step))} max={actionOrder.length} aria-label="Afgeronde handelingen"/><small>{Math.max(0,actionOrder.indexOf(step))} van {actionOrder.length} handelingen afgerond</small></div>
         <ol className="eth-finale-progress" aria-label="Vijf stappen van het herstel">{["Sessie kiezen","Verbinding sluiten","Systemen beveiligen","Herstel controleren","Afsluiten"].map((label,index)=><li key={label} aria-current={index===actionOrder.indexOf(step)?"step":undefined} className={index<actionOrder.indexOf(step)?"done":index===actionOrder.indexOf(step)?"now":""}><span>{index<actionOrder.indexOf(step)?"✓":index+1}</span>{label}</li>)}</ol>
         {cue && <p className="m6-cue"><b>Nu doen. </b>{cue.text}</p>}
         {step === "access" && (

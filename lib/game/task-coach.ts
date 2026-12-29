@@ -83,7 +83,7 @@ export function taskPosition(mission: number, key: string): { index: number; tot
 }
 
 export function coachLevel(mode: GameMode, seconds: number, rejections: number): 0 | 1 | 2 {
-  const [first, second] = mode === "eenvoudig" ? [30, 60] : mode === "escape" ? [120, 240] : [45, 90];
+  const [first, second] = mode === "eenvoudig" ? [20, 40] : mode === "escape" ? [60, 120] : [30, 60];
   if (rejections >= 2 || seconds >= second) return 2;
   if (rejections >= 1 || seconds >= first) return 1;
   return 0;
