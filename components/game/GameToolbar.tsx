@@ -4,7 +4,7 @@ import { clockTone, missionIndicators } from "@/lib/game/player-ui";
 
 type Rail = "mission" | "evidence" | null;
 
-export function GameToolbar({ office, finished, team, mission, title, done, score, clock, remaining, rail, help, busy, audio, onHelp, onRail, onSettings, onSupport, supportPending, hintLevel }: {
+export function GameToolbar({ office, finished, team, mission, title, done, score, clock, remaining, rail, help, busy, audio, onHelp, onRail, onSettings, onSupport, supportPending, hintLevel, connection="online" }: {
   office: boolean;
   finished: boolean;
   team: string;
@@ -21,6 +21,7 @@ export function GameToolbar({ office, finished, team, mission, title, done, scor
   onSupport?: () => void;
   supportPending?: boolean;
   hintLevel?:number;
+  connection?:"online"|"offline"|"pending";
   onHelp: () => void;
   onRail: (rail: Exclude<Rail, null>) => void;
   onSettings: () => void;
@@ -32,7 +33,7 @@ export function GameToolbar({ office, finished, team, mission, title, done, scor
         <span className="eth-control-mark" aria-hidden="true" />
         <div>
           <strong>{office ? "NEXORA TECHNOLOGIES" : "ESCAPE THE HACK"}</strong>
-          <small>{team}</small>
+          <small>{team}</small><small className={`eth-connection ${connection}`} aria-label={connection==="online"?"Verbonden met spelserver":connection==="pending"?"Invoer wacht op server":"Geen bevestigde verbinding"}><i aria-hidden="true"/>{connection==="online"?"Online":connection==="pending"?"Invoer wacht":"Offline"}</small>
         </div>
       </div>
       <div className="eth-control-progress">
@@ -49,7 +50,7 @@ export function GameToolbar({ office, finished, team, mission, title, done, scor
       <div className="eth-control-metrics">
         {!office && <div className="eth-control-points"><small>Score</small><strong>{score} <span>pt</span></strong>{activeCrisis&&typeof hintLevel==="number"&&<small>Hint {hintLevel}/3</small>}</div>}
         <div className={`eth-control-clock ${office ? "normal" : clockTone(remaining)}`}>
-          <small>{office ? "Status" : "Resterende tijd"}</small>
+          <small>{office ? "Status" : connection==="online"?"Resterende tijd":"Tijd (indicatief)"}</small>
           <strong className={office ? "" : "mono"}>{clock}</strong>
         </div>
       </div>

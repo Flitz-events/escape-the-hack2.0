@@ -179,7 +179,7 @@ assert.ok(unresolved.includes("SYSTEM COMPROMISED")&&unresolved.includes("Naar h
 console.log("Narrative markup ok — no future answers, Mara, branch-specific epilogue and training route");
 
 const easyCoach=renderToStaticMarkup(<TaskCoach taskKey="ch4-decode" title="Herstel controleren" action="Kies het herstelpunt" mission={4} mode="eenvoudig" counting={false} rejections={0} easySteps={["Aanwijzing één","Aanwijzing twee"]} onOpen={noop}/>);
-assert.ok(easyCoach.includes("Opdracht 5 van 5")&&easyCoach.includes("Gratis aanwijzingen bij deze opdracht")&&easyCoach.includes("Begin hier:"));
+assert.ok(easyCoach.includes("Opdracht 5 van 6")&&easyCoach.includes("Gratis aanwijzingen bij deze opdracht")&&easyCoach.includes("Begin hier:"));
 assert.ok(easyCoach.includes("Aanwijzing één")&&!easyCoach.includes("Aanwijzing twee"));
 const normalCoach=renderToStaticMarkup(<TaskCoach taskKey="ch4-decode" title="Herstel controleren" action="Kies" mission={4} mode="escape" counting={false} rejections={2} easySteps={["Aanwijzing één"]} onOpen={noop}/>);
 assert.ok(normalCoach.includes("Open aanwijzingen")&&!normalCoach.includes("Aanwijzing één"));
@@ -221,3 +221,8 @@ assert.ok(briefing.includes("Filmische openingsmontage")&&briefing.includes("30 
 assert.ok(ending.includes("Nexora na het herstel")&&!unresolved.includes("Nexora na het herstel"));
 assert.ok(camera.includes("Vergelijk twee tijdstippen")&&camera.includes("Bekijk dit camerabeeld groot")&&camera.includes("gesimuleerde beelden"));
 console.log("Cinematic presentation markup ok — optional silent film, success-only epilogue, CCTV comparison and enlargement");
+
+const waiting=renderToStaticMarkup(<GameToolbar {...defaults} connection="pending" />);
+assert.ok(waiting.includes("Invoer wacht")&&waiting.includes("Tijd (indicatief)"));
+assert.match(newOffice,/Volgende bron|Nieuw bericht/);
+console.log("Premium guidance markup: connection state and consistent next action");

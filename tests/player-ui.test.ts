@@ -69,3 +69,47 @@ test("antwoordoverzicht heeft geen twee gelijknamige knoppen op de laatste vraag
   assert.equal(questionReviewLabel(1,[true,true]),null);
   assert.equal(questionReviewLabel(2,[true,false]),null);
 });
+
+import { createTransportGate, readQueuedActions, enqueueAction, transientStatus, retryWaitMs, confirmedBySnapshot, currentSnapshot, type QueuedAction } from "../lib/game/client-transport";
+import { emptyStory } from "../lib/game/story";
+import { emptyAwareness } from "../lib/game/awareness";
+import type { PlaySnapshot } from "../lib/types";
+
+test("transport wacht op een vertraagde poll, schrijft daarna en herstelt na een fout",async()=>{
+  const gate=createTransportGate();
+  const order:string[]=[];
+  let release!:()=>void;
+  const first=gate.run(async()=>{order.push("poll");await new Promise<void>(resolve=>{release=resolve;});order.push("poll klaar");});
+  const second=gate.run(async()=>{order.push("invoer");});
+  await Promise.resolve();
+  assert.deepEqual(order,["poll"]);
+  release();await Promise.all([first,second]);
+  assert.deepEqual(order,["poll","poll klaar","invoer"]);
+  await assert.rejects(gate.run(async()=>{throw new Error("offline");}));
+  assert.equal(await gate.run(async()=>42),42);
+});
+test("lokale acties zijn begrensd tot geldige routes en de teamcode; dezelfde invoer stapelt niet",()=>{
+  const body={puzzleId:"p1",answer:"voorbeeld"};
+  const entries=readQueuedActions(JSON.stringify([{url:"/api/play/TEAM/solve",body},{url:"/api/play/OTHER/solve",body},{url:"https://other.invalid/api/play/TEAM/solve",body},{path:"unknown",body},{path:"hint",body:{level:1},sessionId:"A"}]),"TEAM");
+  assert.deepEqual(entries,[{path:"solve",body},{path:"hint",body:{level:1},sessionId:"A"}]);
+  assert.deepEqual(enqueueAction(entries,entries[1]),entries);
+  assert.deepEqual(readQueuedActions("kapot","TEAM"),[]);
+});
+test("herstel herhaalt bevestigde oplossingen en hints niet en negeert oudere serverstanden",()=>{
+  const snapshot={session:{id:"A"},serverNow:200,phase:"crisis",story:emptyStory(),awareness:emptyAwareness(),events:[],puzzles:[{id:"p1",solved:true,hintLevel:2,coach:[]}]} as unknown as PlaySnapshot;
+  const action:QueuedAction={path:"solve",body:{puzzleId:"p1"},sessionId:"A"};
+  assert.equal(confirmedBySnapshot(action,snapshot),true);
+  assert.equal(confirmedBySnapshot({...action,sessionId:"B"},snapshot),false);
+  assert.equal(confirmedBySnapshot({...action,path:"hint",body:{puzzleId:"p1",level:2}},snapshot),true);
+  assert.equal(confirmedBySnapshot({...action,path:"hint",body:{puzzleId:"p1",level:3}},snapshot),false);
+  assert.equal(confirmedBySnapshot({...action,path:"breach"},snapshot),true);
+  assert.equal(currentSnapshot(snapshot,{...snapshot,serverNow:199}),false);
+  assert.equal(currentSnapshot(snapshot,{...snapshot,serverNow:201}),true);
+});
+test("tijdelijke serverfouten worden opnieuw geprobeerd met begrensde wachttijd",()=>{
+  for(const status of [408,429,500,502,503])assert.equal(transientStatus(status),true);
+  for(const status of [400,401,404,422])assert.equal(transientStatus(status),false);
+  assert.equal(retryWaitMs(null),2500);
+  assert.equal(retryWaitMs("10"),10000);
+  assert.equal(retryWaitMs("999"),60000);
+});

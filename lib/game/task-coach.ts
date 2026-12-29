@@ -3,12 +3,12 @@ import { chapters } from "./content";
 
 /** Free instructions about the interface and approach, not the answer key. */
 export const taskSteps: Record<string, readonly string[]> = {
-  "ch1-bays": ["Lees de vraag bovenaan. Open een bericht uit de beschikbare bronnen.", "Lees de informatie en kies Bron koppelen als die past. Herhaal voor de zes vragen.", "Controleer jullie zes koppelingen en kies Verbanden indienen."],
+  "ch1-bays": ["Kies een vraag op het onderzoeksbord. Open een bericht uit de bronnen.", "Lees de informatie en kies Koppel aan dossier als die past. Herhaal voor de zes vragen.", "Controleer jullie zes koppelingen en kies Verbanden indienen."],
   "ch1-login": ["Vergroot de foto met + en bekijk de details.", "Tik de plekken met informatie aan. Tik nog eens om een markering te wissen.", "Kies Details vastleggen."],
   "ch1-nodes": ["Lees één vraag en zoek het bewijsstuk dat daar bij past.", "Tik het passende bewijsstuk aan en kies Volgende vraag. Herhaal voor alle vragen.", "Kies Bord controleren."],
   "ch1-ports": ["Gebruik de informatie die jullie al hebben verzameld.", "Kies het evenement, de naam en de volgende stap, één vraag tegelijk.", "Kies Reconstructie vastleggen."],
-  "ch2-acrostic": ["Vergelijk het volledige afzenderadres van de berichten met het bekende adres uit het contract.", "Kies een verdacht bericht. Ga naar de tweede vraag en kies minstens twee bewijsbronnen.", "Controleer de antwoorden en kies Conclusie vastleggen."],
-  "ch2-meta": ["Open de vergelijking van de bijlagen.", "Lees wat verschilt; vink de risico's aan in de opdracht.", "Kies Verschillen vastleggen."],
+  "ch2-acrostic": ["Vergelijk het volledige afzenderadres van de berichten met het bekende adres uit het contract.", "Open het verdachte bericht en tik Dit bericht aanwijzen. Kies rechts minstens twee bewijsbronnen.", "Controleer de antwoorden en kies Conclusie vastleggen."],
+  "ch2-meta": ["Open de vergelijking van de bijlagen.", "Tik de relevante verschillen in de nieuwe bijlage aan. Controleer rechts wat gemarkeerd is.", "Kies Verschillen opslaan."],
   "ch2-timeline": ["Open Tijdlijn en lees de tijdstippen in de nachtlog.", "Kies precies drie relevante kaarten, van vroeg naar laat. Niet alle logregels horen bij het incident. Tik opnieuw om een gekozen kaart weg te halen.", "Kies Keten vastleggen."],
   "ch2-trace": ["Lees het nachtlog en kijk welke job daadwerkelijk vertrok.", "Kies één export en minstens twee bewijsregels.", "Kies Spoor bevestigen."],
   "ch3-logic": ["Bekijk de accounts en hun verbindingen. Vergelijk tijdstip, afzender en bestemming.", "Kies één sessie en minstens twee aanwijzingen in het onderzoek.", "Kies Conclusie vastleggen."],
@@ -24,8 +24,8 @@ export const taskSteps: Record<string, readonly string[]> = {
   "ch5-places": ["Vergelijk de tijdlijn, camerabeelden en verklaringen.", "Beantwoord één vraag tegelijk over de plaatsen en de pasregistratie.", "Controleer jullie antwoorden en kies Plekken vastleggen."],
   "ch5-share": ["Lees de deelgeschiedenis en de chat.", "Beantwoord de drie vragen over de wijziging, de opening van het document en het bijbehorende chatbericht.", "Controleer jullie antwoorden en kies Delen vastleggen."],
   "ch5-accuse": ["Lees het document en de deelgeschiedenis.", "Beantwoord de vragen over persoon, document, oorzaak en opzet. Kies ook de bewijsstukken.", "Controleer jullie antwoorden en kies Rapport vastleggen."],
-  "ch6-seals": ["Bekijk de vondsten die jullie al hebben verzameld.", "Kies bij elk systeem het passende bewijsstuk uit de keuzelijst.", "Kies Systemen vastzetten."],
-  "ch6-shutdown": ["Denk terug aan de volgorde van de missies.", "Kies bij elk van de vier stappen een eerder gevonden bewijsstuk uit de keuzelijst.", "Kies Bevestig afsluiten."],
+  "ch6-seals": ["Bekijk de vondsten die jullie al hebben verzameld.", "Tik een bewijsstuk aan en plaats het bij het passende systeem. Slepen mag ook.", "Kies Systemen vastzetten."],
+  "ch6-shutdown": ["Denk terug aan de volgorde van de missies.", "Tik een bewijsstuk aan en plaats het op de juiste plek in de afsluitvolgorde.", "Kies Bevestig afsluiten."],
   access: ["Open de sessiegegevens en vergelijk het gedrag.", "Kies één sessie en minstens twee aanwijzingen.", "Kies Sessie vastleggen."],
   revoke: ["Lees de gevolgen van het intrekken van de gekozen sessie.", "Tik Ik trek deze sessie in.", "Kies Lijn verbreken."],
   "backup-check": ["Bekijk de herstelcontroles en vergelijk ze met de veilige set.", "Vink af wat klopt. Controleer ook de nog open verbinding.", "Kies Controle vastleggen."],
@@ -77,7 +77,7 @@ export const teamPrompts: Record<number, string> = {
 const finaleTasks = ["access", "revoke", "ch6-seals", "backup-check", "ch6-shutdown"];
 
 export function taskPosition(mission: number, key: string): { index: number; total: number } | null {
-  const keys: readonly string[] = mission === 6 ? finaleTasks : [...(chapters.find(c => c.id === mission)?.puzzles ?? []), ...(mission === 4 && key === "backup" ? ["backup"] : [])];
+  const keys: readonly string[] = mission === 6 ? finaleTasks : [...(chapters.find(c => c.id === mission)?.puzzles ?? []), ...(mission === 4 ? ["backup"] : [])];
   const index = keys.indexOf(key);
   return index < 0 ? null : { index: index + 1, total: keys.length };
 }

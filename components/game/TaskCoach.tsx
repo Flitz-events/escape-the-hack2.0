@@ -13,6 +13,7 @@ export function TaskCoach({taskKey, title, action, mission, mode, counting, reje
 }) {
   const sector = useSector();
   const [seconds,setSeconds] = useState(0);
+  const [showEasy,setShowEasy]=useState(mode==="eenvoudig");
   useEffect(() => {
     if (!counting) return;
     const timer = window.setInterval(() => {
@@ -48,7 +49,7 @@ export function TaskCoach({taskKey, title, action, mission, mode, counting, reje
           <span><strong>{supportPending ? "Hulp gevraagd" : "Hulp van NORA"}</strong><small>{helper}</small></span>
         </button>
       </div>
-      {inline&&<details className="eth-inline-guide"><summary>Gratis aanwijzingen bij deze opdracht</summary>
+      {inline&&<details className="eth-inline-guide" open={showEasy} onToggle={event=>setShowEasy(event.currentTarget.open)}><summary>Gratis aanwijzingen bij deze opdracht</summary>
         <StepGuide key={taskKey} label="NORA · extra hulp" steps={easySteps.map(step=>asSector(sector,step))}/>
       </details>}
     </div>
