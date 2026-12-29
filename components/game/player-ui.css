@@ -203,7 +203,7 @@
 .brief-app.os-shell.os-in.has-bar { grid-template-rows:auto auto minmax(0,1fr) auto; }
 .brief-app.os-shell.os-in .brief-stage { overflow:hidden; }
 .brief-app.os-shell.os-in .eth-office-guide { margin:4px 10px; }
-.eth-briefing-start { position:sticky;bottom:0;z-index:2;box-shadow:0 -4px 16px #08121f; }
+.eth-briefing-start { position:static; margin-bottom: max(8px, env(safe-area-inset-bottom)); }
 .eth-briefing-video video { max-height:41dvh; }
 .eth-archive-source :is(.m1-photo,.m1-paper,.m1-memo,.m1-social,.m1-partner) img { max-height:340px;object-fit:contain; }
 .eth-archive-source .m1-paper { color:#172f42; }

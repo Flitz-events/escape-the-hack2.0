@@ -43,3 +43,10 @@ export function questionStepAction(index: number, filled: readonly boolean[]) {
     count, enabled: filled[index] === true,
   };
 }
+
+/** A secondary review must remain distinct from the final question's primary action. */
+export function questionReviewLabel(index:number,filled:readonly boolean[]) {
+  const action=questionStepAction(index,filled);
+  if(index>=filled.length || action.count===0 || (action.kind==="review"&&action.enabled))return null;
+  return action.kind==="review"?"Bekijk ingevulde antwoorden":"Bekijk jullie keuzes";
+}

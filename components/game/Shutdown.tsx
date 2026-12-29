@@ -75,7 +75,7 @@ export function FinaleAlerts({ audio, onDone }: { audio: boolean; onDone: () => 
   return (
     <div className="m6-open">
       {shown.map((item) => <p key={item}>{item}</p>)}
-      {ready && <button className="m6-go" type="button" onClick={onDone}>Crisis openen</button>}
+      {ready && <button className="m6-go" type="button" onClick={onDone}>Bekijk de finale</button>}
     </div>
   );
 }
@@ -416,7 +416,7 @@ function TokenAssignment({label,value,inventory,onChange}:{label:string;value:st
 function Seals({busy,inventory,onSolve}:{busy:boolean;inventory:Token[];onSolve:(payload:unknown)=>void}){
   const [placed,setPlaced]=useDraft<Record<string,string>>("seal-placed",{});
   const ready=sealNodes.every(node=>inventory.some(token=>token.id===placed[node.id]));
-  const descriptions:Record<string,string>={perimeter:"Beveiliging van de buitenkant",trace:"Bewijs van de export",lockout:"Toegang blokkeren"};
+  const descriptions:Record<string,string>={perimeter:"Randbeveiliging · gecontroleerd herstel",trace:"Bewijs van de nachtelijke export",lockout:"Toegang afsluiten · toegangsmiddel"};
   return <><p>Koppel elk systeem aan een gevonden bewijs of zegel. Een token kan maar op één systeem liggen. Je kunt je keuze altijd wijzigen.</p>
     {sealNodes.map(node=><TokenAssignment key={node.id} label={`${node.label} · ${descriptions[node.id]}`} value={placed[node.id]??""} inventory={inventory} onChange={value=>setPlaced(current=>setUniqueAssignment(current,node.id,value))}/>)}
     <TaskReadiness ready={ready} missing={`${sealNodes.filter(node=>Boolean(placed[node.id])).length}/3 systemen ingevuld.`}/>

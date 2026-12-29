@@ -580,7 +580,7 @@ function TimeCase({ cue, solved, busy, onSolve }: { cue?: string; solved: boolea
     <div className="sp-case">
       <Invest kicker="Keten" cue={cue} />
       <div className="sp-ask">
-      <p>Tik de kaarten aan in volgorde, van vroeg naar laat. Tik een gekozen kaart opnieuw om die te verwijderen.</p>
+      <p>Kies precies drie kaarten die samen het incident verklaren. Tik ze aan van vroeg naar laat. Niet alle logregels horen bij het incident. Tik een gekozen kaart opnieuw om die te verwijderen.</p>
       <div className="sp-picks">
         {nightCards.map((card) => (
           <button key={card.id} className={`fp-chip${order.includes(card.id) ? " on" : ""}`} aria-pressed={order.includes(card.id)} type="button" onClick={() => pick(card.id)}>

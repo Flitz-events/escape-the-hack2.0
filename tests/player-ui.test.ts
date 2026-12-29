@@ -44,7 +44,7 @@ test("de neutrale opgenomen stemtest is als lokale audio beschikbaar",()=>{
 });
 
 import { normalizeTeamCode, validTeamCode } from "../lib/game/player-ui";
-import { questionStepAction } from "../lib/game/guided-ui";
+import { questionStepAction, questionReviewLabel } from "../lib/game/guided-ui";
 test("geplakte teamcodes werken met hoofdletters, spaties en koppeltekens",()=>{
   assert.equal(normalizeTeamCode(" abcd - 2345 "),"ABCD2345");
   assert.ok(validTeamCode("abcd-2345"));
@@ -60,4 +60,12 @@ test("stapsgewijze vragen maken onderscheid tussen navigeren en indienen",()=>{
   assert.deepEqual(questionStepAction(2,[true,false]),{kind:"missing",count:1,enabled:true});
   assert.deepEqual(questionStepAction(2,[true,true]),{kind:"submit",count:2,enabled:true});
   assert.deepEqual(questionStepAction(0,[]),{kind:"submit",count:0,enabled:false});
+});
+
+test("antwoordoverzicht heeft geen twee gelijknamige knoppen op de laatste vraag",()=>{
+  assert.equal(questionReviewLabel(0,[false,false]),null);
+  assert.equal(questionReviewLabel(0,[true,false]),"Bekijk jullie keuzes");
+  assert.equal(questionReviewLabel(1,[true,false]),"Bekijk ingevulde antwoorden");
+  assert.equal(questionReviewLabel(1,[true,true]),null);
+  assert.equal(questionReviewLabel(2,[true,false]),null);
 });

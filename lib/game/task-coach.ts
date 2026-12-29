@@ -9,7 +9,7 @@ export const taskSteps: Record<string, readonly string[]> = {
   "ch1-ports": ["Gebruik de informatie die jullie al hebben verzameld.", "Kies het evenement, de naam en de volgende stap, één vraag tegelijk.", "Kies Reconstructie vastleggen."],
   "ch2-acrostic": ["Vergelijk het volledige afzenderadres van de berichten met het bekende adres uit het contract.", "Kies een verdacht bericht. Ga naar de tweede vraag en kies minstens twee bewijsbronnen.", "Controleer de antwoorden en kies Conclusie vastleggen."],
   "ch2-meta": ["Open de vergelijking van de bijlagen.", "Lees wat verschilt; vink de risico's aan in de opdracht.", "Kies Verschillen vastleggen."],
-  "ch2-timeline": ["Open Tijdlijn en lees de tijdstippen in de nachtlog.", "Tik drie kaarten aan van vroeg naar laat. Tik opnieuw om een gekozen kaart weg te halen.", "Kies Keten vastleggen."],
+  "ch2-timeline": ["Open Tijdlijn en lees de tijdstippen in de nachtlog.", "Kies precies drie relevante kaarten, van vroeg naar laat. Niet alle logregels horen bij het incident. Tik opnieuw om een gekozen kaart weg te halen.", "Kies Keten vastleggen."],
   "ch2-trace": ["Lees het nachtlog en kijk welke job daadwerkelijk vertrok.", "Kies één export en minstens twee bewijsregels.", "Kies Spoor bevestigen."],
   "ch3-logic": ["Bekijk de accounts en hun verbindingen. Vergelijk tijdstip, afzender en bestemming.", "Kies één sessie en minstens twee aanwijzingen in het onderzoek.", "Kies Conclusie vastleggen."],
   "ch3-path": ["Lees de sprongen in de log, van werkstation naar kluis.", "Tik de verbindingen aan op de kaart of met de knoppen. Een stap terug kan altijd.", "Kies Route vastleggen."],
