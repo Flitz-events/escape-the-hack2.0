@@ -272,7 +272,7 @@ export function narrate(line: string, audio: boolean, onDone?: () => void, voice
       const utterance = new SpeechSynthesisUtterance(text);
       applyVoice(utterance, voice);
       duckMusic(true);
-      if (story === "kade") startBed();
+      // Keep spoken directions intelligible; neither a second soundtrack nor an oscillator bed plays under speech.
       utterance.onend = finish;
       utterance.onerror = (event) => {
         if (event.error === "interrupted" || event.error === "canceled") return;

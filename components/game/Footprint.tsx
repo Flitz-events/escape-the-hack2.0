@@ -56,12 +56,12 @@ export function PhotoPuzzle({
         <div className="fp-tools" role="group" aria-label="Foto vergroten of verkleinen">
           <button className="btn" type="button" aria-label="Verkleinen" disabled={zoom === 1} onClick={() => setZoom((value) => Math.max(1, Number((value - 0.6).toFixed(2))))}>−</button>
           <span>{Math.round(zoom * 100)}%</span>
-          <button className="btn" type="button" aria-label="Vergroten" disabled={zoom >= 2.2} onClick={() => setZoom((value) => Math.min(2.2, Number((value + 0.6).toFixed(2))))}>+</button>
+          <button className="btn" type="button" aria-label="Vergroten" disabled={zoom >= 4} onClick={() => setZoom((value) => Math.min(4, Number((value + 0.6).toFixed(2))))}>+</button>
           <button className="btn" type="button" onClick={() => setZoom(1)}>Reset</button>
         </div>
         <p className="eth-photo-tip">Vergroot de foto met + om kleine tekst te lezen. Veeg om rond te kijken. Tik op voorwerpen om ze te markeren.</p>
         <div className="fp-lens" data-zoom={zoom >= 1.55 ? "in" : "out"} ref={lens}>
-        <div className="fp-shot" style={{ width: `${zoom * 100}%`, height: `${Math.round(430 * zoom)}px` }}>
+        <div className="fp-shot" style={{ width: `${zoom * 100}%`, aspectRatio: "16 / 9" }}>
           <button className={`fp-hot sign${spots.includes("sign") ? " on" : ""}`} type="button" aria-pressed={spots.includes("sign")} onClick={() => toggle("sign")}>
             <span className="fp-fine">DOKZAAL</span>
           </button>
@@ -80,14 +80,15 @@ export function PhotoPuzzle({
       </div>
       </div>
       <aside className="fp-side">
-        <p className="kicker" aria-live="polite">{spots.length} van {hotspots.length} gemarkeerd</p>
-        {hotspots.map((spot) => (
+        <p className="kicker" aria-live="polite">{spots.length} gemarkeerd</p>
+        {hotspots.filter(spot=>spots.includes(spot.id)).map((spot) => (
           <button key={spot.id} className={`fp-slot${spots.includes(spot.id) ? " filled" : ""}`} type="button" aria-pressed={spots.includes(spot.id)} onClick={() => toggle(spot.id)}>
             <strong>{spot.label}</strong>
             <small>{spots.includes(spot.id) ? "gemarkeerd" : "open"}</small>
           </button>
         ))}
-        <TaskReadiness ready={spots.length > 0} missing="Tik een detail in de foto of kies het in de lijst." />
+        <details className="eth-photo-access"><summary>Alternatieve bediening</summary>{hotspots.map(spot=><button type="button" key={spot.id} className="btn" aria-pressed={spots.includes(spot.id)} onClick={()=>toggle(spot.id)}>{spot.label}{spots.includes(spot.id)?" ✓":""}</button>)}</details>
+        <TaskReadiness ready={spots.length > 0} missing="Tik een detail in de foto om het te bewaren." />
         <button className="btn btn-mint" type="button" disabled={busy || solved || spots.length === 0} onClick={() => onSolve({ spots })}>
           Details vastleggen
         </button>

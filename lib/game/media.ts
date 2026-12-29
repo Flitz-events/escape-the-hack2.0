@@ -42,7 +42,8 @@ export function sceneVoice(id: string) {
 
 export function musicLevel(percent: number, ducked: boolean) {
   const base = Math.min(1, Math.max(0, percent / 100));
-  return ducked ? base * 0.22 : base;
+  // The soundtrack is an ambience bed, never a competing foreground source.
+  return base * (ducked ? 0.06 : 0.35);
 }
 
 export function mixVolumeSetting(value: string | null, fallback: number) {

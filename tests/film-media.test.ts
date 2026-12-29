@@ -125,3 +125,9 @@ test("Experience: fragmenten blijven brongetrouw en voltooiing vereist servervoo
   assert.equal(confirmedTaskAdvance("revoke",{solved:3,story:{...story,finale:["revoke"]}},{solved:3,story:{...story,finale:["revoke"]}}),false);
   assert.equal(confirmedTaskAdvance("backup",before,{solved:3,story:{...story,backup:true}}),true);
 });
+
+ test("ambience remains below foreground narration even at full device volume",()=>{
+  assert.equal(musicLevel(100,false),0.35);
+  assert.equal(musicLevel(100,true),0.06);
+  assert.equal(musicLevel(0,true),0);
+ });

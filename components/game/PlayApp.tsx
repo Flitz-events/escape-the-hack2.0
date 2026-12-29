@@ -544,6 +544,7 @@ export function PlayApp({ code }: { code: string }) {
         remaining={remaining}
         rail={rail}
         help={false}
+        hintLevel={stagePuzzle?.hintLevel}
         busy={busy}
         audio={audio}
         supportPending={Boolean(snap.support?.request)}

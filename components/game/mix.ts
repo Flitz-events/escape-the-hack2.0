@@ -19,8 +19,8 @@ function preference(key: string) {
 }
 
 export function readMusicVolume() {
-  if (typeof window === "undefined") return 40;
-  return mixVolumeSetting(preference(MUSIC_KEY), 40);
+  if (typeof window === "undefined") return 25;
+  return mixVolumeSetting(preference(MUSIC_KEY), 25);
 }
 
 export function readVoiceVolume() {
@@ -29,8 +29,8 @@ export function readVoiceVolume() {
 }
 
 export function readFxVolume() {
-  if (typeof window === "undefined") return 70;
-  return mixVolumeSetting(preference(FX_KEY), 70);
+  if (typeof window === "undefined") return 45;
+  return mixVolumeSetting(preference(FX_KEY), 45);
 }
 
 export function setMixVolume(kind: "music" | "voice" | "fx", value: number) {
