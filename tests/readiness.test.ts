@@ -44,9 +44,9 @@ test("Ontbrekende opslag geeft alleen een generieke melding", async () => {
   assert.deepEqual(await storageReadiness(async () => { throw new Error("intern"); }), { ok: false, storage: "not_ready", error: "Opslag is niet bereikbaar." });
 });
 
-test("Media-inventaris bevat 6 KADE, 5 NORA, 3 muziek en 1 video", () => {
-  assert.equal(releaseMedia.length, 15);
-  assert.equal(new Set(releaseMedia.map((asset) => asset.path)).size, 15);
-  assert.equal(releaseMedia.filter((asset) => asset.type === "audio/").length, 14);
+test("Media-inventaris bevat 6 KADE, 5 NORA, 1 stemtest, 3 muziek en 1 video", () => {
+  assert.equal(releaseMedia.length, 16);
+  assert.equal(new Set(releaseMedia.map((asset) => asset.path)).size, 16);
+  assert.equal(releaseMedia.filter((asset) => asset.type === "audio/").length, 15);
   assert.equal(releaseMedia.filter((asset) => asset.type === "video/").length, 1);
 });

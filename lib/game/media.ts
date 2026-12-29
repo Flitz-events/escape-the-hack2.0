@@ -1,6 +1,6 @@
 export const mediaSlots = [
   { id: "mara-intro", role: "Mara", kind: "video", path: "/mara-intro.mp4", note: "Bestaande intro." },
-  { id: "kade-voice", role: "KADE", kind: "stem", path: "/audio/eth-film/m1.mp3", note: "Vijf actuele opgenomen missie-introducties. Missie 2 gebruikt tijdelijk de apparaatstem totdat de gecorrigeerde tekst opnieuw is opgenomen; overige scènes gebruiken de apparaatstem." },
+  { id: "kade-voice", role: "KADE", kind: "stem", path: "/audio/eth-film/m1.mp3", note: "Zes opgenomen missie-introducties, inclusief de bijgewerkte missie 2. Overige scènes gebruiken de apparaatstem." },
   { id: "nora-voice", role: "NORA", kind: "stem", path: "/audio/eth-film/d1.mp3", note: "Vijf opgenomen terugkoppelingen; apparaatstem voor overige scènes." },
   { id: "bed-office", role: "Werkvloer", kind: "muziek", path: "/audio/eth-film/office.mp3", note: "Zachte achtergrond tijdens het kantoor." },
   { id: "bed-crisis", role: "Crisis", kind: "muziek", path: "/audio/eth-film/crisis.mp3", note: "Spanning tijdens de missies." },
@@ -21,14 +21,14 @@ export function effectiveMediaFile(id: string) {
 }
 
 const sceneVoices: Record<string, string> = Object.fromEntries(
-  ["m1", "m2", "m3", "m4", "m5", "m6", "d1", "d2", "d3", "d4", "d5"].map((id) => [id, `/audio/eth-film/${id}.mp3`]),
+  ["m1", "m2", "m3", "m4", "m5", "m6", "d1", "d2", "d3", "d4", "d5", "soundcheck"].map((id) => [id, `/audio/eth-film/${id}.mp3`]),
 );
 
 // Shared inventory for the instructor's read-only availability check.
 export const releaseMedia = [
   { label: "Mara — introductie", path: effectiveMediaFile("mara-intro")!, type: "video/" },
   ...Object.entries(sceneVoices).map(([id, path]) => ({
-    label: id.startsWith("m") ? `KADE — missie ${id.slice(1)}` : `NORA — terugkoppeling ${id.slice(1)}`,
+    label: id === "soundcheck" ? "NORA — stemtest" : id.startsWith("m") ? `KADE — missie ${id.slice(1)}` : `NORA — terugkoppeling ${id.slice(1)}`,
     path, type: "audio/",
   })),
   ...mediaSlots.filter((slot) => slot.kind === "muziek").map((slot) => ({

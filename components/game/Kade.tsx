@@ -49,8 +49,7 @@ export function KadeTransmission({
       };
       next();
     };
-    // Mission 2 text changed after the pilot; its original recording contains the reversed question.
-    if (forceDevice || current.id === "m2" || !sceneVoice(current.id)) { playDevice(); return; }
+    if (forceDevice || !sceneVoice(current.id)) { playDevice(); return; }
     if (!playSceneRecording(current.id, () => {
       if(mine !== generation.current)return;
       // Autoplay rejection on iPad is not proof that the recording is broken.
