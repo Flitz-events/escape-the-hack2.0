@@ -34,11 +34,33 @@ export function sessionModeLabel(mode: GameMode): string {
     : MAIN_MODE_LABEL[mainMode(mode)];
 }
 
-/** Instructor-facing comparison, based on the existing player flow. Duration is planning advice. */
-export const MODE_COMPARISON: ReadonlyArray<{ label: string; values: Record<SessionMainMode, string> }> = [
-  { label: "Doel", values: { escape: "Samenwerken, spanning en plezier", awareness: "Cyberrisico’s herkennen en veilig handelen", nis2: "Incidentrespons, verantwoordelijkheden en NIS2-leerdoelen" } },
-  { label: "Voor wie?", values: { escape: "Bedrijfsuitjes en teambuilding", awareness: "Alle medewerkers, ook zonder IT-kennis", nis2: "Teams die cybersecurity en incidentprocedures willen verdiepen" } },
-  { label: "In het spel", values: { escape: "6 missies met puzzels en een eindscore", awareness: "Dezelfde 6 missies, briefing, proloog en 3 trainingskeuzes", nis2: "Alles uit Awareness + extra eindevaluatie" } },
-  { label: "Meting en resultaat", values: { escape: "Teamscore en klassement", awareness: "Teamscore, 4 vragen vóór en na, trainingsrapport", nis2: "Teamscore, voor- en nameting, eindevaluatie en NIS2-gerichte nabespreking" } },
-  { label: "Geplande duur", values: { escape: "Ca. 60 min", awareness: "Ca. 60 min (pilotadvies)", nis2: "Ca. 75 min incl. nabespreking" } },
+/** Instructor-facing comparison of the existing player flow. */
+export const MODE_COMPARISON: ReadonlyArray<{ label: string; values: Record<SessionMainMode, boolean> }> = [
+  { label: "Zes hoofdmissies", values: { escape: true, awareness: true, nis2: true } },
+  { label: "Filmische proloog", values: { escape: false, awareness: true, nis2: true } },
+  { label: "Kennismeting vooraf", values: { escape: false, awareness: true, nis2: true } },
+  { label: "Drie extra trainingskeuzes tijdens het spel", values: { escape: false, awareness: true, nis2: true } },
+  { label: "Kennismeting achteraf", values: { escape: false, awareness: true, nis2: true } },
+  { label: "Trainingsrapport", values: { escape: false, awareness: true, nis2: true } },
+  { label: "Extra eindevaluatie", values: { escape: false, awareness: false, nis2: true } },
+  { label: "NIS2-gerichte nabespreking", values: { escape: false, awareness: false, nis2: true } },
 ];
+
+/** Suggested planning times, not fixed game-clock durations. */
+export const MODE_EXPLANATION: Record<SessionMainMode, { purpose: string; description: string; duration: string }> = {
+  escape: {
+    purpose: "Spelen en samenwerken",
+    description: "Voor bedrijfsuitjes en teambuilding. De nadruk ligt op spanning, samenwerking, puzzels en plezier. Geen extra trainingsvragen of formele evaluatie.",
+    duration: "Circa 60 minuten",
+  },
+  awareness: {
+    purpose: "Spelen én leren",
+    description: "Voor alle medewerkers, ook zonder IT-kennis. Leer cyberrisico’s herkennen en veilig handelen. Met drie extra keuzes, een meting vóór en na het spel en een trainingsrapport.",
+    duration: "Circa 60 minuten (pilotadvies)",
+  },
+  nis2: {
+    purpose: "Spelen, leren én verdiepen",
+    description: "Alles uit Cyber Awareness, met een extra eindevaluatie en gerichte nabespreking over incidentrespons, verantwoordelijkheden, meldprocedures, leveranciersrisico’s, continuïteit en gecontroleerd herstel.",
+    duration: "Circa 75 minuten inclusief nabespreking",
+  },
+};

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { SESSION_MAIN_MODES, MODE_COMPARISON, awarenessLevel, effectiveHintPenalty, mainMode, selectAwarenessLevel, selectMainMode, sessionModeLabel, PILOT_MODE_PRESET } from "../lib/game/mode-selection";
+import { SESSION_MAIN_MODES, MODE_COMPARISON, MODE_EXPLANATION, awarenessLevel, effectiveHintPenalty, mainMode, selectAwarenessLevel, selectMainMode, sessionModeLabel, PILOT_MODE_PRESET } from "../lib/game/mode-selection";
 test("three primary modes, four persisted values stay compatible", () => {
   assert.deepEqual(SESSION_MAIN_MODES, ["escape", "awareness", "nis2"]);
   assert.equal(mainMode("eenvoudig"), "awareness");
@@ -29,13 +29,22 @@ test("session labels show the selected awareness level", () => {
   assert.equal(sessionModeLabel("nis2"), "NIS2 Training Experience");
 });
 
-test("comparison covers all three primary modes and the actual training differences", () => {
-  for (const row of MODE_COMPARISON) {
-    assert.deepEqual(Object.keys(row.values), [...SESSION_MAIN_MODES]);
-    assert.ok(Object.values(row.values).every(Boolean));
-  }
-  const game = MODE_COMPARISON.find(row => row.label === "In het spel")!;
-  assert.match(game.values.awareness, /3 trainingskeuzes/);
-  assert.match(game.values.nis2, /eindevaluatie/);
-  assert.doesNotMatch(game.values.escape, /trainingskeuzes|eindevaluatie/);
+test("comparison covers eight actual feature differences across the three modes", () => {
+  assert.deepEqual(MODE_COMPARISON.map(row => row.label), [
+    "Zes hoofdmissies", "Filmische proloog", "Kennismeting vooraf",
+    "Drie extra trainingskeuzes tijdens het spel", "Kennismeting achteraf",
+    "Trainingsrapport", "Extra eindevaluatie", "NIS2-gerichte nabespreking",
+  ]);
+  assert.deepEqual(MODE_COMPARISON.map(row => SESSION_MAIN_MODES.map(mode => row.values[mode])), [
+    [true, true, true], [false, true, true], [false, true, true],
+    [false, true, true], [false, true, true], [false, true, true],
+    [false, false, true], [false, false, true],
+  ]);
+});
+test("mode explanations distinguish goals, training and suggested planning times", () => {
+  assert.deepEqual(Object.keys(MODE_EXPLANATION), [...SESSION_MAIN_MODES]);
+  assert.match(MODE_EXPLANATION.escape.description, /Geen extra trainingsvragen/);
+  assert.match(MODE_EXPLANATION.awareness.description, /drie extra keuzes/);
+  assert.match(MODE_EXPLANATION.nis2.description, /extra eindevaluatie/);
+  assert.match(MODE_EXPLANATION.nis2.duration, /75 minuten inclusief nabespreking/);
 });
