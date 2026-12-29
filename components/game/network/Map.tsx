@@ -5,14 +5,14 @@ import { nodeInfo, type Flow } from "@/lib/game/network";
 import { hasEdge, nodeId, nodeLabel } from "./shared";
 
 const spot: Record<string, { x: number; y: number }> = {
-  CRU: { x: 280, y: 155 },
-  EDGE: { x: 140, y: 70 },
-  DNS: { x: 420, y: 58 },
-  AUTH: { x: 700, y: 70 },
-  VAULT: { x: 880, y: 150 },
-  LOG: { x: 720, y: 240 },
-  PROXY: { x: 460, y: 240 },
-  HONEYPOT: { x: 140, y: 240 },
+  CRU: { x: 110, y: 210 },
+  EDGE: { x: 270, y: 88 },
+  DNS: { x: 425, y: 80 },
+  AUTH: { x: 580, y: 88 },
+  VAULT: { x: 730, y: 205 },
+  LOG: { x: 580, y: 338 },
+  PROXY: { x: 425, y: 224 },
+  HONEYPOT: { x: 270, y: 338 },
 };
 
 export function Mission3NetworkMap({
@@ -33,7 +33,7 @@ export function Mission3NetworkMap({
   return (
     <div className="soc-map" aria-label="Netwerkkaart">
       <div className="soc-stage">
-        <svg viewBox="0 0 1000 300" preserveAspectRatio="xMidYMid meet" className="soc-wires">
+        <svg viewBox="0 0 820 420" preserveAspectRatio="xMidYMid meet" className="soc-wires">
           {network.edges.map(([a, b]) => {
             const from = spot[a];
             const to = spot[b];
@@ -43,10 +43,10 @@ export function Mission3NetworkMap({
             return (
               <g key={`${a}-${b}`}>
                 <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} className={hot ? "hot" : walked ? "walk" : ""} />
-                <circle r="3" className="soc-packet">
+                {(hot || walked) && <circle r="4" className="soc-packet">
                   <animate attributeName="cx" values={`${from.x};${to.x}`} dur="3.6s" repeatCount="indefinite" />
                   <animate attributeName="cy" values={`${from.y};${to.y}`} dur="3.6s" repeatCount="indefinite" />
-                </circle>
+                </circle>}
               </g>
             );
           })}
@@ -61,6 +61,7 @@ export function Mission3NetworkMap({
                 className={`soc-node${on ? " on" : ""}${now ? " now" : ""}`}
                 transform={`translate(${at.x} ${at.y})`}
                 role="button"
+                aria-pressed={on}
                 tabIndex={0}
                 aria-label={`${node.label}. ${nodeInfo[node.id]?.role ?? ""}`}
                 onClick={() => onTap(node.id)}
@@ -71,7 +72,7 @@ export function Mission3NetworkMap({
                   }
                 }}
               >
-                <rect className="soc-nodebox" x={-42} y={-20} width={84} height={40} rx={12} />
+                <rect className="soc-nodebox" x={-54} y={-29} width={108} height={58} rx={14} />
                 <NodeGlyph id={node.id} />
                 <text x={8} y={5}>{node.label}</text>
               </g>
@@ -79,7 +80,7 @@ export function Mission3NetworkMap({
           })}
         </svg>
       </div>
-      <p className="soc-legend">
+      <p className="soc-legend" aria-live="polite">
         <span>{focusId ? `${nodeLabel(focusId)} geselecteerd` : "Tik een systeem"}</span>
         {flow && <span>{flow.source} → {flow.dest}</span>}
         {tracing && <span>{path.map((id) => nodeLabel(id)).join(" → ")}</span>}

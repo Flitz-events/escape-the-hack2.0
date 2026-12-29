@@ -582,11 +582,11 @@ export function PlayApp({ code }: { code: string }) {
 
       {snap.phase === "crisis" && !snap.finished && !cine && (
         <>
-          {assist && <TaskCoach key={assist.key} taskKey={assist.key} title={assist.title} action={assist.action} mission={missionId} mode={gameMode}
+          {assist && sting === null && <TaskCoach key={assist.key} taskKey={assist.key} title={assist.title} action={assist.action} mission={missionId} mode={gameMode}
             counting={snap.session.running && !offline && !busy && sting === null && !rail && mode !== "file" && !settingsOpen && !rescueAsk && assistKey !== assist.key && (!event || Boolean(timedEvent)) && !(snap.inbox ?? []).some(item=>!dismissedHints.includes(item.id))}
             rejections={currentRejection?.count ?? 0} supportPending={Boolean(snap.support?.request)} easySteps={gameMode==="eenvoudig"&&guided?snap.guide?.steps:undefined}
             onOpen={()=>{setRail(null);setAssistKey(assist.key);}} />}
-          {taskMessage && <TaskFeedback key={taskMessage} message={taskMessage} tone={currentRejection ? "retry" : taskMessage.startsWith("Goed gedaan!") ? "success" : "info"} onDismiss={()=>setNote(null)} onHelp={assist?()=>{setRail(null);setAssistKey(assist.key);}:undefined} />}
+          {taskMessage && sting === null && <TaskFeedback key={taskMessage} message={taskMessage} tone={currentRejection ? "retry" : taskMessage.startsWith("Goed gedaan!") ? "success" : "info"} onDismiss={()=>setNote(null)} onHelp={assist?()=>{setRail(null);setAssistKey(assist.key);}:undefined} />}
           {timedEvent && event && assist && <aside className="ia-clock-notice" role="status"><span><strong>{event.title}:</strong> {event.body}</span><button type="button" className="btn" disabled={busy} onClick={()=>void send("ack",{eventId:event.id})}>Begrepen</button></aside>}
           <section className="desk">
             <aside id="eth-mission-dossier" aria-label="Onderzoeksdossier" className={`panel col rail-left${rail === "mission" ? " open" : ""}`}>
@@ -624,7 +624,8 @@ export function PlayApp({ code }: { code: string }) {
               </>}
             </aside>
             <section className={`panel stage${shaking ? " shake" : ""}${event?.tone === "glitch" ? " glitch" : ""}`}>
-              {sting !== null && (
+              {sting === null && !spoken && stagePuzzle && stagePuzzle.chapterId > 6 && <NoraStrip text={noraNote(missionId)} />}
+              {sting !== null ? (
                 <MissionSting
                   mission={sting}
                   title={chapters.find((item) => item.id === sting)?.title ?? missionTitle(sting)}
@@ -632,9 +633,7 @@ export function PlayApp({ code }: { code: string }) {
                   audio={audio}
                   onDone={() => setSting(null)}
                 />
-              )}
-              {!spoken && stagePuzzle && stagePuzzle.chapterId > 6 && <NoraStrip text={noraNote(missionId)} />}
-              {gate ? (
+              ) : gate ? (
                 <DecisionCard id={gate} busy={busy} feedback={feedback?.id === gate ? feedback.text : null} onSubmit={(choice) => void send("decision", { id: gate, choice })} />
               ) : held ? (
                 <DecisionHold text={held.text} onNext={() => setFeedback(null)} />

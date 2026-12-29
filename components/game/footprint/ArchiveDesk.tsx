@@ -46,6 +46,7 @@ export function ArchivePuzzle({solved,busy,onSolve}:{solved:boolean;busy:boolean
     <header className="eth-archive-head">
       <div><p className="kicker">NORA · Wat wist KADE?</p>
         <h2>{review?"Controleer jullie zes verbanden":skin(archiveQuestions[question.id])}</h2>
+        {!review&&<details className="eth-archive-tip"><summary>Zoektip voor deze vraag</summary><p>Lees welk soort bron de vraag verlangt. Gebruik de filters en open een bron om te controleren of de informatie de volledige vraag beantwoordt.</p></details>}
         <p>{review?"Bekijk jullie keuzes en pas ze aan als dat nodig is.":"Kies per vraag één bron. Meerdere bronnen kunnen hetzelfde vertellen; let op het gevraagde brontype."}</p></div>
       <div className="eth-archive-counter"><strong>{filled}/6 gekoppeld</strong><progress value={filled} max={claims.length} aria-label="Bronnen gekoppeld"/><span>{review?"Controle":"Vraag "+(index+1)+" van "+claims.length}</span></div>
     </header>

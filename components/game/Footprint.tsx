@@ -14,8 +14,8 @@ export { ArchivePuzzle } from "./footprint/ArchiveDesk";
 
 const hotspots = [
   { id: "sign", label: "Bord" },
-  { id: "plan", label: "Vel" },
-  { id: "badge", label: "Pas" },
+  { id: "plan", label: "Planning" },
+  { id: "badge", label: "Toegangspas" },
   { id: "lanyard", label: "Keycord" },
   { id: "mug", label: "Mok" },
   { id: "plant", label: "Plant" },
@@ -54,34 +54,35 @@ export function PhotoPuzzle({
       <TaskCue id="ch1-login" />
       <div className="fp-photo-workspace">
         <div className="fp-tools" role="group" aria-label="Foto vergroten of verkleinen">
-          <button className="btn" type="button" aria-label="Verkleinen" disabled={zoom === 1} onClick={() => setZoom((value) => Math.max(1, Number((value - 0.45).toFixed(2))))}>−</button>
+          <button className="btn" type="button" aria-label="Verkleinen" disabled={zoom === 1} onClick={() => setZoom((value) => Math.max(1, Number((value - 0.6).toFixed(2))))}>−</button>
           <span>{Math.round(zoom * 100)}%</span>
-          <button className="btn" type="button" aria-label="Vergroten" disabled={zoom >= 2.2} onClick={() => setZoom((value) => Math.min(2.2, Number((value + 0.45).toFixed(2))))}>+</button>
+          <button className="btn" type="button" aria-label="Vergroten" disabled={zoom >= 2.2} onClick={() => setZoom((value) => Math.min(2.2, Number((value + 0.6).toFixed(2))))}>+</button>
           <button className="btn" type="button" onClick={() => setZoom(1)}>Reset</button>
         </div>
+        <p className="eth-photo-tip">Vergroot de foto met + om kleine tekst te lezen. Veeg om rond te kijken. Tik op voorwerpen om ze te markeren.</p>
         <div className="fp-lens" data-zoom={zoom >= 1.55 ? "in" : "out"} ref={lens}>
-        <div className="fp-shot" style={{ width: `${zoom * 100}%`, height: `${Math.round(520 * zoom)}px` }}>
-          <button className={`fp-hot sign${spots.includes("sign") ? " on" : ""}`} type="button" onClick={() => toggle("sign")}>
+        <div className="fp-shot" style={{ width: `${zoom * 100}%`, height: `${Math.round(430 * zoom)}px` }}>
+          <button className={`fp-hot sign${spots.includes("sign") ? " on" : ""}`} type="button" aria-pressed={spots.includes("sign")} onClick={() => toggle("sign")}>
             <span className="fp-fine">DOKZAAL</span>
           </button>
-          <button className={`fp-hot plan${spots.includes("plan") ? " on" : ""}`} type="button" onClick={() => toggle("plan")}>
+          <button className={`fp-hot plan${spots.includes("plan") ? " on" : ""}`} type="button" aria-pressed={spots.includes("plan")} onClick={() => toggle("plan")}>
             <span className="fp-fine"><b>Nexora Day</b><i>07:30 crew</i><i>Helix vloer</i></span>
           </button>
-          <button className={`fp-hot badge${spots.includes("badge") ? " on" : ""}`} type="button" onClick={() => toggle("badge")}>
+          <button className={`fp-hot badge${spots.includes("badge") ? " on" : ""}`} type="button" aria-pressed={spots.includes("badge")} onClick={() => toggle("badge")}>
             <span className="fp-fine"><small>NEXORA</small><b>J. VALE</b><em>4418</em></span>
           </button>
-          <button className={`fp-hot lanyard${spots.includes("lanyard") ? " on" : ""}`} type="button" onClick={() => toggle("lanyard")}>
+          <button className={`fp-hot lanyard${spots.includes("lanyard") ? " on" : ""}`} type="button" aria-pressed={spots.includes("lanyard")} onClick={() => toggle("lanyard")}>
             <span className="fp-fine">HELIX</span>
           </button>
-          <button className={`fp-hot mug${spots.includes("mug") ? " on" : ""}`} type="button" onClick={() => toggle("mug")} aria-label="Mok" />
-          <button className={`fp-hot plant${spots.includes("plant") ? " on" : ""}`} type="button" onClick={() => toggle("plant")} aria-label="Plant" />
+          <button className={`fp-hot mug${spots.includes("mug") ? " on" : ""}`} type="button" aria-pressed={spots.includes("mug")} onClick={() => toggle("mug")} aria-label="Mok" />
+          <button className={`fp-hot plant${spots.includes("plant") ? " on" : ""}`} type="button" aria-pressed={spots.includes("plant")} onClick={() => toggle("plant")} aria-label="Plant" />
         </div>
       </div>
       </div>
       <aside className="fp-side">
-        <p className="kicker">Gemarkeerd</p>
+        <p className="kicker" aria-live="polite">{spots.length} van {hotspots.length} gemarkeerd</p>
         {hotspots.map((spot) => (
-          <button key={spot.id} className={`fp-slot${spots.includes(spot.id) ? " filled" : ""}`} type="button" onClick={() => toggle(spot.id)}>
+          <button key={spot.id} className={`fp-slot${spots.includes(spot.id) ? " filled" : ""}`} type="button" aria-pressed={spots.includes(spot.id)} onClick={() => toggle(spot.id)}>
             <strong>{spot.label}</strong>
             <small>{spots.includes(spot.id) ? "gemarkeerd" : "open"}</small>
           </button>

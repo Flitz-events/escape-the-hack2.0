@@ -192,3 +192,13 @@ assert.ok(longVoice.includes("Lees het volledige bericht")&&speech("m2",false)!.
 const retryAction=renderToStaticMarkup(<TaskFeedback tone="retry" message="Probeer opnieuw" onHelp={noop}/>);
 assert.ok(retryAction.includes("Help ons verder"));
 console.log("Experience markup ok — visual progress, easy hints, one camera at a time, filterable sources, complete transcript and retry help");
+
+
+// Keep the new visual guidance independent of server grading.
+import { PhotoPuzzle } from "../components/game/Footprint";
+const photo=renderToStaticMarkup(<PhotoPuzzle {...deskProps}/>);
+assert.ok(photo.includes("Vergroot de foto met +")&&photo.includes("0 van 6 gemarkeerd")&&photo.includes("Toegangspas"));
+assert.ok(ending.includes("Bevestigde herstelstappen")&&!unresolved.includes("Bevestigde herstelstappen"));
+assert.ok(renderToStaticMarkup(<NarrativeCue scene={speech("d2",false)!}/>).includes("Bericht van Mara de Vries"));
+assert.ok(renderToStaticMarkup(<NarrativeCue scene={speech("d5",false)!}/>).includes("Bericht van Mara de Vries"));
+console.log("New interface guidance and confirmed restoration markup ok");

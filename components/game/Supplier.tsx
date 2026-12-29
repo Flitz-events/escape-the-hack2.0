@@ -251,7 +251,7 @@ function MailInvestigation({suspect,setSuspect,evidence,setEvidence,busy,solved,
 }) {
   const sector=useSector();
   const [query,setQuery]=useState("");
-  const [listOpen,setListOpen]=useState(true);
+  const [listOpen,setListOpen]=useState(!suspect);
   const message=mails.find(mail=>mail.id===suspect);
   const prior=mails.find(mail=>mail.id==="prior");
   const visible=mails.filter(mail=>`${mail.from} ${mail.subject} ${mail.body}`.toLowerCase().includes(query.toLowerCase().trim()));
@@ -267,11 +267,11 @@ function MailInvestigation({suspect,setSuspect,evidence,setEvidence,busy,solved,
     <div className="eth-guided-scroll">
       <QuestionStepper steps={[
         {label:"Bericht aanwijzen",summary:message?`${message.subject} · ${message.from}`:"",filled:Boolean(message),content:<div className="eth-mail-question">
-          <div className="eth-evidence-note"><b>Bekend contact uit het contract</b><span>{contract.contact}</span><small>{contract.party} · {contract.ref}</small></div>
+          <div className="eth-address-compare"><div className="eth-evidence-note"><b>Bekend contact uit het contract</b><span>{contract.contact}</span><small>{contract.party} · {contract.ref}</small></div>{message&&!listOpen&&<div className="eth-evidence-note"><b>Afzender van gekozen bericht</b><span>{message.from}</span><small>Vergelijk beide adressen teken voor teken.</small></div>}</div>
           {listOpen||!message?<><label className="eth-guided-search">Zoek in alle e-mails<input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Onderwerp of afzender"/></label>
           <div className="eth-mail-grid">{visible.map(mail=><Pick key={mail.id} className="eth-mail-pick" on={suspect===mail.id} onClick={()=>{setSuspect(mail.id);setListOpen(false);}}><b>{asSector(sector,mail.subject)}</b><small>{mail.from}</small><small>{mail.when}</small></Pick>)}</div>
           {!visible.length&&<p>Geen berichten gevonden.</p>}</>:<button className="btn" type="button" onClick={()=>setListOpen(true)}>← Andere e-mail kiezen</button>}
-          {message&&!listOpen&&<article className="eth-evidence-note"><h3>{asSector(sector,message.subject)}</h3><span>Van: {message.from}</span><span>Aan: {asSector(sector,message.to)}</span><p>{asSector(sector,message.body)}</p>{message.file&&<p>Bijlage: {message.file} · alleen lezen</p>}</article>}
+          {message&&!listOpen&&<article className="eth-mail-inspection"><header><h3>{asSector(sector,message.subject)}</h3><small>{message.when}</small></header><dl><dt>Van</dt><dd>{message.from}</dd><dt>Aan</dt><dd>{asSector(sector,message.to)}</dd></dl><p>{asSector(sector,message.body)}</p>{message.file&&<details><summary>Bijlage bekijken · alleen lezen</summary><p>{message.file}</p><small>Dit is een gesimuleerde bijlage. Er wordt geen bestand uitgevoerd.</small></details>}</article>}
         </div>},
         {label:"Bewijs kiezen",summary:supports.filter(item=>evidence.includes(item.id)).map(item=>item.label).join(" · "),filled:evidence.length>=2,content:<div className="eth-proof-list"><p>Jullie onderzoeken: <b>{message?.subject??"Nog geen bericht"}</b>. Kies minstens twee bronnen die de afzender echt helpen controleren.</p>
           {supports.map(item=><Pick key={item.id} many className="eth-proof-pick" on={evidence.includes(item.id)} onClick={()=>toggle(item.id)}><b>{item.label}</b><small>{asSector(sector,excerpts[item.id])}</small></Pick>)}

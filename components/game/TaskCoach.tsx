@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { GameMode } from "@/lib/game/awareness";
-import { coachLevel, taskPosition, taskSteps, showFirstStep, taskContext, taskTerms } from "@/lib/game/task-coach";
+import { coachLevel, taskPosition, taskSteps, showFirstStep, taskContext, taskTerms, teamPrompts } from "@/lib/game/task-coach";
 import { asSector } from "@/lib/game/sector";
 import { useSector } from "./SectorSkin";
 import { missionPresentationFor } from "@/lib/game/experience";
@@ -27,7 +27,7 @@ export function TaskCoach({taskKey, title, action, mission, mode, counting, reje
   const context=taskContext[taskKey];
   const terms=taskTerms[taskKey]??[];
   const training=mode!=="escape";
-  const offer=level===2?"Loop je vast? Open de gratis begeleiding van NORA.":showFirstStep(mode,level)&&first?asSector(sector,first):null;
+  const offer=level===2?"Loop je vast? NORA helpt je gratis met de volgende stap.":showFirstStep(mode,level)&&first?asSector(sector,first):null;
   const inline=mode==="eenvoudig"&&easySteps&&easySteps.length>0;
   const helper=supportPending?"Bekijk jullie hulpvraag":level===2?"Open aanwijzingen":"Stap voor stap";
   return (
@@ -42,6 +42,7 @@ export function TaskCoach({taskKey, title, action, mission, mode, counting, reje
           </div>
           <div className="eth-task-command-title"><h2>{asSector(sector,title)}</h2><span>{asSector(sector,action)}</span></div>
           {offer && <p className="eth-task-offer" role="status">{training&&level<2?<b>Begin hier: </b>:null}{offer}</p>}
+          {position?.index===1&&teamPrompts[mission]&&<details className="eth-team-task"><summary>Verdeel de rollen als team</summary><p>{asSector(sector,teamPrompts[mission])}</p></details>}
           {training&&context&&<details className="eth-task-context eth-task-offer"><summary style={{cursor:"pointer",minHeight:30,padding:"5px 0"}}>Waar kijken? Waarom?{terms.length>0?" · Begrippen":""}</summary>
             <p style={{margin:"3px 0"}}><b>Waar:</b> {asSector(sector,context.where)}. <b>Waarom:</b> {asSector(sector,context.why)}</p>
             {terms.map(term=><p key={term.term} style={{margin:"3px 0"}}><b>{asSector(sector,term.term)}:</b> {asSector(sector,term.meaning)}</p>)}
