@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DemoJumps } from "../home/DemoJumps";
 import { MODE_PLAN, type GameMode } from "@/lib/game/awareness";
-import { SESSION_MAIN_MODES, MAIN_MODE_LABEL, awarenessLevel, effectiveHintPenalty, mainMode, selectAwarenessLevel, selectMainMode, sessionModeLabel, PILOT_MODE_PRESET } from "@/lib/game/mode-selection";
+import { SESSION_MAIN_MODES, MAIN_MODE_LABEL, MODE_COMPARISON, awarenessLevel, effectiveHintPenalty, mainMode, selectAwarenessLevel, selectMainMode, sessionModeLabel, PILOT_MODE_PRESET } from "@/lib/game/mode-selection";
 import { SECTOR_PLAN, SECTORS, type Sector } from "@/lib/game/sector";
 import { attentionReason, type Presence } from "@/lib/game/presence";
 import type { AdminSnapshot, AdminTeam, Session, SessionRollup } from "@/lib/types";
@@ -68,6 +68,22 @@ function SessionModePicker({ mode, onChange }: { mode: GameMode; onChange: (mode
           </div>
         </fieldset>
       )}
+      <section className="gcc-mode-comparison" aria-label="Verschillen tussen de drie spelmodi">
+        <h3>Wat is het verschil?</h3>
+        <div className="gcc-mode-comparison-scroll" tabIndex={0} role="region" aria-label="Vergelijking spelvarianten">
+          <table>
+            <thead>
+              <tr><th scope="col">Onderdeel</th>{SESSION_MAIN_MODES.map((item) => <th key={item} scope="col">{MAIN_MODE_LABEL[item]}</th>)}</tr>
+            </thead>
+            <tbody>
+              {MODE_COMPARISON.map(({ label, values }) => (
+                <tr key={label}><th scope="row">{label}</th>{SESSION_MAIN_MODES.map((item) => <td key={item}>{values[item]}</td>)}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="gcc-note">Cyber Awareness Eenvoudig gebruikt dezelfde missies en score als Standaard, met extra stap-voor-stap hulp en gratis hints. De speelduur is instelbaar. NIS2 is een training, geen certificering of bewijs van naleving.</p>
+      </section>
     </div>
   );
 }
