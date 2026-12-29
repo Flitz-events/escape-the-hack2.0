@@ -55,7 +55,12 @@ for(const when of ["before","after"] as const){
   const pulse=renderToStaticMarkup(<PulseBoard when={when} busy={false} onSubmit={noop}/>);
   assert.ok(pulse.includes("Vraag 1 van 4") && pulse.includes(PULSE[0].prompt));
   assert.ok(!pulse.includes(PULSE[1].prompt));
-  assert.match(pulse, /<button[^>]*disabled[^>]*>Volgende vraag<\/button>/);
+  assert.match(pulse, /<button[^>]*disabled[^>]*>Volgende vraag <span aria-hidden="true">→<\/span><\/button>/);
+  assert.equal((pulse.match(/class="eth-pulse-step(?: current)?"/g) ?? []).length, PULSE.length);
+  assert.equal((pulse.match(/aria-current="step"/g) ?? []).length, 1);
+  assert.equal((pulse.match(/aria-pressed="false"/g) ?? []).length, PULSE[0].choices.length);
+  assert.ok(pulse.includes("0 van 4 beantwoord"));
+  assert.ok(pulse.includes(when === "before" ? "Voormeting" : "Nameting"));
 }
 const briefing=renderToStaticMarkup(<Briefing audio onToggleAudio={noop} onStart={noop}/>);
 assert.ok(briefing.includes("controls") && briefing.includes("playsInline") && briefing.includes("Start het onderzoek"));
