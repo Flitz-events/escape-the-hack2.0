@@ -8,9 +8,10 @@ import { guidedRetry } from "../lib/game/grade";
 test("Alle filmmedia staan lokaal; optionele vervangbestanden zijn niet vereist", () => {
   const paths = [
     ...["m1", "m2", "m3", "m4", "m5", "m6", "d1", "d2", "d3", "d4", "d5"].map(sceneVoice),
-    ...["bed-office", "bed-crisis", "bed-finale"].map(effectiveMediaFile),
+    ...["bed-origin", "bed-office", "bed-crisis", "bed-finale"].map(effectiveMediaFile),
   ];
-  assert.equal(new Set(paths).size, 14);
+  assert.equal(new Set(paths).size, 15);
+  assert.equal(effectiveMediaFile("bed-origin"), "/audio/eth-film/origin-bed.mp3");
   for (const asset of paths) {
     assert.ok(asset);
     const file = path.join(process.cwd(), "public", asset);

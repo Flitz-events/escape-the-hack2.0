@@ -2,7 +2,7 @@
 
 import { effectiveMediaFile, musicLevel, sceneVoice, mixVolumeSetting } from "@/lib/game/media";
 
-export type MusicScene = "office" | "crisis" | "finale";
+export type MusicScene = "origin" | "office" | "crisis" | "finale";
 
 const MUSIC_KEY = "eth-vol-music";
 const VOICE_KEY = "eth-vol-voice";

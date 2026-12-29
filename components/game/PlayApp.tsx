@@ -290,7 +290,7 @@ export function PlayApp({ code }: { code: string }) {
     const scene = !audio || snap?.session.status === "paused" || cine ? null
       : snap?.finished ? (snap.finished.outcome === "completed" ? "finale" : null)
       : snap?.phase === "crisis" ? "crisis"
-      : snap?.phase === "office" && officeReady ? "office" : null;
+      : snap?.phase === "office" ? (officeReady ? "office" : "origin") : null;
     if (!scene) {
       stopMusic();
       return;
@@ -414,7 +414,13 @@ export function PlayApp({ code }: { code: string }) {
       stopNarration();
       stopSceneVoice();
       stopMusic(true);
-    } else { unlockSound(); }
+    } else {
+      unlockSound();
+      // Start on this actual tap, especially on iPad where effects can lose user activation.
+      if (snap?.phase === "office" && !snap.finished && snap.session.status !== "paused" && !cine) {
+        setMusic(officeReady ? "office" : "origin");
+      }
+    }
   }
 
   function changeReading(size: ReadingSize) {
