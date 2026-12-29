@@ -121,23 +121,60 @@
 .play-root .stage .m1-modes button { display:flex;align-items:center;justify-content:center;min-height:44px; }
 .play-root .stage .m1-modes .eth-task-tab-label { color:inherit;font:inherit;letter-spacing:normal;text-transform:none; }
 
-/* One scroll surface and one question on the training intake. */
-.eth-pulse { flex:1 1 0; height:auto; min-width:0; padding:24px; -webkit-overflow-scrolling:touch; }
-.eth-pulse-content { width:min(780px,100%); margin:0 auto; display:grid; gap:18px; min-width:0; }
-.eth-pulse-content h1 { font-size:clamp(25px,3vw,36px); }
-.eth-pulse-content header p:last-child { margin-top:8px; line-height:1.55; }
-.eth-pulse-progress,.eth-pulse-nav { display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap; }
-.eth-pulse progress,.eth-archive progress { flex:1; min-width:90px; max-width:260px; accent-color:#4bc8df; }
-.eth-pulse-question { display:grid;gap:12px;padding:20px;border:1px solid #3c6175;border-radius:16px;min-width:0; }
-.eth-pulse-question h2 { font-size:clamp(20px,2.4vw,27px);line-height:1.4;overflow-wrap:anywhere; }
-.eth-pulse-question button { text-align:left;padding:15px;min-height:60px;border:1px solid #43657d;background:#11263b;border-radius:10px;color:#eff8ff;white-space:normal;overflow-wrap:anywhere;font-weight:600; }
-.eth-pulse-question button.on { border:2px solid #66dbf4;background:#1a455e; }
-.office-root .eth-pulse-question { background:#fff;color:#17364b;border-color:#c5d2e0; }
-.office-root .eth-pulse-question button { background:#f7f9fc;color:#17364b;border-color:#a1bbcd; }
-.office-root .eth-pulse-question button.on { background:#d8f3fc;border:2px solid #237da4; }
-.eth-pulse-nav button { min-height:48px; }
-.eth-pulse .btn-primary:disabled { opacity:.5; }
-.ending .eth-pulse { min-height:0;display:block; }
+/* The knowledge check is a neutral, story-aligned interface, before and after the game. */
+.pulse.eth-pulse {
+  --pulse-ink:#edf7ff; --pulse-muted:#a4b9cc; --pulse-accent:#6ee6f5;
+  flex:1 1 0; height:auto; min-width:0; padding:clamp(20px,4vw,48px) 24px;
+  color:var(--pulse-ink); color-scheme:dark; -webkit-overflow-scrolling:touch;
+  background:radial-gradient(ellipse at 82% 4%,#173b4a 0%,transparent 42%),#091421;
+}
+.eth-pulse-content { width:min(940px,100%); margin:0 auto; display:grid; gap:24px; min-width:0; }
+.eth-pulse-header { display:grid; gap:8px; }
+.eth-pulse-meta { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-bottom:5px; }
+.eth-pulse-phase { display:inline-flex; align-items:center; gap:8px; color:var(--pulse-accent); font-size:12px; font-weight:750; letter-spacing:.09em; text-transform:uppercase; }
+.eth-pulse-phase::before { content:""; width:9px; height:9px; border:2px solid currentColor; border-radius:50%; }
+.eth-pulse-nonscore { color:var(--pulse-muted); font-size:12px; border-left:1px solid #446074; padding-left:14px; }
+.eth-pulse-content h1 { margin:0; color:var(--pulse-ink); font-size:clamp(29px,4vw,46px); font-weight:700; line-height:1.13; letter-spacing:-.025em; }
+.eth-pulse-content header p { margin:0; color:var(--pulse-muted); font-size:clamp(15px,1.8vw,18px); line-height:1.55; }
+.eth-pulse-progress { display:grid; gap:9px; }
+.eth-pulse-progress-label { display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; }
+.eth-pulse-progress-label strong { color:var(--pulse-ink); font-size:14px; font-weight:700; }
+.eth-pulse-progress-label span { color:var(--pulse-muted); font-size:13px; }
+.eth-pulse-steps { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; list-style:none; margin:0; padding:0; }
+.eth-pulse-step { display:grid; place-items:center; min-height:30px; border:1px solid #304658; border-radius:6px; background:#142435; color:#a4b9cc; font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; }
+.eth-pulse-step.answered { color:#b3eaf3; background:#1b3b4b; border-color:#4b98ad; }
+.eth-pulse-step.current { background:var(--pulse-accent); border-color:var(--pulse-accent); color:#06232d; }
+.eth-archive progress { flex:1; min-width:90px; max-width:260px; accent-color:#4bc8df; }
+.eth-pulse .eth-pulse-question { display:grid; gap:22px; padding:clamp(20px,3.8vw,36px); border:1px solid #35536a; border-radius:20px; min-width:0; background:linear-gradient(145deg,#15283b,#102030 78%); color:var(--pulse-ink); box-shadow:0 12px 40px #02070c45; }
+.eth-pulse-question h2 { margin:0; font-size:clamp(21px,3vw,31px); font-weight:650; line-height:1.36; letter-spacing:-.015em; overflow-wrap:anywhere; }
+.eth-pulse-answers { display:grid; gap:12px; min-width:0; }
+.eth-pulse .eth-pulse-question button { display:grid; grid-template-columns:42px minmax(0,1fr) 25px; align-items:center; gap:14px; width:100%; min-height:80px; padding:14px 18px; border:1px solid #436075; border-radius:13px; background:#0d1d2c; color:var(--pulse-ink); text-align:left; font:inherit; font-size:clamp(16px,1.9vw,19px); line-height:1.4; font-weight:600; white-space:normal; overflow-wrap:anywhere; cursor:pointer; transition:background .15s,border-color .15s,box-shadow .15s; }
+.eth-pulse-letter { display:grid; place-items:center; width:42px; height:42px; border:1px solid #405b71; border-radius:10px; background:#203548; color:#c8dfef; font-size:17px; font-weight:700; }
+.eth-pulse-radio { width:25px; height:25px; display:grid; place-items:center; border:2px solid #648397; border-radius:50%; font-size:16px; }
+.eth-pulse .eth-pulse-question button.on { border-color:var(--pulse-accent); background:#163b4b; box-shadow:inset 0 0 0 1px var(--pulse-accent); }
+.eth-pulse-question button.on .eth-pulse-letter { color:#08252f; background:var(--pulse-accent); border-color:var(--pulse-accent); }
+.eth-pulse-question button.on .eth-pulse-radio { background:var(--pulse-accent); border-color:var(--pulse-accent); color:#08252f; }
+@media(hover:hover) { .eth-pulse .eth-pulse-question button:not(:disabled):hover { border-color:var(--pulse-accent); background:#1a3546; } }
+.eth-pulse button:focus-visible { outline:3px solid #bbf6ff; outline-offset:3px; }
+.eth-pulse button:disabled { cursor:not-allowed; }
+.eth-pulse-nav { display:flex; align-items:center; gap:12px; justify-content:space-between; flex-wrap:wrap; }
+.eth-pulse .eth-pulse-nav button { display:inline-flex; justify-content:center; align-items:center; gap:12px; min-height:54px; padding:12px 21px; border-radius:11px; font-size:16px; font-weight:700; }
+.eth-pulse .eth-pulse-back { border:1px solid #486174; color:var(--pulse-ink); background:#132537; }
+.eth-pulse .eth-pulse-next { border:1px solid var(--pulse-accent); background:var(--pulse-accent); color:#09232e; }
+.eth-pulse .eth-pulse-nav button:disabled { opacity:.58; }
+.eth-pulse .eth-pulse-nav button span { font-size:20px; line-height:1; }
+.ending .pulse.eth-pulse { min-height:0; max-width:100%; display:block; border-radius:18px; }
+.app-shell[data-reading="large"] .eth-pulse-question button { font-size:21px; }
+@media(max-width:520px) {
+  .pulse.eth-pulse { padding:18px 12px 26px; }
+  .eth-pulse-content { gap:18px; }
+  .eth-pulse .eth-pulse-question { padding:17px 13px; gap:16px; }
+  .eth-pulse .eth-pulse-question button { grid-template-columns:34px minmax(0,1fr) 22px; gap:9px; min-height:72px; padding:11px; }
+  .eth-pulse-letter { width:34px; height:34px; font-size:15px; }
+  .eth-pulse-radio { width:22px; height:22px; }
+  .eth-pulse .eth-pulse-nav button { flex:1 1 135px; padding:9px; font-size:14px; }
+}
+@media(prefers-reduced-motion:reduce) { .eth-pulse .eth-pulse-question button { transition:none; } }
 .eth-briefing { position:fixed;inset:0;z-index:65;background:#08121f;color:#e8f4fb;padding:20px;overflow:auto;-webkit-overflow-scrolling:touch; }
 .eth-briefing-inner { width:min(900px,100%);margin:0 auto;display:grid;gap:16px; }
 .eth-briefing h1 { font-size:clamp(24px,3vw,36px); }
@@ -198,7 +235,7 @@
 .eth-archive-foot button,.eth-archive-review button { min-height:48px; }
 .eth-archive-foot span { font-size:14px;color:#c5dfeb; }
 @media(max-width:850px){.eth-archive-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:520px){.eth-pulse{padding:12px}.eth-pulse-question{padding:12px}.eth-archive-head{flex-wrap:wrap}.eth-office-checklist ol{grid-template-columns:1fr}}
+@media(max-width:520px){.eth-archive-head{flex-wrap:wrap}.eth-office-checklist ol{grid-template-columns:1fr}}
 .brief-app.os-shell.os-in { grid-template-rows:auto minmax(0,1fr) auto; }
 .brief-app.os-shell.os-in.has-bar { grid-template-rows:auto auto minmax(0,1fr) auto; }
 .brief-app.os-shell.os-in .brief-stage { overflow:hidden; }
