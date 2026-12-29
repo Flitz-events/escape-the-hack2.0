@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DemoJumps } from "../home/DemoJumps";
-import { GAME_MODES, MODE_PLAN, type GameMode } from "@/lib/game/awareness";
+import { MODE_PLAN, type GameMode } from "@/lib/game/awareness";
+import { SESSION_MAIN_MODES, MAIN_MODE_LABEL, awarenessLevel, effectiveHintPenalty, mainMode, selectAwarenessLevel, selectMainMode, sessionModeLabel, PILOT_MODE_PRESET } from "@/lib/game/mode-selection";
 import { SECTOR_PLAN, SECTORS, type Sector } from "@/lib/game/sector";
 import { attentionReason, type Presence } from "@/lib/game/presence";
 import type { AdminSnapshot, AdminTeam, Session, SessionRollup } from "@/lib/types";
@@ -33,10 +34,42 @@ function clock(total: number) {
 }
 
 function modeLabel(mode?: string) {
-  if (mode === "awareness") return "Cyber Awareness";
-  if (mode === "nis2") return "NIS2 Training Experience";
-  if (mode === "eenvoudig") return "Awareness eenvoudig";
-  return "Escape Room";
+  return sessionModeLabel(mode === "awareness" || mode === "nis2" || mode === "eenvoudig" ? mode : "escape");
+}
+
+const MAIN_MODE_DESCRIPTION = {
+  escape: "Recreatief bedrijfsuitje · ongeveer 60 minuten spel.",
+  awareness: "Cybersecuritytraining met briefing, missies en meting voor en na.",
+  nis2: "Verdiepende training · ongeveer 75 minuten inclusief nabespreking.",
+} as const;
+
+function SessionModePicker({ mode, onChange }: { mode: GameMode; onChange: (mode: GameMode) => void }) {
+  const selected = mainMode(mode);
+  return (
+    <div className="gcc-mode-picker">
+      <div className="gcc-mode-grid" role="group" aria-label="Spelmodus">
+        {SESSION_MAIN_MODES.map((item) => (
+          <button key={item} type="button" className={`gcc-mode-card${selected === item ? " on" : ""}`} aria-pressed={selected === item} onClick={() => onChange(selectMainMode(mode, item))}>
+            <strong>{MAIN_MODE_LABEL[item]}</strong>
+            <small>{MAIN_MODE_DESCRIPTION[item]}</small>
+          </button>
+        ))}
+      </div>
+      {selected === "awareness" && (
+        <fieldset className="gcc-awareness-level">
+          <legend>Moeilijkheidsniveau</legend>
+          <div className="gcc-level-grid">
+            <button type="button" className={`gcc-mode-card${awarenessLevel(mode) === "eenvoudig" ? " on" : ""}`} aria-pressed={awarenessLevel(mode) === "eenvoudig"} onClick={() => onChange(selectAwarenessLevel("eenvoudig"))}>
+              <strong>Eenvoudig</strong><small>Voor beginners · stap-voor-stap begeleiding en gratis hints.</small>
+            </button>
+            <button type="button" className={`gcc-mode-card${awarenessLevel(mode) === "standaard" ? " on" : ""}`} aria-pressed={awarenessLevel(mode) === "standaard"} onClick={() => onChange(selectAwarenessLevel("standaard"))}>
+              <strong>Standaard</strong><small>Meer zelfstandig onderzoeken, met hints indien nodig.</small>
+            </button>
+          </div>
+        </fieldset>
+      )}
+    </div>
+  );
 }
 
 function sectorLabel(sector?: string) {
@@ -341,7 +374,7 @@ export function AdminApp() {
           client: client.trim(),
           eventDate,
           durationMin: minutes,
-          hintPenalty: penaltyOn,
+          hintPenalty: effectiveHintPenalty(mode, penaltyOn),
           hintPenaltySec: penaltySec,
           teams,
           mode,
@@ -717,15 +750,10 @@ export function AdminApp() {
                 <label>Datum<input type="date" value={eventDate} onChange={(event) => setEventDate(event.target.value)} /></label>
                 <h2 className="gcc-section-heading">Kies de spelvariant</h2>
                 <div className="gcc-pilot-preset">
-                  <div><strong>Test met nieuwe deelnemers</strong><p className="gcc-note">Aanbevolen voor de pilot: Awareness eenvoudig, 60 minuten, geen hintstraf.</p></div>
-                  <button className="gcc-btn" type="button" onClick={()=>{setMode("eenvoudig");setDuration(60);setCustomDuration("");setPenaltyOn(false);setFormError("");}}>Gebruik pilotinstellingen</button>
+                  <div><strong>Test met nieuwe deelnemers</strong><p className="gcc-note">Aanbevolen voor de pilot: Cyber Awareness · Eenvoudig, 60 minuten, geen hintstraf.</p></div>
+                  <button className="gcc-btn" type="button" onClick={()=>{setMode(PILOT_MODE_PRESET.mode);setDuration(PILOT_MODE_PRESET.duration);setCustomDuration("");setPenaltyOn(PILOT_MODE_PRESET.hintPenalty);setFormError("");}}>Gebruik pilotinstellingen</button>
                 </div>
-                <p className="gcc-note">Voor een recreatief bedrijfsuitje: Escape Room met gratis hints. Voor groepen zonder ervaring of voorkennis: kies bij voorkeur Awareness eenvoudig (gratis stap-voor-stap hulp en meting).</p>
-                <div className="gcc-mode-grid">
-                  {GAME_MODES.map((item) => (
-                    <button key={item} className={`gcc-mode-card${mode === item ? " on" : ""}`} aria-pressed={mode===item} type="button" onClick={() => { setMode(item); if (item === "eenvoudig") setPenaltyOn(false); }}><strong>{modeLabel(item)}</strong><small>{MODE_PLAN[item]}</small></button>
-                  ))}
-                </div>
+                <SessionModePicker mode={mode} onChange={(next) => { setMode(next); if (next === "eenvoudig") setPenaltyOn(false); }} />
               </section>
             )}
             {step === 2 && (
@@ -742,10 +770,10 @@ export function AdminApp() {
                   ))}
                 </div>
                 <p>{SECTOR_PLAN[sector]}</p>
-                <button className="gcc-btn" type="button" disabled={mode==="eenvoudig"} onClick={() => setPenaltyOn((value) => !value)}>Hintstraffen: {penaltyOn ? "aan" : "uit"}</button>
-                <label>Strafseconden per hint<input type="number" min={0} max={300} disabled={!penaltyOn} value={penaltySec} onChange={(event) => setPenaltySec(Number(event.target.value))} /></label>
+                <button className="gcc-btn" type="button" disabled={mode==="eenvoudig"} onClick={() => setPenaltyOn((value) => !value)}>Hintstraffen: {effectiveHintPenalty(mode, penaltyOn) ? "aan" : "uit"}</button>
+                <label>Strafseconden per hint<input type="number" min={0} max={300} disabled={!effectiveHintPenalty(mode, penaltyOn)} value={penaltySec} onChange={(event) => setPenaltySec(Number(event.target.value))} /></label>
                 <p className="gcc-note">Voor nieuwe teams adviseren we hints zonder tijdstraf. Zo durven deelnemers sneller hulp te vragen. Zet tijdstraf alleen aan bij ervaren groepen.</p>
-                <p className="gcc-note">Gekozen: {customDuration || duration} minuten, {sectorLabel(sector)}, tijdstraf hints {penaltyOn ? `${penaltySec} seconden` : "uit"}.</p>
+                <p className="gcc-note">Gekozen: {customDuration || duration} minuten, {sectorLabel(sector)}, tijdstraf hints {effectiveHintPenalty(mode, penaltyOn) ? `${penaltySec} seconden` : "uit"}.</p>
               </section>
             )}
             {step === 3 && (
@@ -769,7 +797,7 @@ export function AdminApp() {
                 <h2>{name}</h2>
                 {client.trim() ? <p className="gcc-company">{client.trim()}</p> : null}
                 <p>{modeLabel(mode)} · {sectorLabel(sector)} · {customDuration || duration} minuten</p>
-                <p>Hints: {penaltyOn ? `${penaltySec} seconden per hint` : "uit"}{eventDate ? ` · ${eventDate}` : ""}</p>
+                <p>Hints: {effectiveHintPenalty(mode, penaltyOn) ? `${penaltySec} seconden per hint` : "uit"}{eventDate ? ` · ${eventDate}` : ""}</p>
                 <p>{MODE_PLAN[mode]}</p>
                 <ul>{teams.filter(Boolean).map((team) => <li key={team}>{team}</li>)}</ul>
 
@@ -1198,11 +1226,7 @@ function SessionEditor({ session, onSave }: { session: Session; onSave: (fields:
       <label>Evenement<input aria-label="Evenementnaam" value={title} onChange={(event) => setTitle(event.target.value)} /></label>
       <label>Bedrijfsnaam<input aria-label="Bedrijfsnaam" value={company} onChange={(event) => setCompany(event.target.value)} placeholder="Bijvoorbeeld Gemeente Havenstad" /></label>
       <label>Datum<input aria-label="Datum" type="date" value={date} onChange={(event) => setDate(event.target.value)} /></label>
-      <div className="gcc-row">
-        {GAME_MODES.map((item) => (
-          <button key={item} className={`gcc-btn${playMode === item ? " primary" : ""}`} type="button" onClick={() => { setPlayMode(item); if (item === "eenvoudig") setPenaltyOnLocal(false); }}>{modeLabel(item)}</button>
-        ))}
-      </div>
+      <SessionModePicker mode={playMode} onChange={(next) => { setPlayMode(next); if (next === "eenvoudig") setPenaltyOnLocal(false); }} />
       <div className="gcc-row">
         {SECTORS.map((item) => (
           <button key={item.id} className={`gcc-btn${playSector === item.id ? " primary" : ""}`} type="button" onClick={() => setPlaySector(item.id)}>{item.label}</button>
@@ -1210,11 +1234,11 @@ function SessionEditor({ session, onSave }: { session: Session; onSave: (fields:
       </div>
       <div className="gcc-row">
         <label>Speelduur in minuten<input aria-label="Speelduur" type="number" min={10} max={180} value={minutes} onChange={(event) => setMinutes(Number(event.target.value))} /></label>
-        <button className="gcc-btn" type="button" onClick={() => setPenaltyOnLocal((value) => !value)}>Hintstraffen: {penaltyOnLocal ? "aan" : "uit"}</button>
-        <label>Strafseconden<input aria-label="Strafseconden" type="number" min={0} max={300} value={penalty} onChange={(event) => setPenalty(Number(event.target.value))} /></label>
+        <button className="gcc-btn" type="button" disabled={playMode === "eenvoudig"} onClick={() => setPenaltyOnLocal((value) => !value)}>Hintstraffen: {effectiveHintPenalty(playMode, penaltyOnLocal) ? "aan" : "uit"}</button>
+        <label>Strafseconden<input aria-label="Strafseconden" type="number" min={0} max={300} disabled={!effectiveHintPenalty(playMode, penaltyOnLocal)} value={penalty} onChange={(event) => setPenalty(Number(event.target.value))} /></label>
       </div>
       <p className="gcc-note">Starttijd, score en voortgang blijven staan. Een andere speelduur verschuift wel de resterende tijd.</p>
-      <button className="gcc-btn primary" type="button" onClick={() => onSave({ name: title, client: company, eventDate: date, durationMin: minutes, hintPenalty: penaltyOnLocal, hintPenaltySec: penalty, mode: playMode, sector: playSector })}>Bewaar gegevens</button>
+      <button className="gcc-btn primary" type="button" onClick={() => onSave({ name: title, client: company, eventDate: date, durationMin: minutes, hintPenalty: effectiveHintPenalty(playMode, penaltyOnLocal), hintPenaltySec: penalty, mode: playMode, sector: playSector })}>Bewaar gegevens</button>
     </section>
   );
 }

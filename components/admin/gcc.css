@@ -263,3 +263,14 @@
 
 .gcc-pilot-preset {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid rgba(148,163,184,.35);border-radius:10px;margin-bottom:12px;}
 .gcc-pilot-preset .gcc-note {margin:3px 0 0;}
+
+/* Three primary modes; awareness difficulty is only exposed when selected. */
+.gcc-mode-picker{display:grid;gap:14px;min-width:0}
+.gcc-mode-picker .gcc-mode-grid{grid-template-columns:repeat(3,minmax(0,1fr));max-width:none}
+.gcc-awareness-level{min-width:0;margin:0;padding:12px;border:1px solid #345266;border-radius:12px}
+.gcc-awareness-level legend{padding:0 6px;font-weight:650;color:#e7f2fb}
+.gcc-level-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.gcc-level-grid .gcc-mode-card{min-height:0}
+.gcc-mode-picker button:focus-visible{outline:2px solid #67e8f9;outline-offset:3px}
+@media(max-width:900px){.gcc-mode-picker .gcc-mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.gcc-mode-picker .gcc-mode-grid,.gcc-level-grid{grid-template-columns:1fr}}
