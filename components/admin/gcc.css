@@ -283,7 +283,18 @@
 .gcc-mode-comparison table{border-collapse:collapse;table-layout:fixed;width:100%;min-width:640px;font-size:13px;line-height:1.55;text-align:left;color:#b1c8d8}
 .gcc-mode-comparison th,.gcc-mode-comparison td{padding:10px 12px;vertical-align:top;overflow-wrap:anywhere;border-bottom:1px solid #284353}
 .gcc-mode-comparison thead th{color:#e7f2fb;background:#123745}
-.gcc-mode-comparison th:first-child{width:20%;color:#e7f2fb}
+.gcc-mode-comparison th:first-child{width:37%;color:#e7f2fb}
 .gcc-mode-comparison tbody tr:last-child>*{border-bottom:0}
 .gcc-mode-comparison .gcc-note{margin:12px 0 0}
 @media(max-width:600px){.gcc-mode-comparison{padding:10px}.gcc-mode-comparison th,.gcc-mode-comparison td{padding:8px}}
+
+.gcc-mode-summary{margin:0 0 12px;color:#b1c8d8;font-size:14px;line-height:1.55}
+.gcc-mode-comparison td.gcc-mode-yes{color:#86efac;font-weight:600;text-align:center;vertical-align:middle}
+.gcc-mode-comparison td.gcc-mode-no{color:#a6b8c5;text-align:center;vertical-align:middle}
+.gcc-mode-comparison thead th:not(:first-child){text-align:center}
+.gcc-mode-explanations{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;margin-top:14px}
+.gcc-mode-explanation{display:flex;flex-direction:column;gap:7px;min-width:0;padding:12px;border:1px solid #345266;border-radius:9px;background:#102433}
+.gcc-mode-explanation h4{margin:0;color:#e7f2fb;font-size:14px;line-height:1.4}
+.gcc-mode-explanation strong{color:#67e8f9;font-size:13px}
+.gcc-mode-explanation p{margin:0;color:#b1c8d8;font-size:13px;line-height:1.55}
+.gcc-mode-explanation small{margin-top:auto;padding-top:6px;color:#e7f2fb;font-size:12px}
