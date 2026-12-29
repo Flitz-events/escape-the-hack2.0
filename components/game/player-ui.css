@@ -146,7 +146,7 @@
 .eth-pulse-step.current { background:var(--pulse-accent); border-color:var(--pulse-accent); color:#06232d; }
 .eth-archive progress { flex:1; min-width:90px; max-width:260px; accent-color:#4bc8df; }
 .eth-pulse .eth-pulse-question { display:grid; gap:22px; padding:clamp(20px,3.8vw,36px); border:1px solid #35536a; border-radius:20px; min-width:0; background:linear-gradient(145deg,#15283b,#102030 78%); color:var(--pulse-ink); box-shadow:0 12px 40px #02070c45; }
-.eth-pulse-question h2 { margin:0; font-size:clamp(21px,3vw,31px); font-weight:650; line-height:1.36; letter-spacing:-.015em; overflow-wrap:anywhere; }
+.eth-pulse .eth-pulse-question h2 { margin:0; color:var(--pulse-ink); font-size:clamp(21px,3vw,31px); font-weight:650; line-height:1.36; letter-spacing:-.015em; overflow-wrap:anywhere; }
 .eth-pulse-answers { display:grid; gap:12px; min-width:0; }
 .eth-pulse .eth-pulse-question button { display:grid; grid-template-columns:42px minmax(0,1fr) 25px; align-items:center; gap:14px; width:100%; min-height:80px; padding:14px 18px; border:1px solid #436075; border-radius:13px; background:#0d1d2c; color:var(--pulse-ink); text-align:left; font:inherit; font-size:clamp(16px,1.9vw,19px); line-height:1.4; font-weight:600; white-space:normal; overflow-wrap:anywhere; cursor:pointer; transition:background .15s,border-color .15s,box-shadow .15s; }
 .eth-pulse-letter { display:grid; place-items:center; width:42px; height:42px; border:1px solid #405b71; border-radius:10px; background:#203548; color:#c8dfef; font-size:17px; font-weight:700; }
@@ -163,7 +163,7 @@
 .eth-pulse .eth-pulse-next { border:1px solid var(--pulse-accent); background:var(--pulse-accent); color:#09232e; }
 .eth-pulse .eth-pulse-nav button:disabled { opacity:.58; }
 .eth-pulse .eth-pulse-nav button span { font-size:20px; line-height:1; }
-.ending .pulse.eth-pulse { min-height:0; max-width:100%; display:block; border-radius:18px; }
+.ending .pulse.eth-pulse { min-height:0; width:min(988px,100%); max-width:100%; display:block; border-radius:18px; }
 .app-shell[data-reading="large"] .eth-pulse-question button { font-size:21px; }
 @media(max-width:520px) {
   .pulse.eth-pulse { padding:18px 12px 26px; }
