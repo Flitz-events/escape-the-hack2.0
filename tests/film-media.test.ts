@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import { effectiveMediaFile, mediaFile, sceneVoice, mixVolumeSetting, musicLevel } from "../lib/game/media";
+import { effectiveMediaFile, mediaFile, sceneVoice, mixVolumeSetting, musicLevel, cinematicMedia, cinematicStills } from "../lib/game/media";
 import { guidedRetry } from "../lib/game/grade";
 
 test("Alle filmmedia staan lokaal; optionele vervangbestanden zijn niet vereist", () => {
@@ -131,3 +131,23 @@ test("Experience: fragmenten blijven brongetrouw en voltooiing vereist servervoo
   assert.equal(musicLevel(100,true),0.06);
   assert.equal(musicLevel(0,true),0);
  });
+
+test("Nieuwe filmische media en camerastills zijn lokaal en optioneel",()=>{
+  assert.equal(cinematicMedia.opening.seconds,30);
+  assert.equal(cinematicMedia.ending.seconds,8);
+  const films=Object.values(cinematicMedia);
+  for(const entry of films) {
+    const file=path.join(process.cwd(),"public",entry.path);
+    assert.ok(existsSync(file),file);
+    assert.ok(statSync(file).size>10000,file);
+  }
+  for(const name of cinematicStills)assert.ok(statSync(path.join(process.cwd(),"public",name)).size>5000,name);
+});
+test("Acht gesimuleerde camerastills blijven gekoppeld aan hun bestaande registraties",async()=>{
+ const {wall}=await import("../lib/game/insider");
+ assert.equal(wall.length,4);
+ const stills=wall.flatMap(camera=>camera.stills);
+ assert.equal(stills.length,8);
+ assert.equal(new Set(stills.map(still=>still.id)).size,8);
+ for(const still of stills)assert.ok(statSync(path.join(process.cwd(),"public",still.image)).size>10000,still.image);
+});

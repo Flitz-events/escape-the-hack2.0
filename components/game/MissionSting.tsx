@@ -18,6 +18,7 @@ export function MissionSting({
   onDone: () => void;
 }) {
   const presentation=missionPresentationFor(mission);
+  const visual=presentation.visual || (mission===3?"/cinematic/racks.webp":mission===6?"/cinematic/campus.webp":"/cinematic/response.webp");
   const done = useRef(onDone);
   done.current = onDone;
   useEffect(() => {
@@ -27,7 +28,7 @@ export function MissionSting({
   }, [audio, title,mission]);
   return (
     <button className={`sting eth-mission-sting mission-tone-${mission}`} type="button" onClick={onDone} aria-label={`Missie ${mission}: ${title}. Tik om door te gaan`}>
-      {presentation.visual&&<img className="eth-sting-image" src={presentation.visual} alt=""/>}
+      <img className="eth-sting-image" src={visual} alt=""/>
       <span className="eth-sting-mark" aria-hidden="true">{presentation.mark}</span>
       <p className="kicker">Missie {mission} van 6 · {presentation.tool}</p>
       <strong>{title}</strong>

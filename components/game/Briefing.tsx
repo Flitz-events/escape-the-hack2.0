@@ -5,6 +5,7 @@ import { asSector } from "@/lib/game/sector";
 import { useSector } from "./SectorSkin";
 import { CASE_REFERENCE } from "@/lib/game/narrative";
 import { readVoiceVolume, duckMusic } from "./mix";
+import { CinematicFilm } from "./CinematicFilm";
 
 type Cue = { t: number; text: string };
 
@@ -95,6 +96,7 @@ export function Briefing({ audio, onToggleAudio, onStart }: {
           <p>Onderzoek het spoor rond de interne planning <strong>{skin(CASE_REFERENCE)}</strong>. Wie had toegang en hoe kwam informatie buiten de organisatie?</p>
           <ol><li>Ontdek welke informatie is gelekt en hoe.</li><li>Verzamel bewijs en stop de dreiging.</li><li>Maak de systemen weer veilig.</li></ol>
           <p>Begin met de kantooromgeving. NORA vertelt steeds wat jullie hierna moeten doen. De crisisklok start pas na het incident.</p>
+          <CinematicFilm id="opening"/>
           <button className="btn btn-primary eth-briefing-start" type="button" onClick={onStart}>Start het onderzoek</button>
         </aside>
       </div>
