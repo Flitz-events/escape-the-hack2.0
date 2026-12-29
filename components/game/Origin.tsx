@@ -118,13 +118,16 @@ export function OriginPrologue({
   const [typing, setTyping] = useState({ step: 0, count: 0 });
   const [hold, setHold] = useState(false);
   const linesRef = useRef<HTMLDivElement>(null);
+  const completed = useRef(new Set<string>());
+  const currentScene = useRef<string | undefined>(undefined);
   const sector = useSector();
   const brief = useMemo(() => BRIEFING_LINES.map((line) => asSector(sector, line)), [sector]);
   const scene = PROLOGUE_SCENES[index];
+  currentScene.current = scene;
   const typed = scene === "brief" && !reduce && typing.step === step ? typing.count : 0;
 
   useEffect(() => {
-    setIndex(startIndex(seen, code));
+    setIndex(value => Math.max(value, startIndex(seen, code)));
   }, [code, seen]);
 
   useEffect(() => {
@@ -158,7 +161,7 @@ export function OriginPrologue({
       if (!alive) return;
       if (scene === "human" || scene === "market") {
         const cap = scene === "human" ? TRUST_LINES.length : MARKET_LINES.length;
-        if (step < cap - 1) setStep((value) => value + 1);
+        if (step < cap - 1) setStep(value => Math.max(value, step + 1));
         else finish(scene);
         return;
       }
@@ -181,7 +184,7 @@ export function OriginPrologue({
       const line = brief[step] ?? "";
       const pause = step < brief.length - 1 ? 500 : 900;
       const timer = window.setTimeout(() => {
-        if (step < brief.length - 1) setStep((value) => value + 1);
+        if (step < brief.length - 1) setStep(value => Math.max(value, step + 1));
         else finish("brief");
       }, briefTypeMs(line) + pause);
       return () => window.clearTimeout(timer);
@@ -196,7 +199,7 @@ export function OriginPrologue({
       const lineChanges = scene === "human" || scene === "market";
       const gap = lineChanges ? Math.max(3200, briefTypeMs(spokenLine(scene, step, brief))) * pace : 3200 * pace;
       if (step < cap - 1) {
-        const timer = window.setTimeout(() => setStep((value) => value + 1), gap);
+        const timer = window.setTimeout(() => setStep(value => Math.max(value, step + 1)), gap);
         return () => window.clearTimeout(timer);
       }
       if (audio && (scene === "ghost" || scene === "osint") && heard !== scene) return;
@@ -210,7 +213,7 @@ export function OriginPrologue({
         return () => window.clearTimeout(timer);
       }
       if (step < 3) {
-        const timer = window.setTimeout(() => setStep((value) => value + 1), 4600 * pace);
+        const timer = window.setTimeout(() => setStep(value => Math.max(value, step + 1)), 4600 * pace);
         return () => window.clearTimeout(timer);
       }
       if (audio && heard !== "breach") return;
@@ -243,15 +246,17 @@ export function OriginPrologue({
   }, [scene, step, reduce, brief]);
 
   function finish(id: string) {
+    if (currentScene.current !== id || completed.current.has(id)) return;
+    completed.current.add(id);
     sessionStorage.setItem(`eth-origin-${code}`, id);
+    setIndex(value => Math.max(value, PROLOGUE_SCENES.indexOf(id as PrologueScene) + 1));
     onSeen(id);
-    setIndex((value) => value + 1);
   }
 
   function advance() {
     if (!scene || hold) return;
     if (scene === "brief") {
-      if (step < brief.length - 1) setStep((value) => value + 1);
+      if (step < brief.length - 1) setStep(value => Math.max(value, step + 1));
       else finish("brief");
       return;
     }
@@ -261,12 +266,12 @@ export function OriginPrologue({
     }
     if (scene === "ghost" || scene === "osint" || scene === "human" || scene === "market") {
       const cap = scene === "ghost" ? 4 : scene === "osint" ? 5 : scene === "human" ? TRUST_LINES.length : MARKET_LINES.length;
-      if (step < cap - 1) setStep((value) => value + 1);
+      if (step < cap - 1) setStep(value => Math.max(value, step + 1));
       else finish(scene);
       return;
     }
     if (scene === "breach") {
-      if (step < 3) setStep((value) => value + 1);
+      if (step < 3) setStep(value => Math.max(value, step + 1));
       else finish("breach");
     }
   }
@@ -281,8 +286,8 @@ export function OriginPrologue({
         <span>{scene==="hours"?"HUIDIG ONDERZOEK":"FRAGMENTEN VAN DE VOORBEREIDING"}</span>
         <span className="og-tools">
           <button type="button" onClick={onToggleAudio}>{audio ? "geluid aan" : "geluid uit"}</button>
-          <button type="button" onClick={advance}>Volgende</button>
-          <button type="button" onClick={() => { sessionStorage.setItem(`eth-origin-${code}`, "skip"); onSeen("skip"); }}>Naar Mara</button>
+          <button type="button" disabled={hold} onClick={advance}>{hold ? "Even geduld…" : "Volgende"}</button>
+          <button type="button" onClick={() => { sessionStorage.setItem(`eth-origin-${code}`, "skip"); currentScene.current = undefined; setIndex(PROLOGUE_SCENES.length); onSeen("skip"); }}>Naar Mara</button>
         </span>
       </header>
       <div className="og-stage">

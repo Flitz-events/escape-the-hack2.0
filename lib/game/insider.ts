@@ -47,8 +47,10 @@ export const accessRows = [
   { time: "02:29", kind: "beeld", text: "Leveranciersingang. Werkjas bij de zijpoort." },
   { time: "02:31", kind: "log", text: "Dokpoort. Pas 4418 geregistreerd op naam van J. Vale." },
   { time: "02:31", kind: "beeld", text: "Dokzaal. Werkjas bij de deur. Geen pas in beeld." },
+  { time: "02:31", kind: "controle", text: "Nachtreceptie – onafhankelijke controleronde: J. Vale persoonlijk gesproken in de kantine; gezicht en naam gecontroleerd. De persoon met werkjas gezien bij de dokdeur, identiteit niet vastgesteld." },
   { time: "02:36", kind: "beeld", text: "Kantine leeg. De pas ligt nog op tafel." },
-  { time: "02:40", kind: "ticket", text: "Rek 7. Onderhoudsticket M. Okonkwo, 01:00 tot 03:00." },
+  { time: "02:40", kind: "ticket", text: "Rek 7. Onderhoudsticket M. Okonkwo, 01:00 tot 03:00; dienstcontrole bevestigt aanwezigheid." },
+  { time: "02:41", kind: "controle", text: "Dienstcontrole door nachtreceptie: L. Crowe persoonlijk aangetroffen bij de analistenwerkplek in de kantoren." },
   { time: "02:44", kind: "later", text: "Export DOCK-244 via helix-svc. Hoort bij de latere aanval." },
   { time: "02:48", kind: "beeld", text: "Entree. Iemand komt uit de kantoren." },
 ];
@@ -68,11 +70,11 @@ export const placeChoices = [
 ];
 
 export const shareHistory = [
-  { id: "18:12", time: "18:12", text: "Gedeeld met alleen s.adler@helix-events.nl." },
-  { id: "19:04", time: "19:04", text: "Delen gewijzigd naar: iedereen met de link." },
-  { id: "19:06", time: "19:06", text: "Link geopend vanaf een netwerk buiten Nexora en buiten Helix." },
-  { id: "02:14", time: "02:14", text: "Een phishingmail gebruikt details uit de planning." },
-  { id: "02:44", time: "02:44", text: "Export DOCK-244 via helix-svc." },
+  { id: "18:12", time: "18:12", text: "14 okt · gedeeld met alleen s.adler@helix-events.nl." },
+  { id: "19:04", time: "19:04", text: "14 okt · delen gewijzigd naar: iedereen met de link." },
+  { id: "19:06", time: "19:06", text: "14 okt · link geopend vanaf een netwerk buiten Nexora en buiten Helix." },
+  { id: "02:14", time: "02:14", text: "15 okt · een eerdere phishingmail gebruikt details uit de planning." },
+  { id: "02:44", time: "02:44", text: "15 okt · export DOCK-244 via helix-svc." },
 ];
 
 export const chatLines = [

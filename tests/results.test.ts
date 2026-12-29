@@ -70,7 +70,7 @@ test("geslaagd volgt de status, niet een scoregrens", () => {
   assert.equal(report.teams.find((item) => item.name === "Laag")?.score, scoreBreakdown(session, done, now).total);
 });
 
-test("gelijke scores volgen de teamnaam en blijven in deze sessie", () => {
+test("gelijke scores delen dezelfde plaats en blijven in deze sessie", () => {
   const solved = [...PUZZLE_IDS];
   const alpha = team({ id: "a", name: "Alpha", code: "AAAA", status: "completed", solved, finishedAt: now, phishReported: true });
   const beta = team({ id: "b", name: "Beta", code: "BBBB", status: "completed", solved, finishedAt: now, phishReported: true });
@@ -78,7 +78,7 @@ test("gelijke scores volgen de teamnaam en blijven in deze sessie", () => {
   const report = sessionReport(session, [beta, other, alpha], now);
   assert.deepEqual(report.leaderboard.map((row) => row.name), ["Alpha", "Beta"]);
   assert.equal(report.leaderboard[0].rank, 1);
-  assert.equal(report.leaderboard[1].rank, 2);
+  assert.equal(report.leaderboard[1].rank, 1);
   assert.equal(report.leaderboard[0].tiedScore, true);
   assert.equal(report.leaderboard[0].score, report.leaderboard[1].score);
   const view = playerReport(session, [beta, other, alpha], "AAAA", now);

@@ -349,7 +349,7 @@ export const files: PlayFile[] = [
     name: "access.csv",
     kind: "log",
     chapter: 2,
-    body: "Nachtlog, vastgelegd vóór de aanval die het kantoor overdag zag.\n02:14  workstation-14  mail-open   j.vale\n02:31  dock-gate        badge-4418  j.vale\n02:40  rack-7           maint       m.okonkwo\n02:51  analyst-3        report      l.crowe",
+    body: "Nachtlog 15 oktober 2026, vastgelegd vóór de aanval die het kantoor overdag zag. De nachtmail was een aparte poging; er was al ongeoorloofde toegang.\n02:14  workstation-14  mail-open   j.vale\n02:31  dock-gate        badge-4418  j.vale\n02:40  rack-7           maint       m.okonkwo\n02:51  analyst-3        report      l.crowe",
   },
   {
     id: "export",

@@ -39,7 +39,8 @@ export function PhotoPuzzle({
   }, [solved]);
   useEffect(() => {
     const node = lens.current;
-    if (!node || zoom === 1) return;
+    if (!node) return;
+    if (zoom === 1) { node.scrollTo({left:0,top:0}); return; }
     node.scrollLeft = (node.scrollWidth - node.clientWidth) * 0.42;
     node.scrollTop = (node.scrollHeight - node.clientHeight) * 0.72;
   }, [zoom]);
@@ -51,12 +52,14 @@ export function PhotoPuzzle({
   return (
     <div className="fp fp-photo">
       <TaskCue id="ch1-login" />
-      <div className="fp-lens" data-zoom={zoom >= 1.55 ? "in" : "out"} ref={lens}>
-        <div className="fp-tools">
-          <button className="btn" type="button" onClick={() => setZoom((value) => Math.max(1, Number((value - 0.45).toFixed(2))))}>−</button>
+      <div className="fp-photo-workspace">
+        <div className="fp-tools" role="group" aria-label="Foto vergroten of verkleinen">
+          <button className="btn" type="button" aria-label="Verkleinen" disabled={zoom === 1} onClick={() => setZoom((value) => Math.max(1, Number((value - 0.45).toFixed(2))))}>−</button>
           <span>{Math.round(zoom * 100)}%</span>
-          <button className="btn" type="button" onClick={() => setZoom((value) => Math.min(2.2, Number((value + 0.45).toFixed(2))))}>+</button>
+          <button className="btn" type="button" aria-label="Vergroten" disabled={zoom >= 2.2} onClick={() => setZoom((value) => Math.min(2.2, Number((value + 0.45).toFixed(2))))}>+</button>
+          <button className="btn" type="button" onClick={() => setZoom(1)}>Reset</button>
         </div>
+        <div className="fp-lens" data-zoom={zoom >= 1.55 ? "in" : "out"} ref={lens}>
         <div className="fp-shot" style={{ width: `${zoom * 100}%`, height: `${Math.round(520 * zoom)}px` }}>
           <button className={`fp-hot sign${spots.includes("sign") ? " on" : ""}`} type="button" onClick={() => toggle("sign")}>
             <span className="fp-fine">DOKZAAL</span>
@@ -73,6 +76,7 @@ export function PhotoPuzzle({
           <button className={`fp-hot mug${spots.includes("mug") ? " on" : ""}`} type="button" onClick={() => toggle("mug")} aria-label="Mok" />
           <button className={`fp-hot plant${spots.includes("plant") ? " on" : ""}`} type="button" onClick={() => toggle("plant")} aria-label="Plant" />
         </div>
+      </div>
       </div>
       <aside className="fp-side">
         <p className="kicker">Gemarkeerd</p>
@@ -151,7 +155,7 @@ export function ReconPuzzle({
         label:field.label,
         summary:asSector(sector,field.options.find(item=>item.id===file[field.key])?.label ?? ""),
         filled:Boolean(file[field.key]),
-        content:<div className="eth-mail-question"><div className="eth-evidence-note"><b>recon-nexora.zip · notes.txt</b><span>{field.key==="event"?"Gezocht: evenement":field.key==="name"?"Gezocht: vertrouwde naam":"Gezocht: volgende stap"}</span><small>{file[field.key]?asSector(sector,field.options.find(item=>item.id===file[field.key])?.label ?? ""):"Nog niet ingevuld"}</small></div><div className="eth-mail-grid">{field.options.map(option=><button key={option.id} className={`eth-proof-pick${file[field.key]===option.id?" on":""}`} type="button" aria-pressed={file[field.key]===option.id} onClick={()=>setFile(current=>({...current,[field.key]:option.id}))}><b>{asSector(sector,option.label)}</b></button>)}</div></div>
+        content:<div className="eth-mail-question"><div className="eth-evidence-note"><b>recon-nexora.zip · notes.txt</b><small>Vooronderzoek (recon) · verzameling bestanden (zip)</small><span>{field.key==="event"?"Gezocht: evenement":field.key==="name"?"Gezocht: vertrouwde naam":"Gezocht: volgende stap"}</span><small>{file[field.key]?asSector(sector,field.options.find(item=>item.id===file[field.key])?.label ?? ""):"Nog niet ingevuld"}</small></div><div className="eth-mail-grid">{field.options.map(option=><button key={option.id} className={`eth-proof-pick${file[field.key]===option.id?" on":""}`} type="button" aria-pressed={file[field.key]===option.id} onClick={()=>setFile(current=>({...current,[field.key]:option.id}))}><b>{asSector(sector,option.label)}</b></button>)}</div></div>
       }))} submitLabel="Reconstructie vastleggen" busy={busy} solved={solved} onSubmit={()=>onSolve(file)}/>
     </div>
   </section>;

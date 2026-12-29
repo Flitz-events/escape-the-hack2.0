@@ -11,7 +11,7 @@ export const PASS_RULE =
   "Geslaagd is de bestaande status afgerond: het team heeft alle opdrachten voltooid. Er is geen scoregrens. Niet geslaagd is de bestaande status mislukt: de tijd was om, of de instructeur sloot de sessie terwijl het team nog speelde. Die twee oorzaken worden niet apart bewaard.";
 
 export const TIE_RULE =
-  "Een hogere score staat hoger. Bij een gelijke score staat de teamnaam die alfabetisch eerder komt hoger, en de plaatsen blijven opeenvolgend. Dat is dezelfde volgorde als de positie in het spel.";
+  "Een hogere score staat hoger. Teams met een gelijke score delen dezelfde plaats. De alfabetische weergave binnen een gedeelde plaats bepaalt niet wie wint.";
 
 export const DISCLAIMER =
   "Deelname en deze spelresultaten tonen niet aan dat een persoon of organisatie voldoet aan de NIS2-richtlijn of de Cyberbeveiligingswet.";
@@ -293,7 +293,7 @@ function advice(team: Team, mode: GameMode, cards: MissionCard[]): Advice[] {
       topic: "Controleren voor je bevestigt",
       kind: "gemeten",
       why: "Een afgekeurde poging laat zien dat een keuze de bronnen nog niet dekte.",
-      trigger: `Er zijn ${team.fails} afgekeurde pogingen. Het spel bewaart niet bij welke opdracht die hoorden.`,
+      trigger: `${team.fails === 1 ? "Er is 1 afgekeurde poging" : `Er zijn ${team.fails} afgekeurde pogingen`}. Het spel bewaart niet bij welke opdracht die hoorden.`,
       change: "Vergelijk tijd, herkomst en bron voordat je een keuze vastlegt.",
       exercise: "Pak één missie erbij en noem welk spoor de uiteindelijke keuze ondersteunde.",
     });
@@ -454,8 +454,8 @@ export function sessionReport(session: Session, teams: Team[], now: number): Ses
       teamsWithInstructorHints: reports.filter(team=>team.missions.some(m=>m.id===chapter.id&&m.instructorHints>0)).length,
     })),
     topics,
-    leaderboard: reports.map((team, index) => ({
-      rank: index + 1,
+    leaderboard: reports.map((team) => ({
+      rank: 1 + reports.filter(item => item.score > team.score).length,
       name: team.name,
       code: team.code,
       status: team.status,

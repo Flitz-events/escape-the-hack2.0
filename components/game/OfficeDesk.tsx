@@ -58,13 +58,9 @@ const LABELS: Record<Exclude<AppId, "home">, string> = {
 const INTRANET = new Set<AppId>(["outlook", "crm", "downloads", "agenda", "nieuws", "dossier"]);
 
 function StatusClock() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 15000);
-    return () => window.clearInterval(timer);
-  }, []);
-  const time = now.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
-  const day = now.toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short" });
+  // Fictional incident day, independent of the actual event date and crisis timer.
+  const time = "11:30";
+  const day = "do 15 okt 2026";
   return <p className="tb-clock"><strong>{time}</strong><span>{day}</span></p>;
 }
 
@@ -407,12 +403,12 @@ export function OfficeDesk({
   const officeGuide = (
     <section className="eth-office-guide" aria-label="NORA kantooronderzoek">
       <div><p className="kicker">NORA · onderzoek het informatielek</p><strong>{ready ? "Er is een nieuw bericht" : nextOffice}</strong>
-      <small>{ready ? nextOffice : "Zoek aanwijzingen rond de interne planning; open de bron en bespreek welke informatie relevant is."}</small></div>
-      <span className="eth-office-count">{completedTasks}/4 bekeken</span>
+      <small>{ready ? nextOffice : "Bekijk drie van de vier bronnen over de interne planning. Bespreek welke informatie relevant is."}</small></div>
+      <span className="eth-office-count">{completedTasks >= 3 ? "Voldoende bronnen bekeken" : `${completedTasks}/3 nodig · 4 beschikbaar`}</span>
       <button type="button" className="btn eth-office-next" onClick={goNextOffice}>{ready?"Open nieuwe mail":`Open ${nextTask?.app ?? "bron"}`}</button>
     </section>
   );
-  const dayNumber = new Date().getDate();
+  const dayNumber = 15;
   const mailBadge = ["mara", "room", "it", "dock-mail"].filter((id) => !readMail.includes(id)).length + (ready && !readMail.includes("phish") ? 1 : 0);
   const homeApps = ["outlook", "crm", "downloads", "agenda", "nieuws", "dossier"] as const;
   function badgeFor(id: (typeof homeApps)[number]) {
@@ -455,7 +451,7 @@ export function OfficeDesk({
                 <p className="tb-profile"><b>MV</b><span>Mara de Vries</span></p>
               </div>
               {officeGuide}
-              {!ready && <details className="eth-office-checklist"><summary>Onderzoekstaken ({completedTasks}/4)</summary><ol>{tasks.map(task=><li key={task.id}><button type="button" onClick={()=>openPiece(task.id)}>{task.done?"✓":"○"} {task.title}</button></li>)}</ol><p>Na drie bronnen of drie minuten ontvangen jullie een nieuw bericht.</p></details>}
+              {!ready && <details className="eth-office-checklist"><summary>Onderzoekstaken ({completedTasks}/4 beschikbaar)</summary><ol>{tasks.map(task=><li key={task.id}><button type="button" onClick={()=>openPiece(task.id)}>{task.done?"✓":"○"} {task.title}</button></li>)}</ol><p>Bekijk drie van de vier bronnen. De vierde is optioneel. Na drie minuten komt de mail ook vanzelf.</p></details>}
               <div className="tb-iconbar">
                 {homeApps.map((id) => {
                   const badge = badgeFor(id);

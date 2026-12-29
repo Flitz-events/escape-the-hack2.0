@@ -123,7 +123,7 @@ export function NetworkDesk({
 
   return (
     <div className={`soc${glitch ? " glitch" : ""}`}>
-      <details className="eth-cue-details soc-context"><summary>Netwerkbegrippen en context van NORA</summary><p className="soc-nora">{noraNetwork} Richting op de kaart: van het werkstation naar de kluis. Authenticatie is de extra controle bij het inloggen. De kluis bewaart de back-ups.</p></details>
+      <details className="eth-cue-details soc-context"><summary>Netwerkbegrippen en context van NORA</summary><p className="soc-nora">{noraNetwork} Richting op de kaart: van het werkstation naar de kluis. Nachtelijke aanval: 15 oktober 2026; reguliere dagregistraties: 14 oktober. Authenticatie controleert of je bent wie je zegt dat je bent. Bij MFA gebruik je meer dan één factor. DNS vertaalt namen, AUTH controleert toegang, VAULT bewaart bestanden en LOG bewaart registraties.</p></details>
       <nav className="soc-tabs" aria-label="Netwerk">
         {tabs.map((item) => (
           <button key={item.id} className={section === item.id ? "on" : ""} type="button" data-task-tab={item.id === preferred ? "true" : undefined} aria-pressed={section === item.id} onClick={() => setSection(item.id)}>
@@ -336,7 +336,7 @@ function RestoreCase({
         <div className="soc-picks stack">
           {rest.map((server) => (
             <button key={server.id} type="button" onClick={() => setOrder([...order, server.id])}>
-              {server.label}
+              <strong>{server.label}</strong>
               <small>{server.need}</small>
             </button>
           ))}

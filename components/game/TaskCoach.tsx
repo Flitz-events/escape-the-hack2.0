@@ -33,7 +33,8 @@ export function TaskCoach({taskKey, title, action, mission, mode, counting, reje
         <span className="eth-task-symbol" aria-hidden="true">{presentation.mark}</span>
         <div className="eth-task-command-copy">
           <div className="eth-task-meta">
-            <small className="eth-task-eyebrow">{position ? `Opdracht ${position.index} van ${position.total}` : "Huidige opdracht"}</small>
+            <small className="eth-task-eyebrow">{position ? `${mission === 6 ? "Handeling" : "Opdracht"} ${position.index} van ${position.total}` : "Huidige opdracht"}</small>
+            {mission===6&&position&&<small>2 scoreopdrachten · 3 procedurestappen</small>}
             {position&&<span className="eth-task-segments" aria-hidden="true">{Array.from({length:position.total},(_,i)=><i key={i} className={i+1<position.index?"done":i+1===position.index?"current":""}/>)}</span>}
           </div>
           <div className="eth-task-command-title"><h2>{asSector(sector,title)}</h2><span>{asSector(sector,action)}</span></div>

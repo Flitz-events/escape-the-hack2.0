@@ -154,18 +154,18 @@ const missionSpeech: Speech[] = [
       "Maar informatie is pas waardevol wanneer iemand je vertrouwt.",
       "Een bekende naam. Een vertrouwd logo. Een bericht op precies het juiste moment.",
       "Soms is dat alles wat je nodig hebt.",
-      "Eens kijken of jullie kunnen ontdekken welk bericht werkelijk van Helix kwam.",
+      "Eens kijken of jullie kunnen ontdekken welke leveranciersmail vervalst is.",
     ],
   },
   {
     id: "k2a",
     speaker: "kade",
     kicker: "KADE",
-    title: "Het teken",
+    title: "De twee afwijkingen",
     continueLabel: "Verder",
     lines: [
-      "Dat ene teken.",
-      "Meer was er niet nodig om jullie aandacht op het verkeerde spoor te zetten.",
+      "Een ontbrekende s in de naam en .co in plaats van .nl.",
+      "Vergelijk daarom altijd het hele adres met een bekende bron.",
     ],
   },
   {

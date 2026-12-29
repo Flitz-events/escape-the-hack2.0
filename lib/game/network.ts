@@ -19,7 +19,7 @@ export const flows: Flow[] = [
   { id: "t3", time: "01:58", bucket: "nacht", account: "helix-svc", source: "EDGE", dest: "DNS", status: "toegekend", unusual: true, note: "Lookup vault.nexora.internal." },
   { id: "t4", time: "02:04", bucket: "nacht", account: "helix-svc", source: "DNS", dest: "AUTH", status: "toegekend", unusual: true, note: "Ticket aangevraagd na de lookup." },
   { id: "t5", time: "02:06", bucket: "nacht", account: "helix-svc", source: "AUTH", dest: "VAULT", status: "toegekend", unusual: true, note: "Lezen op de bestandskluis." },
-  { id: "t6", time: "03:10", bucket: "nacht", account: "backup-svc", source: "VAULT", dest: "LOG", status: "toegekend", unusual: true, note: "Geplande nachtelijke kluis-kopie." },
+  { id: "t6", time: "03:10", bucket: "nacht", account: "backup-svc", source: "VAULT", dest: "LOG", status: "toegekend", unusual: true, note: "14 okt · geplande nachtelijke kluis-kopie (vorige nacht)." },
   { id: "t7", time: "08:00", bucket: "dag", account: "monitor-svc", source: "LOG", dest: "AUTH", status: "toegekend", unusual: false, note: "Gezondheidscheck." },
   { id: "t8", time: "09:12", bucket: "dag", account: "mara.de.vries", source: "NEX", dest: "AUTH", status: "toegekend", unusual: false, note: "Aanmelding dagdienst." },
   { id: "t9", time: "09:40", bucket: "dag", account: "print-svc", source: "NEX", dest: "LOG", status: "toegekend", unusual: false, note: "Printerwachtrij." },

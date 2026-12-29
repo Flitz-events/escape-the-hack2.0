@@ -144,7 +144,7 @@ export const fakePlan = [
   "Nexora Day — Dokzaal",
   "07:30 crew call",
   "08:00 zaal open",
-  "02:30 dokpoort vrijgeven voor pakket",
+  "02:30 dokpoort vrijgeven voor pakket · opdracht DOCK-244",
   "bevestig de overdracht aan de poort",
 ];
 
@@ -165,7 +165,7 @@ export const realMeta = {
 };
 
 export const marks = [
-  { id: "author", label: "Maker van het bestand" },
+  { id: "author", label: "Maker/auteur van het bestand" },
   { id: "dock-row", label: "Regel die alleen in de nieuwe bijlage staat" },
   { id: "modified", label: "Tijdstip van de laatste wijziging" },
   { id: "filename", label: "Bestandsnaam" },

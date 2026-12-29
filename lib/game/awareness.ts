@@ -99,7 +99,7 @@ export const FICTION_ROUTE = "Dit satellietbeeld is een verhaal in de simulatie.
 export const FICTION_MARKET = "Dit is een nagemaakte marktplaats. Er is geen verbinding met een echte markt en er is niets te downloaden.";
 
 export const LEGAL_NOTE =
-  "Leermoment, ter juridische verificatie. Het NCSC beschrijft op de pagina over de meldplicht onder de Cyberbeveiligingswet drie fasen voor significante incidenten: een vroegtijdige waarschuwing (uiterlijk 24 uur), een melding (uiterlijk 72 uur) en een eindverslag (binnen een maand). De termijnen tellen vanaf het moment dat de organisatie kennis krijgt van het incident. Drempels verschillen per sector en er zijn uitzonderingen. Bron: ncsc.nl, meldplicht Cyberbeveiligingswet, geraadpleegd voor deze sessie. Medewerkers beslissen die melding niet zelf. Dit spel stuurt geen melding.";
+  "Het NCSC beschrijft op de pagina over de meldplicht onder de Cyberbeveiligingswet drie fasen voor significante incidenten: een vroegtijdige waarschuwing (uiterlijk 24 uur), een melding (uiterlijk 72 uur) en een eindverslag (binnen een maand). De termijnen tellen vanaf het moment dat de organisatie kennis krijgt van het incident. Drempels verschillen per sector en er zijn uitzonderingen. Bron: ncsc.nl, meldplicht Cyberbeveiligingswet, geraadpleegd voor deze sessie. Medewerkers beslissen die melding niet zelf. Dit spel stuurt geen melding. Juridische verificatie van de toepasselijkheid blijft de verantwoordelijkheid van de organisatie.";
 
 export const MODE_PLAN: Record<GameMode, string> = {
   escape: "Escape Room: ongeveer 60 minuten spel. Plantijd, geen tweede klok.",
@@ -108,7 +108,7 @@ export const MODE_PLAN: Record<GameMode, string> = {
   eenvoudig: "Aanbevolen voor beginners die ook willen trainen. Dezelfde missies, met uitgebreide stap-voor-stap hulp en gratis hints. De crisis-klok start na NORA.",
 };
 
-const ESCALATE_OK = `Juist. Escaleer intern naar de verantwoordelijke of het incidentteam. Medewerkers beslissen een externe melding niet zelf. ${LEGAL_NOTE}`;
+const ESCALATE_OK = "Juist. Meld het incident intern bij de verantwoordelijke of het incidentteam. Zij beoordelen eventuele externe meldingen.";
 const SUPPLIER_OK = "Juist. Beperk de toegang, controleer de accounts opnieuw, verifieer via bekende contacten en informeer de leverancier via de afgesproken procedure. Leveranciersbeveiliging is een gedeelde verantwoordelijkheid.";
 const SUPPLIER_NO = "Nog niet compleet. Beoordeel de toegang, controleer accounts opnieuw, verifieer via een bekend contact en informeer de leverancier via de afgesproken procedure. Een samenwerking afkappen of een geheim doorsturen hoort hier niet bij.";
 const STRATEGY = "NORA legt de werkstrategie vast: klantdata afschermen, het incidentteam bereikbaar houden, de evenementplanning laten wachten, en alleen herstellen vanuit de gecontroleerde back-upomgeving.";
@@ -268,7 +268,7 @@ export function gradeDecision(id: string, raw: string): Grade | null {
     const explanation = correct
       ? ESCALATE_OK
       : choice === "notify"
-        ? `Medewerkers doen die melding niet zelf. Escaleer intern naar de verantwoordelijke of het incidentteam. ${LEGAL_NOTE}`
+        ? "Meld het incident intern bij de verantwoordelijke of het incidentteam. Zij beoordelen eventuele externe meldingen."
         : choice === "wait"
           ? "Afwachten laat de toegang open. Escaleer intern, zodat iemand het incident kan beoordelen."
           : "Sporen wissen hoort niet bij de eerste stap. Escaleer intern en laat het incidentteam de sporen bewaren.";

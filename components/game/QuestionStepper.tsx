@@ -33,10 +33,10 @@ export function QuestionStepper({steps,submitLabel,busy,solved,onSubmit}:{steps:
   },[index]);
   return <section className="eth-stepper" aria-label="Vragen stap voor stap">
     <header className="eth-stepper-head"><h3 ref={heading} tabIndex={-1}>{review?"Controleer jullie antwoorden":`Vraag ${index+1} van ${steps.length} · ${active.label}`}</h3>
-      <span>{count}/{steps.length} ingevuld</span><progress value={count} max={steps.length} aria-label="Ingevulde vragen"/>
+      <span>{count}/{steps.length} ingevuld · nog niet gecontroleerd</span><progress value={count} max={steps.length} aria-label="Ingevulde vragen"/>
       <nav className="eth-step-jump" aria-label="Ga naar een vraag">
         {steps.map((step,n)=><button key={n} className={index===n?"current":step.filled?"answered":""} type="button" disabled={busy}
-          aria-current={index===n?"step":undefined} aria-label={`Vraag ${n+1}: ${step.filled?"ingevuld":"nog open"}`} onClick={()=>setIndex(n)}>{n+1}{step.filled&&<span aria-hidden="true">✓</span>}</button>)}
+          aria-current={index===n?"step":undefined} aria-label={`Vraag ${n+1}: ${step.filled?"ingevuld":"nog open"}`} onClick={()=>setIndex(n)}>{n+1}{step.filled&&<span aria-hidden="true">•</span>}</button>)}
       </nav>
     </header>
     {review?<div className="eth-stepper-review">{!ready&&<p className="eth-review-notice" role="status">Nog {missing} {missing===1?"vraag":"vragen"} invullen voordat jullie de antwoorden kunnen indienen.</p>}{steps.map((step,i)=><div key={step.label}><span><b>{step.label}</b><small>{step.summary||"Nog niet ingevuld"}</small></span><button className="btn" type="button" disabled={busy} onClick={()=>setIndex(i)}>Wijzigen</button></div>)}</div>:active.content}
