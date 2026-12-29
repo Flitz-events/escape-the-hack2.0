@@ -72,26 +72,27 @@ export function RecoveryAwareness({
 }) {
   const view = decisionView("priority");
   const [open, setOpen] = useState(false);
+  const [rejected, setRejected] = useState(false);
   const [picked, setPicked] = useState("");
   return (
     <div className="rv-aware">
-      <div className="token">
-        <strong>UNKNOWN SOFTWARE PACKAGE</strong>
-        <small>SOURCE UNVERIFIED · geen download</small>
+      <div className="token eth-unknown-recovery">
+        <strong>Onbekend herstelprogramma</strong>
+        <small>{rejected ? "Afgewezen – gecontroleerd herstel vereist" : "Herkomst niet gecontroleerd · geen download"}</small>
         {!open ? (
-          <button className="btn" type="button" onClick={() => setOpen(true)}>Herkomst bekijken</button>
+          <button className="btn" type="button" onClick={() => setOpen(true)}>{rejected ? "Reden bekijken" : "Herkomst bekijken"}</button>
         ) : (
           <div className="stack">
             <p>Herkomst onbekend. De verkoper beweert dat dit een herstel is. Dat is niet gecontroleerd.</p>
             <p>Vertrouwen is laag. Een onbekend pakket kan extra toegang vragen of het herstel beschadigen.</p>
-            <p>Nexora heeft al een veiligere weg: de Nachtelijke Kluis, een gecontroleerde back-up. Het onbekende pakket blijft dicht.</p>
-            <button className="btn" type="button" onClick={() => setOpen(false)}>Niet gebruiken</button>
+            <p>Gebruik geen onbekende software. Vergelijk straks de gecontroleerde back-uprapporten om een veilige kopie te vinden.</p>
+            <button className="btn" type="button" onClick={() => {setRejected(true);setOpen(false);}}>Niet gebruiken</button>
           </div>
         )}
       </div>
       <div className="token">
         <p className="kicker">NORA</p>
-        {priorityDone ? <p>{priorityText}</p> : (
+        {priorityDone ? <details><summary>Herstelprioriteit vastgelegd · toelichting</summary><p>{priorityText}</p></details> : (
           <>
             <p>{view.prompt}</p>
             <p className="muted">Kies één antwoord. De ronde stip toont de keuze.</p>

@@ -352,7 +352,7 @@ export async function requestRescue(code: string, puzzleId: string) {
   }
   const line = rescueHint(puzzle.id);
   if (!line) return { error: "Voor deze opdracht is geen extra hint." as const };
-  const saved = await addCoachNote(team.id, puzzle.id, line);
+  const saved = await addCoachNote(team.id, puzzle.id, line, "nora");
   if ("error" in saved) return saved;
   if (saved.duplicate) return { ok: true as const, duplicate: true as const, notice: "Deze extra hint staat al op het scherm." };
   return { ok: true as const, notice: "Extra hint staat op het scherm. Geen tijdstraf." };

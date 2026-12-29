@@ -62,7 +62,7 @@ export function ArchivePuzzle({solved,busy,onSolve}:{solved:boolean;busy:boolean
           const other = pins.some(pin=>pin.id===source.id&&pin.claim!==question.id);
           return <button key={source.id} type="button" className={linked?.id===source.id?"on":""} aria-pressed={linked?.id===source.id} onClick={()=>setSelected(source.id)}>
             {sourcePhoto[source.id]&&<img className="eth-source-thumb" src={sourcePhoto[source.id]} alt="" loading="lazy" onError={e=>{e.currentTarget.hidden=true;}}/>}
-            <small>{typeLabel[source.kind]}</small><strong>{skin(source.title)}</strong><span>{skin(source.author)}</span><span className={linked?.id===source.id?"eth-source-state linked":other?"eth-source-state used":"eth-source-state"}>{linked?.id===source.id?"✓ Aan deze vraag gekoppeld":other?"Bij andere vraag gekoppeld":"Bekijk bron →"}</span>
+            <small>{typeLabel[source.kind]}</small><strong>{skin(source.title)}</strong><span>{skin(source.author)}</span><span className={linked?.id===source.id?"eth-source-state linked":other?"eth-source-state used":"eth-source-state"}>{linked?.id===source.id?"Aan deze vraag gekoppeld":other?"Bij andere vraag gekoppeld":"Bekijk bron →"}</span>
           </button>;
         })}
       </div></>}

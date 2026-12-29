@@ -83,6 +83,7 @@ export function PlayApp({ code }: { code: string }) {
   const solvedSeen = useRef<number | null>(null);
   const starting = useRef(false);
   const originSync = useRef(false);
+  const originWrites = useRef<Promise<unknown>>(Promise.resolve());
   const pulling = useRef(false);
 
   const apply = useCallback((next: PlaySnapshot) => {
@@ -564,7 +565,7 @@ export function PlayApp({ code }: { code: string }) {
           seen={awareness.prologue}
           audio={audio}
           onToggleAudio={toggleAudio}
-          onSeen={(scene) => { setOriginTick((value) => value + 1); void send("origin", { scene }); }}
+          onSeen={(scene) => { setOriginTick((value) => value + 1); originWrites.current = originWrites.current.then(() => send("origin", { scene })); }}
         />
       )}
 
@@ -642,6 +643,7 @@ export function PlayApp({ code }: { code: string }) {
               ) : spoken ? (
                 <KadeTransmission
                   scene={spoken}
+                  busy={busy}
                   audio={audio && snap.session.status !== "paused"}
                   onDone={() => {
                     if (spoken.id === "incident") {
@@ -714,8 +716,8 @@ export function PlayApp({ code }: { code: string }) {
               </div>
               <p className="kicker" style={{ marginTop: 16 }}>Stand</p>
               <div className="stack">
-                {snap.leaderboard.map((row, index) => (
-                  <div key={row.name} className="token"><strong>{index + 1}. {row.name}</strong><small>{row.score} pt{row.status === "ready" ? "" : ""}</small></div>
+                {snap.leaderboard.map((row) => (
+                  <div key={row.name} className="token"><strong>{1 + snap.leaderboard.filter(item=>item.score>row.score).length}. {row.name}</strong><small>{row.score} pt{row.status === "ready" ? "" : ""}</small></div>
                 ))}
               </div>
             </aside>
@@ -874,17 +876,18 @@ export function PlayApp({ code }: { code: string }) {
   );
 }
 
-function InstructorHint({ incoming, onClose }: { incoming: { id: string; puzzle: string; text: string }[]; onClose: (id: string) => void }) {
+function InstructorHint({ incoming, onClose }: { incoming: { id: string; puzzle: string; text: string; source?: "nora" | "instructor" }[]; onClose: (id: string) => void }) {
   const current = incoming[0];
   useEffect(() => {
     if (current) playMessage();
   }, [current?.id]);
   if (!current) return null;
+  const label = current.source === "nora" ? "Extra hint van NORA" : current.source === "instructor" ? "Hint van de instructeur" : "Extra hint";
   return (
-    <div className="hint-pop" role="dialog" aria-label="Hint van de instructeur" onClick={() => onClose(current.id)}>
+    <div className="hint-pop" role="dialog" aria-label={label} onClick={() => onClose(current.id)}>
       <article onClick={(event) => event.stopPropagation()}>
         <button className="hint-x" type="button" aria-label="Hint sluiten" onClick={() => onClose(current.id)}>×</button>
-        <p className="kicker">Hint van de instructeur</p>
+        <p className="kicker">{label}</p>
         <h2>{current.puzzle}</h2>
         <p>{current.text}</p>
         {incoming.length > 1 ? <p className="kicker" style={{ marginTop: 12 }}>Nog {incoming.length - 1} {incoming.length === 2 ? "hint" : "hints"}</p> : null}

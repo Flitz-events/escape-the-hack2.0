@@ -70,8 +70,8 @@ function coachNotes(value: string | null | undefined) {
   if (!Array.isArray(parsed)) return [];
   return parsed.flatMap((item) => {
     if (!item || typeof item !== "object") return [];
-    const note = item as { puzzleId?: unknown; text?: unknown };
-    return typeof note.puzzleId === "string" && typeof note.text === "string" ? [{ puzzleId: note.puzzleId, text: note.text }] : [];
+    const note = item as { puzzleId?: unknown; text?: unknown; source?: unknown };
+    return typeof note.puzzleId === "string" && typeof note.text === "string" ? [{ puzzleId: note.puzzleId, text: note.text, source: note.source === "nora" ? "nora" as const : note.source === "instructor" ? "instructor" as const : undefined }] : [];
   });
 }
 
@@ -352,7 +352,7 @@ export async function setTeamCode(id: string, code: string) {
   await db.run(`UPDATE teams SET code = ? WHERE id = ?`, [code, id]);
 }
 
-export async function addCoachNote(teamId: string, puzzleId: string, text: string) {
+export async function addCoachNote(teamId: string, puzzleId: string, text: string, source: "nora" | "instructor" = "instructor") {
   const db = await sql();
   const row = await db.get<{ coach_json: string | null; status: string }>(`SELECT coach_json, status FROM teams WHERE id = ?`, [teamId]);
   if (!row) return { error: "Team niet gevonden." as const };
@@ -361,7 +361,7 @@ export async function addCoachNote(teamId: string, puzzleId: string, text: strin
   const own = notes.filter((item) => item.puzzleId === puzzleId);
   if (own.some((item) => item.text === text)) return { ok: true as const, duplicate: true as const };
   if (own.length >= 3) return { error: "Dit team heeft voor deze opdracht al drie extra hints." as const };
-  notes.push({ puzzleId, text });
+  notes.push({ puzzleId, text, source });
   await db.run(`UPDATE teams SET coach_json = ? WHERE id = ?`, [JSON.stringify(notes), teamId]);
   return { ok: true as const, duplicate: false as const };
 }

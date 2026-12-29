@@ -73,7 +73,7 @@ const mail=renderToStaticMarkup(<SupplierDesk {...deskProps} puzzleId="ch2-acros
 assert.ok(mail.includes("Bekend contact uit het contract")&&mail.includes("events@helix-events.nl")&&mail.includes("planning@helix-event.co"));
 assert.ok(mail.includes("Vraag 1 van 2")&&!mail.includes("Headers van het aangewezen bericht"));
 const places=renderToStaticMarkup(<InsiderDesk {...deskProps} puzzleId="ch5-places"/>);
-assert.ok(places.includes("Vraag 1 van 5")&&places.includes("Waar was J. Vale?")&&!places.includes("Pas 4418 om 02:31"));
+assert.ok(places.includes("Vraag 1 van 5")&&places.includes("Waar was J. Vale volgens de bronnen?")&&!places.includes("Pas 4418 om 02:31"));
 const report=renderToStaticMarkup(<InsiderDesk {...deskProps} puzzleId="ch5-accuse"/>);
 assert.ok(report.includes("Vraag 1 van 5")&&report.includes("Wie wijzigde de deling?")&&!report.includes("Welke bronnen onderbouwen dit rapport?"));
 const camera=renderToStaticMarkup(<InsiderDesk {...deskProps} puzzleId="ch5-camera"/>);
@@ -136,7 +136,7 @@ for (const chapter of chapters) {
   for (const id of chapter.puzzles) {
     const position=taskPosition(chapter.id,id)!;
     const rendered=renderToStaticMarkup(<TaskCoach taskKey={id} title="Huidige titel" action="Kies het passende bewijs" mission={chapter.id} mode="eenvoudig" counting={false} rejections={0} onOpen={noop}/>);
-    assert.ok(rendered.includes(`Opdracht ${position.index} van ${position.total}`));
+    assert.ok(rendered.includes(`${chapter.id === 6 ? "Handeling" : "Opdracht"} ${position.index} van ${position.total}`));
     assert.ok(rendered.includes("Huidige titel")&&rendered.includes("Kies het passende bewijs")&&rendered.includes("Hulp van NORA"));
     assert.equal((rendered.match(/<button /g)??[]).length,1);
   }

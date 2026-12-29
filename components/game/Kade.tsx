@@ -12,11 +12,13 @@ import { NarrativeCue } from "./IncidentNarrative";
 export function KadeTransmission({
   scene,
   audio,
+  busy = false,
   onDone,
   videoSrc,
 }: {
   scene: Speech;
   audio: boolean;
+  busy?: boolean;
   onDone: () => void;
   videoSrc?: string;
 }) {
@@ -37,23 +39,25 @@ export function KadeTransmission({
     setAudioStatus("Spraak starten…");
     const playDevice = () => {
       if (mine !== generation.current) return;
-      setAudioStatus("De apparaatstem wordt geprobeerd; de tekst blijft zichtbaar.");
+      setAudioStatus("Apparaatstem gevraagd. De tekst blijft zichtbaar.");
       let index = 0;
       const next = () => {
-        if (mine !== generation.current || index >= current.lines.length) return;
+        if (mine !== generation.current) return;
+        if (index >= current.lines.length) {setAudioStatus("Spraak afgerond.");return;}
         const line = current.lines[index++];
         narrate(line, true, next, nora ? "nora" : "kade", fromTap && index === 1);
       };
       next();
     };
-    if (forceDevice || !sceneVoice(current.id)) { playDevice(); return; }
+    // Mission 2 text changed after the pilot; its original recording contains the reversed question.
+    if (forceDevice || current.id === "m2" || !sceneVoice(current.id)) { playDevice(); return; }
     if (!playSceneRecording(current.id, () => {
       if(mine !== generation.current)return;
       // Autoplay rejection on iPad is not proof that the recording is broken.
       if(!fromTap){setAudioStatus("Tik op Stem afspelen om de opname te horen.");return;}
       setDeviceFallback(true);
       setAudioStatus("De opname kon niet starten. Tik op Apparaatstem afspelen of lees de tekst.");
-    }, () => {if(mine === generation.current)setAudioStatus("Opname speelt.");},
+    }, () => {if(mine === generation.current)setAudioStatus("Opname gestart. Controleer het mediavolume als je niets hoort.");},
        () => {if(mine === generation.current)setAudioStatus("");})) playDevice();
   }, [audio,nora]);
 
@@ -66,8 +70,10 @@ export function KadeTransmission({
     return () => { generation.current += 1; stopSceneVoice(); stopNarration(); };
   }, [scene.id,audio,play]);
 
+  function stop() { generation.current += 1; stopSceneVoice(); stopNarration(); setAudioStatus("Spraak gestopt."); }
+
   if (scene.id === "m2") {
-    return <SupplierBrief scene={scene} onReplay={audio ? () => play(true,deviceFallback) : undefined} replayLabel={deviceFallback?"Apparaatstem afspelen":"Stem afspelen"} audioStatus={audio?audioStatus:""} onDone={onDone} />;
+    return <SupplierBrief scene={scene} busy={busy} onReplay={audio ? () => play(true,deviceFallback) : undefined} onStop={audio ? stop : undefined} replayLabel={deviceFallback?"Apparaatstem afspelen":"Stem afspelen"} audioStatus={audio?audioStatus:""} onDone={onDone} />;
   }
 
   return (
@@ -86,7 +92,7 @@ export function KadeTransmission({
         </div>
       )}
       <div className="stack kade-copy">
-        <p className="kicker">{scene.kicker} · {nora ? "NORA" : "KADE"}</p>
+        <p className="kicker">{scene.kicker === (nora ? "NORA" : "KADE") ? scene.kicker : `${scene.kicker} · ${nora ? "NORA" : "KADE"}`}</p>
         <h2>{scene.title}</h2>
         {!nora&&<NarrativeCue scene={scene}/>}
         <TransmissionCopy key={scene.id} scene={scene}/>
@@ -101,7 +107,8 @@ export function KadeTransmission({
         {audio&&audioStatus&&<p className="eth-voice-status" role="status">{audioStatus}</p>}
         <div className="row">
           {audio && <button className="btn" type="button" onClick={() => play(true,deviceFallback)}>{deviceFallback?"Apparaatstem afspelen":"Stem afspelen"}</button>}
-          <button className="btn btn-primary" type="button" onClick={onDone}>{scene.continueLabel}</button>
+          {audio && <button className="btn" type="button" onClick={stop}>Spraak stoppen</button>}
+          <button className="btn btn-primary" type="button" disabled={busy} onClick={onDone}>{busy ? "Bezig met verwerken…" : scene.continueLabel}</button>
         </div>
       </div>
     </div>
@@ -119,13 +126,17 @@ export function NoraStrip({ text }: { text: string }) {
 
 function SupplierBrief({
   scene,
+  busy,
   onReplay,
+  onStop,
   audioStatus,
   replayLabel,
   onDone,
 }: {
   scene: Speech;
+  busy: boolean;
   onReplay?: () => void;
+  onStop?: () => void;
   audioStatus: string;
   replayLabel: string;
   onDone: () => void;
@@ -154,7 +165,8 @@ function SupplierBrief({
         {audioStatus&&<p className="eth-voice-status" role="status">{audioStatus}</p>}
         <div className="m2-actions">
           {onReplay && <button className="btn" type="button" onClick={onReplay}>{replayLabel}</button>}
-          <button className="btn btn-primary" type="button" onClick={onDone}>{scene.continueLabel}</button>
+          {onStop && <button className="btn" type="button" onClick={onStop}>Spraak stoppen</button>}
+          <button className="btn btn-primary" type="button" disabled={busy} onClick={onDone}>{busy ? "Bezig met verwerken…" : scene.continueLabel}</button>
         </div>
       </div>
     </div>

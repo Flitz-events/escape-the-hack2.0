@@ -48,7 +48,7 @@ export type Team = {
   missionTimes?: PilotTiming | null;
   phishReported: boolean;
   timeAdjustSec: number;
-  coach: { puzzleId: string; text: string }[];
+  coach: { puzzleId: string; text: string; source?: "nora" | "instructor" }[];
   awareness: AwarenessState;
   story: StoryState;
 };
@@ -112,7 +112,7 @@ export type PlaySnapshot = {
   inventory: Token[];
   files: PlayFile[];
   events: { id: string; title: string; body: string; tone: "alert" | "message" | "glitch" }[];
-  inbox: { id: string; puzzle: string; text: string }[];
+  inbox: { id: string; puzzle: string; text: string; source?: "nora" | "instructor" }[];
   guide: { puzzleId: string; title: string; action: string; text: string; steps: string[] } | null;
   leaderboard: { name: string; score: number; chapter: number; status: TeamStatus }[];
   score: {

@@ -55,8 +55,8 @@ const catalog: (GameEvent & {
   },
   {
     id: "payload",
-    title: "Payload gewapend",
-    body: "KADE heeft de versleuteling gewapend. Alleen een shutdown stopt hem nog.",
+    title: "Volgende aanval dreigt",
+    body: "KADE maakt zich klaar om bestanden opnieuw te vergrendelen. Stop de verdachte toegang via de laatste afsluitprocedure.",
     tone: "alert",
     chapterDone: 4,
   },

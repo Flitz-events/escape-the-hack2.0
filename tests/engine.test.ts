@@ -10,7 +10,9 @@ import { phishDue, phishReady } from "../lib/game/office";
 import { PUZZLE_IDS, puzzleCues } from "../lib/game/content";
 import { demoBeat, demoBlocked } from "../lib/game/demo";
 import { finaleSessions } from "../lib/game/shutdown";
-import { applyStory, emptyStory, nextBeat } from "../lib/game/story";
+import { accessRows } from "../lib/game/insider";
+import { fakePlan, exportLog } from "../lib/game/supplier";
+import { applyStory, emptyStory, nextBeat, speech } from "../lib/game/story";
 import { asSector } from "../lib/game/sector";
 import { narrateHoldMs } from "../components/game/narrate";
 import { allSolved, currentChapterId, scoreBreakdown } from "../lib/scoring";
@@ -631,4 +633,15 @@ test("samengestelde opdrachten geven nuttige voortgangsfeedback zonder correcte 
   const seals=grade("ch6-seals",{perimeter:"SEAL",trace:"DOCK-244",lockout:"WRONG"});
   assert.equal(seals.ok,false);
   if(!seals.ok){assert.match(seals.note??"",/2 van de 3/);assert.doesNotMatch(seals.note??"",/HX-19/);}
+});
+
+test("pilotfeedback: bewijs en missiebriefing spreken dezelfde taal", () => {
+  const opening = speech("m2", false);
+  assert.match(opening?.lines.join(" ") ?? "", /leveranciersmail vervalst/);
+  assert.ok(fakePlan.some(line => line.includes("DOCK-244")));
+  assert.ok(exportLog.some(line => line.includes("DOCK-244")));
+  assert.ok(accessRows.some(row => row.kind === "controle" && row.text.includes("J. Vale") && row.text.includes("kantine")));
+  assert.ok(accessRows.some(row => row.kind === "controle" && row.text.includes("L. Crowe") && row.text.includes("kantoren")));
+  assert.doesNotMatch(gradeDecision("escalate", "escalate")?.explanation ?? "", /24 uur|juridische verificatie/);
+  assert.equal(grade("ch5-places", { places: { vale: "kantine", crew: "dok", okonkwo: "rek", crowe: "kantoor" }, badge: "apart" }).ok, true);
 });

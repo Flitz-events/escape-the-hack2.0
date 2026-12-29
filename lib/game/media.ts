@@ -1,6 +1,6 @@
 export const mediaSlots = [
   { id: "mara-intro", role: "Mara", kind: "video", path: "/mara-intro.mp4", note: "Bestaande intro." },
-  { id: "kade-voice", role: "KADE", kind: "stem", path: "/audio/eth-film/m1.mp3", note: "Zes opgenomen missie-introducties; apparaatstem voor overige scènes." },
+  { id: "kade-voice", role: "KADE", kind: "stem", path: "/audio/eth-film/m1.mp3", note: "Vijf actuele opgenomen missie-introducties. Missie 2 gebruikt tijdelijk de apparaatstem totdat de gecorrigeerde tekst opnieuw is opgenomen; overige scènes gebruiken de apparaatstem." },
   { id: "nora-voice", role: "NORA", kind: "stem", path: "/audio/eth-film/d1.mp3", note: "Vijf opgenomen terugkoppelingen; apparaatstem voor overige scènes." },
   { id: "bed-office", role: "Werkvloer", kind: "muziek", path: "/audio/eth-film/office.mp3", note: "Zachte achtergrond tijdens het kantoor." },
   { id: "bed-crisis", role: "Crisis", kind: "muziek", path: "/audio/eth-film/crisis.mp3", note: "Spanning tijdens de missies." },

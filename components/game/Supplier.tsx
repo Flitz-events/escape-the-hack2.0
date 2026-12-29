@@ -263,7 +263,7 @@ function MailInvestigation({suspect,setSuspect,evidence,setEvidence,busy,solved,
     logo:message?.body??""
   };
   return <section className="eth-guided-work" aria-label="Leveranciersmail onderzoeken">
-    <header className="eth-guided-intro"><h2>Welke leveranciersmail is niet echt?</h2><p>Vergelijk het volledige afzenderadres met het bekende adres uit het contract. Onderbouw daarna jullie keuze met bewijs.</p></header>
+    <header className="eth-guided-intro"><h2>Welke leveranciersmail is vervalst?</h2><p>Vergelijk het volledige afzenderadres met het bekende adres uit het contract. Onderbouw daarna jullie keuze met bewijs.</p></header>
     <div className="eth-guided-scroll">
       <QuestionStepper steps={[
         {label:"Bericht aanwijzen",summary:message?`${message.subject} · ${message.from}`:"",filled:Boolean(message),content:<div className="eth-mail-question">

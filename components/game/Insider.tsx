@@ -142,7 +142,7 @@ export function InsiderDesk({
           </div>
         ) : section === "time" ? (
           <ol className="in-time">
-            {puzzleId === "ch5-places" && <li><b>Gebruik deze regels</b><p>Zoek per persoon een plek en tik die rechts aan.</p></li>}
+            {puzzleId === "ch5-places" && <li><b>Gebruik deze regels</b><p>Combineer beelden, verklaringen en de onafhankelijke dienstcontrole. Een pas of werkjas alleen bewijst geen identiteit.</p></li>}
             {accessRows.map((row) => (
               <li key={`${row.time}-${row.kind}`}>
                 <b>{row.time}</b>
@@ -266,7 +266,7 @@ function StillView({
         <p>{still.caption}</p>
       </figcaption>
       <div className="in-zoom-actions">
-        <button className="btn btn-ghost" type="button" onClick={onBack}>Wand</button>
+        <button className="btn btn-ghost" type="button" onClick={onBack}>Terug naar alle camera’s</button>
         <button className="btn" type="button" onClick={onPrev}>Vorig fragment</button>
         <button className="btn" type="button" onClick={onNext}>Volgend fragment</button>
         <button className="btn btn-mint" type="button" onClick={onSave}>{saved ? "Bewaard" : "Dit fragment bewaren"}</button>
@@ -301,7 +301,7 @@ function PlaceCase({
   ];
   const questions=slots.map(slot=>({
     label:slot.label,summary:placeChoices.find(place=>place.id===places[slot.id])?.label??"",filled:Boolean(places[slot.id]),
-    content:<ChoiceGroup title={`Waar was ${slot.label}?`} hint={slot.hint}>{placeChoices.map(place=><Pick key={place.id} className="fp-chip" on={places[slot.id]===place.id} onClick={()=>setPlaces(current=>({...current,[slot.id]:place.id}))}>{place.label}</Pick>)}</ChoiceGroup>
+    content:<ChoiceGroup title={`Waar was ${slot.label} volgens de bronnen?`} hint={slot.hint}>{placeChoices.map(place=><Pick key={place.id} className="fp-chip" on={places[slot.id]===place.id} onClick={()=>setPlaces(current=>({...current,[slot.id]:place.id}))}>{place.label}</Pick>)}</ChoiceGroup>
   }));
   return <aside className="fp-side eth-guided-side"><p className="in-note">Gebruik de tijdlijn en verklaringen. Vergelijk de pasregistratie met wat er werkelijk op beeld staat.</p>
     <QuestionStepper steps={[...questions,{label:"Pas en beeld",summary:badge==="same"?"Horen bij elkaar":badge==="apart"?"Wijken af":"",filled:Boolean(badge),content:<ChoiceGroup title="Pas 4418 om 02:31" hint="Laten de registratie en het beeld dezelfde situatie zien?"><Pick className="fp-chip" on={badge==="same"} onClick={()=>setBadge("same")}>Ze horen bij elkaar</Pick><Pick className="fp-chip" on={badge==="apart"} onClick={()=>setBadge("apart")}>Ze wijken af</Pick></ChoiceGroup>}]} submitLabel="Plekken vastleggen" busy={busy} solved={solved} onSubmit={()=>onSolve({places,badge})}/>

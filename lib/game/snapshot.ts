@@ -15,17 +15,17 @@ import { emptyStory, lastTransmission, missionReady } from "./story";
 const TOTAL = puzzles.length;
 
 function instructorInbox(team: Team) {
-  const notes: { id: string; puzzle: string; text: string }[] = [];
+  const notes: { id: string; puzzle: string; text: string; source?: "nora" | "instructor" }[] = [];
   for (const puzzle of puzzles) {
     const playerLevel = team.hints[puzzle.id] ?? 0;
     const instructorLevel = team.instructorHints[puzzle.id] ?? 0;
     const lines = hintText(puzzle.id, Math.max(playerLevel, instructorLevel));
     for (let level = playerLevel + 1; level <= instructorLevel; level += 1) {
       const text = lines[level - 1];
-      if (text) notes.push({ id: `${puzzle.id}:hint:${level}`, puzzle: puzzle.title, text });
+      if (text) notes.push({ id: `${puzzle.id}:hint:${level}`, puzzle: puzzle.title, text, source: "instructor" });
     }
     (team.coach ?? []).forEach((item, index) => {
-      if (item.puzzleId === puzzle.id) notes.push({ id: `${puzzle.id}:coach:${index}`, puzzle: puzzle.title, text: item.text });
+      if (item.puzzleId === puzzle.id) notes.push({ id: `${puzzle.id}:coach:${index}`, puzzle: puzzle.title, text: item.text, source: item.source });
     });
   }
   return notes;
@@ -88,7 +88,7 @@ export function present(session: Session, team: Team, teams: Team[], now: number
   const chapter = chapters.find((item) => item.id === chapterId) ?? chapters[0];
   const score = liveScore(session, team, now);
   const ranked = [...teams].sort((a, b) => liveScore(session, b, now).total - liveScore(session, a, now).total || a.name.localeCompare(b.name));
-  const rank = Math.max(1, ranked.findIndex((item) => item.id === team.id) + 1);
+  const rank = 1 + ranked.filter(item => liveScore(session,item,now).total > score.total).length;
   const remaining = Math.max(0, teamRemainingSec(session, team, now));
   const clockForElapsed = team.finishedAt && (team.status === "completed" || team.status === "failed") ? team.finishedAt : now;
   const elapsed = crisisElapsedSec(session, team, clockForElapsed);
@@ -172,7 +172,7 @@ export async function adminSnapshot(sessionId: string): Promise<AdminSnapshot | 
     ok: true,
     lanHosts: lanHosts(),
     session: { ...found.session, baseRemainingSec: Math.max(0, baseRemainingSec(found.session, now)) },
-    teams: ranked.map((team, index) => {
+    teams: ranked.map((team) => {
       const chapter = currentChapterId(team.solved);
       const office = inOffice(team);
       const current = supportStatus(found.session,team);
@@ -183,7 +183,7 @@ export async function adminSnapshot(sessionId: string): Promise<AdminSnapshot | 
         code: team.code,
         status: team.status,
         score: scoreBreakdown(found.session, team, now).total,
-        rank: index + 1,
+        rank: 1 + ranked.filter(item => scoreBreakdown(found.session,item,now).total > scoreBreakdown(found.session,team,now).total).length,
         chapter,
         solved: team.solved.length,
         total: TOTAL,

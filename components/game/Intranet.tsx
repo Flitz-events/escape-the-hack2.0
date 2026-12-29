@@ -713,9 +713,10 @@ function Mailbox({ investigation }: { investigation: Investigation }) {
           );
         })}
       </div>
-      <article className="ol-read" aria-label="Leesvenster">
+      <article className={`ol-read${open?.id === "phish" ? " ol-read-phish" : ""}`} aria-label="Leesvenster">
         {open ? (
           <>
+            <div className="ol-result-scroll">
             <div className="ol-titleline">
               <h2>{open.title}</h2>
               <time>{open.date ?? open.when}</time>
@@ -760,6 +761,7 @@ function Mailbox({ investigation }: { investigation: Investigation }) {
                 {fileFor === open.id && open.id !== "phish" ? <p className="ol-file-body">{open.attachment.text}</p> : null}
               </div>
             )}
+            </div>
             <div className="ol-actions">
               {open.id === "phish" ? (
                 <>
@@ -831,7 +833,7 @@ function Crm({ investigation, focusId }: { investigation: Investigation; focusId
           <aside>
             <p className="on">Overzicht</p>
             <p>Functie</p>
-            <p>Locatie</p>
+            <p>{open.id === "vendor-helix" ? "Status" : "Locatie"}</p>
             {open.address ? <p>Contact</p> : null}
           </aside>
           <div>
@@ -852,8 +854,9 @@ function Crm({ investigation, focusId }: { investigation: Investigation; focusId
               <p>{open.source}</p>
             </section>
             <section>
-              <h3>Locatie</h3>
+              <h3>{open.id === "vendor-helix" ? "Status" : "Locatie"}</h3>
               <p>{open.when}</p>
+              {open.id === "vendor-helix" && <><h3>Locatie evenement</h3><p>Dokzaal</p></>}
             </section>
             {open.address ? (
               <section>
