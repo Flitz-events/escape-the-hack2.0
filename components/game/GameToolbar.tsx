@@ -4,7 +4,7 @@ import { clockTone, missionIndicators } from "@/lib/game/player-ui";
 
 type Rail = "mission" | "evidence" | null;
 
-export function GameToolbar({ office, finished, team, mission, title, done, score, clock, remaining, rail, help, busy, audio, onHelp, onRail, onSettings, onSupport, supportPending }: {
+export function GameToolbar({ office, finished, team, mission, title, done, score, clock, remaining, rail, help, busy, audio, onHelp, onRail, onSettings, onSupport, supportPending, hintLevel }: {
   office: boolean;
   finished: boolean;
   team: string;
@@ -20,6 +20,7 @@ export function GameToolbar({ office, finished, team, mission, title, done, scor
   audio: boolean;
   onSupport?: () => void;
   supportPending?: boolean;
+  hintLevel?:number;
   onHelp: () => void;
   onRail: (rail: Exclude<Rail, null>) => void;
   onSettings: () => void;
@@ -30,7 +31,7 @@ export function GameToolbar({ office, finished, team, mission, title, done, scor
       <div className="eth-control-brand">
         <span className="eth-control-mark" aria-hidden="true" />
         <div>
-          <strong>{office ? "NEXORA" : "ESCAPE THE HACK"}</strong>
+          <strong>{office ? "NEXORA TECHNOLOGIES" : "ESCAPE THE HACK"}</strong>
           <small>{team}</small>
         </div>
       </div>
@@ -41,12 +42,12 @@ export function GameToolbar({ office, finished, team, mission, title, done, scor
         </div>
         {!office && <ol className="eth-control-segments" aria-label="Voortgang van zes missies">
           {missionIndicators(done, mission).map(({ id, state }) => (
-            <li key={id} className={state} aria-label={`Missie ${id}: ${state === "done" ? "afgerond" : state === "current" ? "nu bezig" : "volgt"}`} aria-current={state === "current" ? "step" : undefined}>{id}</li>
+            <li key={id} className={state} aria-label={`Missie ${id}: ${state === "done" ? "afgerond" : state === "current" ? "nu bezig" : "volgt"}`} aria-current={state === "current" ? "step" : undefined}>{state==="done"?"✓":id}</li>
           ))}
         </ol>}
       </div>
       <div className="eth-control-metrics">
-        {!office && <div className="eth-control-points"><small>Score</small><strong>{score} <span>pt</span></strong></div>}
+        {!office && <div className="eth-control-points"><small>Score</small><strong>{score} <span>pt</span></strong>{activeCrisis&&typeof hintLevel==="number"&&<small>Hint {hintLevel}/3</small>}</div>}
         <div className={`eth-control-clock ${office ? "normal" : clockTone(remaining)}`}>
           <small>{office ? "Status" : "Resterende tijd"}</small>
           <strong className={office ? "" : "mono"}>{clock}</strong>

@@ -82,8 +82,19 @@ export function taskPosition(mission: number, key: string): { index: number; tot
   return index < 0 ? null : { index: index + 1, total: keys.length };
 }
 
-export function coachLevel(mode: GameMode, seconds: number, rejections: number): 0 | 1 | 2 {
-  const [first, second] = mode === "eenvoudig" ? [20, 40] : mode === "escape" ? [60, 120] : [30, 60];
+/** Per-task coaching timing; default profiles retain early help for novice teams. */
+type CoachTimes = readonly [number,number,number];
+const coachOverrides: Record<string,Partial<Record<GameMode,CoachTimes>>> = {
+  "ch1-bays": {escape:[90,180,360]},
+  "ch3-path": {eenvoudig:[20,40,60]},
+  "ch6-seals": {escape:[60,120,240]},
+};
+export function coachTiming(mode:GameMode,taskKey?:string):CoachTimes {
+  return (taskKey&&coachOverrides[taskKey]?.[mode])|| (mode==="eenvoudig"?[20,40,60]:mode==="escape"?[60,120,360]:[30,60,180]);
+}
+export function coachLevel(mode: GameMode, seconds: number, rejections: number, taskKey?:string): 0 | 1 | 2 | 3 {
+  const [first, second,third] = coachTiming(mode,taskKey);
+  if(seconds>=third)return 3;
   if (rejections >= 2 || seconds >= second) return 2;
   if (rejections >= 1 || seconds >= first) return 1;
   return 0;

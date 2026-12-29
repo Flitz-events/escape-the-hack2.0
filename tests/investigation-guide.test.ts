@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { adjacentRouteOptions, toggleTimelineCard } from "../lib/game/task-input";
-import { coachLevel, countRejection, taskPosition, taskSteps, teamPrompts, taskLearning, showFirstStep, moveGuideStep, taskTerms } from "../lib/game/task-coach";
+import { coachLevel, coachTiming, countRejection, taskPosition, taskSteps, teamPrompts, taskLearning, showFirstStep, moveGuideStep, taskTerms } from "../lib/game/task-coach";
 import { network, puzzles, puzzleCues } from "../lib/game/content";
 import { investigationCue, investigationProgress, missionGoals } from "../lib/game/investigation-guide";
 
@@ -179,3 +179,11 @@ test("cameranavigatie volgt het geopende fragment en één keuze per camera",asy
   assert.deepEqual(toggleCameraSelection(["b","c"],["a","b"],"z"),["b","c"]);
 });
 
+
+ test("NORA has per-task timing and a third opt-in reminder without changing the grade",()=>{
+  assert.deepEqual(coachTiming("escape","ch1-bays"),[90,180,360]);
+  assert.equal(coachLevel("escape",89,0,"ch1-bays"),0);
+  assert.equal(coachLevel("escape",180,0,"ch1-bays"),2);
+  assert.equal(coachLevel("escape",360,0,"ch1-bays"),3);
+  assert.equal(coachLevel("eenvoudig",60,0),3);
+ });

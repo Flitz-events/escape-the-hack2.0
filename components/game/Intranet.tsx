@@ -559,10 +559,12 @@ export function IntranetBody({
   page,
   investigation,
   onJump,
+  crmTab,
   focusId,
   onOpenSource,
 }: {
   page: IntranetPage;
+  crmTab?: "Medewerkers" | "Leveranciers";
   investigation: Investigation;
   onJump?: (target: "home" | "crm" | "downloads" | "dossier") => void;
   focusId?: string | null;
@@ -573,7 +575,7 @@ export function IntranetBody({
   if (page === "Documenten") return <Downloads investigation={investigation} focusId={focusId} />;
   if (page === "Medewerkers") return <List pageLabel="MEDEWERKERS" title="Wie werkt waar" rows={PEOPLE} investigation={investigation} />;
   if (page === "Leveranciers") return <List pageLabel="LEVERANCIERS" title="Relaties" rows={VENDORS} investigation={investigation} />;
-  if (page === "CRM") return <Crm investigation={investigation} focusId={focusId} />;
+  if (page === "CRM") return <Crm investigation={investigation} focusId={focusId} initialTab={crmTab} />;
   if (page === "Nieuws") return <NewsPortal investigation={investigation} onJump={onJump} focusId={focusId} />;
   return <Dossier investigation={investigation} onJump={onJump} onOpenSource={onOpenSource} />;
 }
@@ -797,8 +799,8 @@ function portraitTone(mark: string) {
   return tones[mark] ?? "linear-gradient(160deg, #9eb6cc, #24384e)";
 }
 
-function Crm({ investigation, focusId }: { investigation: Investigation; focusId?: string | null }) {
-  const [tab, setTab] = useState<"Medewerkers" | "Leveranciers">(focusId?.startsWith("vendor-") ? "Leveranciers" : "Medewerkers");
+function Crm({ investigation, focusId, initialTab = "Medewerkers" }: { investigation: Investigation; focusId?: string | null; initialTab?: "Medewerkers" | "Leveranciers" }) {
+  const [tab, setTab] = useState<"Medewerkers" | "Leveranciers">(focusId?.startsWith("vendor-") ? "Leveranciers" : initialTab);
   const [query, setQuery] = useState("");
   const [dept, setDept] = useState("Alles");
   const [openId, setOpenId] = useState<string | null>(focusId ?? null);

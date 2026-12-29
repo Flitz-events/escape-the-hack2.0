@@ -108,7 +108,7 @@ export function ShutdownDesk({
   const [kade, setKade] = useState(false);
   const previous = useRef(step);
   const revoked = step !== "access" && step !== "revoke";
-  const cue = puzzleCues[step];
+
 
   useEffect(() => {
     setSection(preferred);
@@ -140,11 +140,12 @@ export function ShutdownDesk({
         <div className="m6-status">
           <span className={revoked ? "up" : "bad"}>{revoked ? "Sessie ingetrokken" : "Sessie open"}</span>
           <span className="up">LOG online</span>
+          {actionOrder.indexOf(step)>actionOrder.indexOf("seals")&&<span className="up">✓ 3 modules beveiligd</span>}
           <span className={step === "shutdown" ? "up" : "warn"}>{step === "shutdown" ? "Herstel gecontroleerd" : "Herstel open"}</span>
         </div>
-        <div className="eth-finale-meter"><progress value={Math.max(0,actionOrder.indexOf(step))} max={actionOrder.length} aria-label="Afgeronde handelingen"/><small>{Math.max(0,actionOrder.indexOf(step))} van {actionOrder.length} handelingen afgerond</small></div>
+
         <ol className="eth-finale-progress" aria-label="Vijf stappen van het herstel">{["Sessie kiezen","Verbinding sluiten","Systemen beveiligen","Herstel controleren","Afsluiten"].map((label,index)=><li key={label} aria-current={index===actionOrder.indexOf(step)?"step":undefined} className={index<actionOrder.indexOf(step)?"done":index===actionOrder.indexOf(step)?"now":""}><span>{index<actionOrder.indexOf(step)?"✓":index+1}</span>{label}</li>)}</ol>
-        {cue && <p className="m6-cue"><b>Nu doen. </b>{cue.text}</p>}
+
         {step === "access" && (
           <details className="m6-kade">
             <summary>NORA</summary>
@@ -367,6 +368,7 @@ function Actions({
     { id: "shutdown" as const, title: "Afsluiten", detail: "Zet de vondsten in de volgorde van de missies." },
   ];
   const at = actionOrder.indexOf(step);
+  if(step==="seals")return <Seals busy={busy} inventory={inventory} onSolve={onSolve}/>;
   return (
     <div className="m6-split">
       <section className="m6-pane" aria-label="Acties">
@@ -390,7 +392,6 @@ function Actions({
         <div className="m6-detail">
           {step === "access" && <p>Wijs eerst de sessie aan onder Sessie-analyse. Intrekken blijft geblokkeerd tot die aanwijzing is vastgelegd.</p>}
           {step === "revoke" && <Revoke busy={busy} onRevoke={onRevoke} />}
-          {step === "seals" && <Seals busy={busy} inventory={inventory} onSolve={onSolve} />}
           {step === "backup-check" && <Checks busy={busy} onBackup={onBackup} />}
           {step === "shutdown" && <p>De controles zijn rond. De afsluitvolgorde staat onder Afsluiten.</p>}
         </div>
@@ -411,20 +412,34 @@ function Revoke({ busy, onRevoke }: { busy: boolean; onRevoke: () => void }) {
   );
 }
 
-function TokenAssignment({label,value,inventory,onChange}:{label:string;value:string;inventory:Token[];onChange:(value:string)=>void}){
-  return <label className="eth-token-assignment"><b>{label}</b><select aria-label={label} value={value} onChange={event=>onChange(event.target.value)}><option value="">Kies een gevonden token</option>{inventory.map(token=><option key={token.id} value={token.id}>{token.label}</option>)}</select></label>;
+type ModuleSlot={id:string;label:string;detail?:string};
+function TokenBoard({slots,placed,inventory,busy,onAssign}:{slots:ModuleSlot[];placed:Record<string,string>;inventory:Token[];busy:boolean;onAssign:(slot:string,token:string)=>void}){
+  const [picked,setPicked]=useState<string|null>(null);
+  function assign(slot:string,token:string){if(busy||!inventory.some(item=>item.id===token))return;onAssign(slot,token);setPicked(null);}
+  return <div className="eth-token-board">
+    <aside className="eth-token-inventory"><h3>Bewijsdossier</h3><p>Tik bewijs aan en kies een module, of sleep het naar de module.</p>
+      <div>{inventory.map(token=><button type="button" className={picked===token.id?"on":""} aria-pressed={picked===token.id} disabled={busy} draggable={!busy} key={token.id} onDragStart={event=>{event.dataTransfer.setData("application/x-eth-token",token.id);event.dataTransfer.effectAllowed="move";setPicked(token.id);}} onClick={()=>setPicked(current=>current===token.id?null:token.id)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M5 3h10l4 4v14H5z M14 3v5h5 M8 12h8 M8 16h6"/></svg><span>{token.label}</span>{Object.values(placed).includes(token.id)&&<small>Geplaatst</small>}</button>)}</div>
+    </aside>
+    <section className="eth-module-space"><h3>Beveiligingsmodules</h3><div className="eth-module-grid">{slots.map(slot=>{
+      const token=inventory.find(item=>item.id===placed[slot.id]);
+      return <article key={slot.id} className={token?"eth-module placed":"eth-module"} onDragOver={event=>{event.preventDefault();event.dataTransfer.dropEffect="move";}} onDrop={event=>{event.preventDefault();assign(slot.id,event.dataTransfer.getData("application/x-eth-token"));}}>
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M16 3l11 5v8c0 6-5 10-11 13C10 26 5 22 5 16V8z M11 16h10 M16 11v10"/></svg>
+        <h4>{slot.label}</h4>{slot.detail&&<p>{slot.detail}</p>}
+        <button type="button" className="btn eth-module-target" disabled={busy||!picked} onClick={()=>picked&&assign(slot.id,picked)}>{token?token.label:picked?"Plaats geselecteerd bewijs":"Plaats bewijs"}</button>
+        {token?<><small>Geplaatst · nog te controleren</small><button type="button" className="eth-module-remove" disabled={busy} onClick={()=>onAssign(slot.id,"")}>Verwijderen</button></>:<small>Wacht op bewijs</small>}
+      </article>;
+    })}</div></section>
+  </div>;
 }
-function Seals({busy,inventory,onSolve}:{busy:boolean;inventory:Token[];onSolve:(payload:unknown)=>void}){
+export function Seals({busy,inventory,onSolve}:{busy:boolean;inventory:Token[];onSolve:(payload:unknown)=>void}){
   const [placed,setPlaced]=useDraft<Record<string,string>>("seal-placed",{});
   const ready=sealNodes.every(node=>inventory.some(token=>token.id===placed[node.id]));
   const descriptions:Record<string,string>={perimeter:"Randbeveiliging · gecontroleerd herstel",trace:"Bewijs van de nachtelijke export",lockout:"Toegang afsluiten · toegangsmiddel"};
-  return <><p>Koppel elk systeem aan een gevonden bewijs of zegel. Een token kan maar op één systeem liggen. Je kunt je keuze altijd wijzigen.</p>
-    {sealNodes.map(node=><TokenAssignment key={node.id} label={`${node.label} · ${descriptions[node.id]}`} value={placed[node.id]??""} inventory={inventory} onChange={value=>setPlaced(current=>setUniqueAssignment(current,node.id,value))}/>)}
-    <TaskReadiness ready={ready} missing={`${sealNodes.filter(node=>Boolean(placed[node.id])).length}/3 systemen ingevuld.`}/>
-    <button className="m6-go" type="button" disabled={busy||!ready} onClick={()=>onSolve(placed)}>Systemen vastzetten</button>
-  </>;
+  return <section className="eth-guided-work eth-seal-work" aria-label="Systemen vastzetten">
+    <TokenBoard slots={sealNodes.map(node=>({id:node.id,label:node.label,detail:descriptions[node.id]}))} placed={placed} inventory={inventory} busy={busy} onAssign={(slot,value)=>setPlaced(current=>setUniqueAssignment(current,slot,value))}/>
+    <footer className="eth-guided-confirm"><TaskReadiness ready={ready} missing={`${sealNodes.filter(node=>Boolean(placed[node.id])).length}/3 systemen ingevuld.`}/><button className="m6-go" type="button" disabled={busy||!ready} onClick={()=>onSolve(placed)}>Systemen vastzetten</button></footer>
+  </section>;
 }
-
 function Checks({ busy, onBackup }: { busy: boolean; onBackup: (checks: string[]) => void }) {
   const [checks, setChecks] = useDraft<string[]>("checks", []);
   function toggle(id: string) {
@@ -450,7 +465,7 @@ function CloseStep({step,busy,inventory,onSolve}:{step:Step;busy:boolean;invento
   if(step!=="shutdown")return <section className="m6-pane"><header><h2>Afsluiten</h2></header><div className="m6-detail"><p>Maak eerst de voorgaande herstelstappen af.</p></div></section>;
   return <section className="eth-guided-work" aria-label="Finale afsluitvolgorde"><header className="eth-guided-intro"><h2>Laatste bevestiging</h2><p>Jullie hebben de systemen hersteld. Zet de vier vondsten op de bijbehorende plek uit het onderzoek.</p></header>
     <div className="eth-guided-scroll eth-final-slots">
-      {shutdownSteps.map((item,index)=><TokenAssignment key={item.id} label={`${index+1}. ${item.label}`} value={order[index]??""} inventory={inventory} onChange={value=>setOrder(current=>setUniqueSlot(current,index,value))}/>)}
+      <TokenBoard slots={shutdownSteps.map((item,index)=>({id:String(index),label:`${index+1}. ${item.label}`}))} placed={Object.fromEntries(order.map((item,index)=>[String(index),item??""]))} inventory={inventory} busy={busy} onAssign={(slot,value)=>setOrder(current=>setUniqueSlot(current,Number(slot),value))}/>
       <button className="btn btn-ghost" type="button" onClick={()=>setOrder([null,null,null,null])}>Opnieuw invullen</button>
       <details className="eth-source-details"><summary>Wat is al veilig?</summary>{noraReady.map(item=><p key={item}>{item}</p>)}</details>
     </div>

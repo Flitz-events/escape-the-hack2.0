@@ -505,7 +505,7 @@ function Protocol({
           </>
         )}
         {!showRotor && !showCycle && <p className="m4-empty">Het handboek in de bestanden noemt de cycli en de rotatie. De console opent zodra de schade is vastgelegd.</p>}
-        {showRotor && <p className="m4-cue" style={{ padding: "0 12px" }}>Gebruik het nummer in jullie routetoken ({route}) om de rotor in te stellen. Zoek daarna welk symbool in het lege vak past.</p>}
+        {showRotor && <><p className="m4-cue" style={{ padding: "0 12px" }}>Gebruik jullie routetoken ({route}) om de rotor in te stellen.</p><RotorDial step={step} onChange={setShift} disabled={busy||solved}/><div className="eth-rotor-evidence"><small>Routebewijs</small><strong>{route||"Nog geen routebewijs"}</strong><small>Controleer het symbool in de cassette hiernaast.</small></div></>}
       </section>
       {showRotor && <section className="m4-pane">
         <header><h2>Cassette en rotor</h2></header>
@@ -537,6 +537,7 @@ function Protocol({
                 <button
                   key={item}
                   className={shape === item ? "on" : ""}
+                  aria-pressed={shape === item}
                   type="button"
                   draggable
                   onDragStart={(event) => event.dataTransfer.setData("shape", item)}
@@ -545,15 +546,6 @@ function Protocol({
                   <Shape name={item} /> {shapeName[item]}
                 </button>
               ))}
-            </div>
-            <div className="m4-rotor">
-              <button type="button" onClick={() => setShift((value) => value - 1)} aria-label="Rotor terug">−</button>
-              <label className="task-rotor">Rotorstand
-                <select value={step} onChange={(event) => setShift(Number(event.target.value))}>
-                  {Array.from({ length: 26 }, (_, value) => <option key={value} value={value}>{String(value).padStart(2, "0")}</option>)}
-                </select>
-              </label>
-              <button type="button" onClick={() => setShift((value) => value + 1)} aria-label="Rotor vooruit">+</button>
             </div>
             <p className="m4-word">{cipherText} → {turn(shift)}</p>
             {canSeal && (
@@ -566,6 +558,24 @@ function Protocol({
       </section>}
     </div>
   );
+}
+
+function RotorDial({step,onChange,disabled}:{step:number;onChange:(value:number|((current:number)=>number))=>void;disabled:boolean}){
+  const pos=(n:number,r:number)=>{const a=n*Math.PI*2/26-Math.PI/2;return [90+Math.cos(a)*r,90+Math.sin(a)*r];};
+  const pointer=pos(step,55);
+  return <div className="eth-rotor-console">
+    <div className="eth-rotor-main">
+      <button type="button" className="btn" aria-label="Rotor terug" disabled={disabled} onClick={()=>onChange(value=>value-1)}>−</button>
+      <button className="eth-rotor-dial" type="button" disabled={disabled} aria-label={`Rotorstand ${step}. Tik op de buitenring of gebruik de schuifregelaar.`} onClick={event=>{
+        if(event.detail===0)return;const rect=event.currentTarget.getBoundingClientRect();const dx=event.clientX-(rect.left+rect.width/2),dy=event.clientY-(rect.top+rect.height/2);
+        if(Math.hypot(dx,dy)<rect.width*.19)return;const turns=(Math.atan2(dy,dx)+Math.PI/2)/(2*Math.PI);onChange(((Math.round(turns*26)%26)+26)%26);
+      }}>
+        <svg viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="81" className="eth-rotor-rim"/><circle cx="90" cy="90" r="60" className="eth-rotor-ring"/>{Array.from({length:26},(_,n)=>{const a=pos(n,65),b=pos(n,76);return <line key={n} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} className={n===step?"active":""}/>;})}<line x1="90" y1="90" x2={pointer[0]} y2={pointer[1]} className="eth-rotor-needle"/><circle cx="90" cy="90" r="32" className="eth-rotor-center"/><text x="90" y="98">{String(step).padStart(2,"0")}</text><text x="90" y="19" className="eth-rotor-start">00</text></svg>
+      </button>
+      <button type="button" className="btn" aria-label="Rotor vooruit" disabled={disabled} onClick={()=>onChange(value=>value+1)}>+</button>
+    </div>
+    <label className="eth-rotor-slider">Rotorstand <output>{String(step).padStart(2,"0")}</output><input type="range" min={0} max={25} step={1} value={step} aria-label="Rotorstand" disabled={disabled} onChange={event=>onChange(Number(event.target.value))}/></label>
+  </div>;
 }
 
 function Copies({

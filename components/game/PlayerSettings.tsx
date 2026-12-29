@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { readSoundSet, setSoundSet, soundSets, type SoundSetId } from "./audio";
 import { readVoicePreset, setVoicePreset, voicePresets, type VoicePresetId } from "./narrate";
 import { SoundCheck } from "./SoundCheck";
+import { readMusicVolume, readVoiceVolume, readFxVolume, setMixVolume } from "./mix";
 import type { ReadingSize } from "@/lib/game/player-ui";
 
 export function PlayerSettings({ audio, reading, onAudio, onReading, onClose, support, supportOnly=false }: {
@@ -24,6 +25,9 @@ export function PlayerSettings({ audio, reading, onAudio, onReading, onClose, su
   const [fullscreen, setFullscreen] = useState(false);
   const [fullscreenAvailable, setFullscreenAvailable] = useState(false);
   const [message, setMessage] = useState("");
+  const [volumes,setVolumes]=useState({music:25,voice:100,fx:45});
+  function updateVolume(kind:"music"|"voice"|"fx",value:number){setVolumes(current=>({...current,[kind]:value}));setMixVolume(kind,value);}
+  useEffect(()=>{const sync=()=>setVolumes({music:readMusicVolume(),voice:readVoiceVolume(),fx:readFxVolume()});sync();window.addEventListener("eth-mix",sync);return()=>window.removeEventListener("eth-mix",sync);},[]);
 
   useEffect(() => {
     chooseSoundSet(readSoundSet());
@@ -39,7 +43,7 @@ export function PlayerSettings({ audio, reading, onAudio, onReading, onClose, su
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape") { event.preventDefault(); closeLatest.current(); return; }
       if (event.key !== "Tab") return;
-      const focusable = Array.from(dialog.current?.querySelectorAll<HTMLElement>("button:not([disabled]), select:not([disabled]), summary") ?? []).filter(el=>el.getClientRects().length>0);
+      const focusable = Array.from(dialog.current?.querySelectorAll<HTMLElement>("button:not([disabled]), select:not([disabled]), input:not([disabled]), summary") ?? []).filter(el=>el.getClientRects().length>0);
       if (!focusable.length) return;
       const first = focusable[0], last = focusable[focusable.length - 1];
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
@@ -69,6 +73,7 @@ export function PlayerSettings({ audio, reading, onAudio, onReading, onClose, su
         {support}
         {!supportOnly && <>
         <SoundCheck audio={audio} onToggle={onAudio}/>
+        <div className="eth-volume-controls" aria-label="Volume per geluidsbron">{([{id:"music",label:"Achtergrondmuziek"},{id:"voice",label:"Gesproken uitleg"},{id:"fx",label:"Geluidseffecten"}] as const).map(item=><label key={item.id}><span>{item.label} <output>{volumes[item.id]}%</output></span><input type="range" min={0} max={100} step={5} value={volumes[item.id]} aria-label={item.label} onChange={event=>updateVolume(item.id,Number(event.target.value))}/></label>)}</div>
         <details className="eth-sound-advanced"><summary>Extra geluidsinstellingen</summary>
           <label className="eth-setting"><span><strong>Geluidseffecten</strong></span><select value={soundSet} onChange={event => { const next = event.target.value as SoundSetId; setSoundSet(next, false); chooseSoundSet(next); }}>{soundSets.map(set => <option value={set.id} key={set.id}>{set.label}</option>)}</select></label>
           <label className="eth-setting"><span><strong>Apparaatstem</strong><small>Alleen voor dialogen zonder vaste opname.</small></span><select value={voice} onChange={event => { const next = event.target.value as VoicePresetId; setVoicePreset(next); chooseVoice(next); }}>{voicePresets.map(preset => <option value={preset.id} key={preset.id}>{preset.label}</option>)}</select></label>

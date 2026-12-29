@@ -71,13 +71,13 @@ import { QuestionStepper } from "../components/game/QuestionStepper";
 const deskProps={solved:false,busy:false,onSolve:noop};
 const mail=renderToStaticMarkup(<SupplierDesk {...deskProps} puzzleId="ch2-acrostic"/>);
 assert.ok(mail.includes("Bekend contact uit het contract")&&mail.includes("events@helix-events.nl")&&mail.includes("planning@helix-event.co"));
-assert.ok(mail.includes("Vraag 1 van 2")&&!mail.includes("Headers van het aangewezen bericht"));
+assert.ok(mail.includes("Inbox")&&mail.includes("Bericht lezen")&&mail.includes("Wijs eerst een bericht aan"));
 const places=renderToStaticMarkup(<InsiderDesk {...deskProps} puzzleId="ch5-places"/>);
 assert.ok(places.includes("Vraag 1 van 5")&&places.includes("Waar was J. Vale volgens de bronnen?")&&!places.includes("Pas 4418 om 02:31"));
 const report=renderToStaticMarkup(<InsiderDesk {...deskProps} puzzleId="ch5-accuse"/>);
 assert.ok(report.includes("Vraag 1 van 5")&&report.includes("Wie wijzigde de deling?")&&!report.includes("Welke bronnen onderbouwen dit rapport?"));
 const camera=renderToStaticMarkup(<InsiderDesk {...deskProps} puzzleId="ch5-camera"/>);
-assert.equal((camera.match(/Dit beeld bewaren/g)??[]).length,8);
+assert.equal((camera.match(/Dit beeld bewaren/g)??[]).length,1);assert.ok(camera.includes("Camerawand")&&camera.includes("CAM-01")&&camera.includes("CAM-04"));
 const steps=renderToStaticMarkup(<QuestionStepper steps={[{label:"Eerste",summary:"",filled:false,content:<p>Unieke eerste vraag</p>},{label:"Tweede",summary:"",filled:false,content:<p>Unieke tweede vraag</p>}]} submitLabel="Indienen" solved={false} busy={false} onSubmit={noop}/>);
 assert.ok(steps.includes("Unieke eerste vraag")&&!steps.includes("Unieke tweede vraag"));
 assert.match(steps,/<button[^>]*disabled[^>]*>Volgende vraag<\/button>/);
@@ -184,7 +184,7 @@ assert.ok(easyCoach.includes("Aanwijzing één")&&!easyCoach.includes("Aanwijzin
 const normalCoach=renderToStaticMarkup(<TaskCoach taskKey="ch4-decode" title="Herstel controleren" action="Kies" mission={4} mode="escape" counting={false} rejections={2} easySteps={["Aanwijzing één"]} onOpen={noop}/>);
 assert.ok(normalCoach.includes("Open aanwijzingen")&&!normalCoach.includes("Aanwijzing één"));
 const guidedCamera=renderToStaticMarkup(<InsiderDesk {...deskProps} puzzleId="ch5-camera" simple/>);
-assert.equal((guidedCamera.match(/Dit beeld bewaren/g)??[]).length,2);
+assert.equal((guidedCamera.match(/Dit beeld bewaren/g)??[]).length,1);
 assert.ok(guidedCamera.includes("Volgende camera")&&guidedCamera.includes("Kies camera"));
 assert.ok(archive.includes("Filter bronnen op soort"));
 const longVoice=renderToStaticMarkup(<KadeTransmission scene={speech("m2",false)!} audio onDone={noop}/>);
@@ -195,10 +195,24 @@ console.log("Experience markup ok — visual progress, easy hints, one camera at
 
 
 // Keep the new visual guidance independent of server grading.
-import { PhotoPuzzle } from "../components/game/Footprint";
+const {PhotoPuzzle}=loadTs("../components/game/Footprint") as typeof import("../components/game/Footprint");
 const photo=renderToStaticMarkup(<PhotoPuzzle {...deskProps}/>);
-assert.ok(photo.includes("Vergroot de foto met +")&&photo.includes("0 van 6 gemarkeerd")&&photo.includes("Toegangspas"));
+assert.ok(photo.includes("Vergroot de foto met +")&&photo.includes("0 gemarkeerd")&&photo.includes("Toegangspas"));
 assert.ok(ending.includes("Bevestigde herstelstappen")&&!unresolved.includes("Bevestigde herstelstappen"));
 assert.ok(renderToStaticMarkup(<NarrativeCue scene={speech("d2",false)!}/>).includes("Bericht van Mara de Vries"));
 assert.ok(renderToStaticMarkup(<NarrativeCue scene={speech("d5",false)!}/>).includes("Bericht van Mara de Vries"));
 console.log("New interface guidance and confirmed restoration markup ok");
+
+const {OfficeHome}=loadTs("../components/game/OfficeDesk") as typeof import("../components/game/OfficeDesk");
+import { SupplierDocument } from "../components/game/Supplier";
+const {Seals}=loadTs("../components/game/Shutdown") as typeof import("../components/game/Shutdown");
+const newOffice=renderToStaticMarkup(<OfficeHome guide={<span>NORA</span>} nextApp="outlook" mailCue dossierCount={0} onOpen={noop}/>);
+assert.equal((newOffice.match(/class="eth-office-tile/g)??[]).length,7);
+assert.ok(newOffice.includes("Leveranciers")&&newOffice.includes("Onderzoeksdossier")&&!newOffice.includes("tb-dock")&&!newOffice.includes("Nieuwe aanvragen"));
+assert.ok(archive.includes("Onderzoeksbord")&&archive.includes("Koppel aan dossier")&&archive.includes("Zoek bronnen"));
+const comparison=renderToStaticMarkup(<SupplierDocument {...deskProps}/>);
+assert.ok(comparison.includes("Eerdere planning")&&comparison.includes("Nieuwe bijlage")&&comparison.includes("Verschillen opslaan"));
+const modules=renderToStaticMarkup(<Seals busy={false} inventory={[]} onSolve={noop}/>);
+assert.ok(modules.includes("Perimeter")&&modules.includes("Trace")&&modules.includes("Lockout")&&!modules.includes("<select"));
+assert.ok(settings.includes("Achtergrondmuziek")&&settings.includes("Gesproken uitleg")&&settings.includes('type="range"'));
+console.log("NJ moodboard markup: seven destinations, three-pane investigation, documents, camera wall, separate audio and visual modules");

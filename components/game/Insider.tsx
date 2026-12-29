@@ -54,6 +54,7 @@ export function InsiderDesk({
   const [intro, setIntro] = useState(false);
   const [zoom, setZoom] = useState<string | null>(null);
   const [cameraIndex,setCameraIndex]=useState(0);
+  const [cameraFrame,setCameraFrame]=useState(0);
   const [frames, setFrames] = useDraft<string[]>("ch5-camera", []);
   const [places, setPlaces] = useDraft<Record<string, string>>("ch5-places", blankPlaces);
   const [badge, setBadge] = useDraft("ch5-places-badge", "");
@@ -94,8 +95,9 @@ export function InsiderDesk({
   const camera = wall.find((item) => item.stills.some((still) => still.id === zoom));
   const still = camera?.stills.find((item) => item.id === zoom) ?? null;
   const guidedCamera=simple&&puzzleId==="ch5-camera";
-  const displayedCameras=guidedCamera?wall.slice(cameraIndex,cameraIndex+1):wall;
   const activeCamera=wall[cameraIndex];
+  const activeStill=activeCamera.stills[cameraFrame]??activeCamera.stills[0];
+  function pickCamera(index:number){setCameraIndex(index);setCameraFrame(0);setZoom(null);}
   const savedCamera=(id:string)=>Boolean(wall.find(c=>c.id===id)?.stills.some(still=>frames.includes(still.id)));
 
   return (
@@ -118,27 +120,19 @@ export function InsiderDesk({
             saved={frames.includes(still.id)}
             onPrev={() => shift(camera.id, -1)}
             onNext={() => shift(camera.id, 1)}
-            onSave={() => toggleFrame(still.id)}
+            onSave={puzzleId==="ch5-camera"?()=>toggleFrame(still.id):undefined}
             onBack={() => setZoom(null)}
           />
         ) : section === "wall" ? (
-          <div className="in-wall">
-            <p className="in-note">{guidedCamera?"Vergelijk de twee beelden. Bewaar één beeld en ga naar de volgende camera.":"Bekijk per camera de twee fragmenten. Kies per camera één relevant fragment. Vergelijk vooral waar de pas blijft liggen nadat iemand vertrekt."}</p>
-            {guidedCamera&&<nav className="eth-camera-nav" aria-label="Kies camera">{wall.map((cam,i)=><button type="button" className="btn" key={cam.id} aria-current={i===cameraIndex?"step":undefined} aria-label={`Camera ${i+1}, ${cam.place}: ${savedCamera(cam.id)?"beeld gekozen":"nog kiezen"}`} onClick={()=>setCameraIndex(i)}>{i+1}. {cam.place}{savedCamera(cam.id)?" ✓":""}</button>)}</nav>}
-            {displayedCameras.map((item) => (
-              <article key={item.id}>
-                <span><b>{item.code}</b> {item.place}</span>
-                <div className="in-pair">
-                  {item.stills.map((still) => (
-                    <div className="eth-camera-card" key={still.id}>
-                      <button type="button" onClick={()=>setZoom(still.id)}><img src={still.image} alt={still.caption}/><small>{still.time} · {still.caption}</small></button>
-                      {puzzleId==="ch5-camera"&&<Pick many className="fp-chip" on={frames.includes(still.id)} onClick={()=>toggleFrame(still.id)}>{frames.includes(still.id)?"Bewaard · verwijderen":"Dit beeld bewaren"}</Pick>}
-                    </div>
-                  ))}
-                </div>
-              </article>
-            ))}
-            {guidedCamera&&<div className="eth-camera-next"><button type="button" className="btn" disabled={cameraIndex===0||busy} onClick={()=>setCameraIndex(i=>i-1)}>Vorige camera</button>{cameraIndex<wall.length-1?<button type="button" className="btn btn-primary" disabled={busy||!savedCamera(activeCamera.id)} onClick={()=>setCameraIndex(i=>i+1)}>Volgende camera</button>:<button type="button" className="btn" disabled={busy||wall.every(cam=>savedCamera(cam.id))} onClick={()=>setCameraIndex(wall.findIndex(cam=>!savedCamera(cam.id)))}>Naar ontbrekend beeld</button>}</div>}
+          <div className="eth-camera-workspace">
+            <section className="eth-camera-overview"><header><h2>Camerawand</h2><small>Vier beschikbare camera's</small></header><div className="eth-camera-wall" aria-label="Kies camera">{wall.map((cam,index)=><button type="button" key={cam.id} className={cameraIndex===index?"on":""} aria-pressed={cameraIndex===index} onClick={()=>pickCamera(index)}><img src={cam.stills[0].image} alt=""/><span><b>{cam.code}</b> {cam.place}</span>{savedCamera(cam.id)&&<small>Beeld bewaard</small>}</button>)}</div></section>
+            <section className="eth-camera-detail"><header><h2>{activeCamera.code} · {activeCamera.place}</h2><small>Stilstaand beeld · {activeStill.time}</small></header>
+              <img src={activeStill.image} alt={activeStill.caption} className="eth-camera-large"/>
+              <p>{activeStill.caption}</p>
+              <div className="eth-camera-timeline" aria-label="Beschikbare tijdstippen">{activeCamera.stills.map((frame,index)=><button className={index===cameraFrame?"on":""} type="button" key={frame.id} aria-pressed={index===cameraFrame} onClick={()=>setCameraFrame(index)}><span>{frame.time}</span>{frames.includes(frame.id)&&<small>Bewaard</small>}</button>)}</div>
+              {puzzleId==="ch5-camera"&&<button type="button" className="btn btn-primary" aria-pressed={frames.includes(activeStill.id)} onClick={()=>toggleFrame(activeStill.id)} disabled={busy||solved}>{frames.includes(activeStill.id)?"Bewaard · verwijderen":"Dit beeld bewaren"}</button>}
+              {guidedCamera&&cameraIndex<wall.length-1&&<button type="button" className="btn" disabled={busy||!savedCamera(activeCamera.id)} onClick={()=>pickCamera(cameraIndex+1)}>Volgende camera</button>}
+            </section>
           </div>
         ) : section === "time" ? (
           <ol className="in-time">
@@ -255,7 +249,7 @@ function StillView({
   saved: boolean;
   onPrev: () => void;
   onNext: () => void;
-  onSave: () => void;
+  onSave?: () => void;
   onBack: () => void;
 }) {
   return (
@@ -270,8 +264,8 @@ function StillView({
         <button className="btn btn-ghost" type="button" onClick={onBack}>Terug naar alle camera’s</button>
         <button className="btn" type="button" onClick={onPrev}>Vorig fragment</button>
         <button className="btn" type="button" onClick={onNext}>Volgend fragment</button>
-        <button className="btn btn-mint" type="button" onClick={onSave}>{saved ? "Bewaard" : "Dit fragment bewaren"}</button>
-        <p className="in-note">Kies één fragment per camera. Je kunt het weer verwijderen.</p>
+        {onSave&&<button className="btn btn-mint" type="button" onClick={onSave}>{saved ? "Bewaard" : "Dit fragment bewaren"}</button>}
+        {onSave&&<p className="in-note">Kies één fragment per camera. Je kunt het weer verwijderen.</p>}
       </div>
     </figure>
   );

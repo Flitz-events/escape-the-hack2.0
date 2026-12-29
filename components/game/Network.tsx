@@ -117,7 +117,7 @@ export function NetworkDesk({
   }
 
   const tabs = [
-    { id: "board", label: "Overzicht" },
+    { id: "board", label: "Netwerkkaart" },
     ...sections.filter((item) => item.id === "measures" || item.id === "patch"),
   ];
 
@@ -140,10 +140,9 @@ export function NetworkDesk({
             <PatchBoard pick={cablePick} map={cableMap} onPick={setCablePick} onAssign={assignPort} />
           ) : (
             <>
+              {<Mission3NetworkMap focusId={focus} flow={flow} path={path} tracing={tracing} onTap={tapNode}/>}
               {puzzleId==="ch3-logic"&&<SessionOverview selected={session} onSelect={id=>{if(id!==session)setClues([]);setSession(id);}}/>}
-              {tracing&&<Mission3NetworkMap focusId={focus} flow={flow} path={path} tracing={tracing} onTap={tapNode}/>}
               <details className="eth-source-details"><summary>Volledige netwerkbronnen bekijken</summary>
-                {!tracing&&<Mission3NetworkMap focusId={focus} flow={flow} path={path} tracing={false} onTap={tapNode}/>}
                 <Mission3Timeline selectedId={flowId} playing={playing} onPick={pickFlow} onPlaying={setPlaying}/>
                 <Mission3LogExplorer selectedId={flowId} system={system} onSystem={setSystem} onSelect={row=>{setPlaying(false);pickFlow(row.id);}}/>
                 <Mission3SessionInspector flow={flow} focusId={focus}/>
@@ -201,7 +200,6 @@ function SessionCase({
   return (
     <div className="soc-case">
       <p className="kicker">Onderzoek</p>
-      {cue && <p className="soc-cue"><b>Nu doen. </b>{cue.text}</p>}
       <div className="soc-ask">
         <p>Welke sessie wijkt af? Kies een account in het overzicht. Vergelijk wat het deed en wanneer.</p>
         <p className="eth-evidence-note"><b>Gekozen verbinding:</b> {session||"Nog geen. Kies een account in het overzicht."}</p>

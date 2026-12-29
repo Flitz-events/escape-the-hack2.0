@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { asSector } from "@/lib/game/sector";
 import { useSector } from "./SectorSkin";
 import { CASE_REFERENCE } from "@/lib/game/narrative";
+import { readVoiceVolume, duckMusic } from "./mix";
 
 type Cue = { t: number; text: string };
 
@@ -55,6 +56,9 @@ export function Briefing({ audio, onToggleAudio, onStart }: {
     if (videoRef.current) videoRef.current.muted = !audio;
   }, [audio]);
 
+  useEffect(()=>{const sync=()=>{if(videoRef.current)videoRef.current.volume=readVoiceVolume()/100;};sync();window.addEventListener("eth-mix",sync);return()=>window.removeEventListener("eth-mix",sync);},[]);
+  useEffect(()=>{duckMusic(playing&&audio);return()=>duckMusic(false);},[playing,audio]);
+
   async function play() {
     const video = videoRef.current;
     if (!video || missing) return;
@@ -85,14 +89,14 @@ export function Briefing({ audio, onToggleAudio, onStart }: {
           {message && <p role="status">{message}</p>}
           <details open={missing || undefined}><summary>Briefing lezen</summary><div>{cues.map(line=><p key={line.t}>{skin(line.text)}</p>)}</div></details>
         </div>
-        <div className="eth-briefing-goal">
+        <aside className="eth-briefing-goal">
           <h2>Jullie opdracht</h2>
           <p>Een externe partij kende interne details van {skin("Nexora Day")}. De voorbereiding van het evenement en de samenwerking met leveranciers kunnen daardoor in gevaar komen. Jullie zijn het ingehuurde onderzoeksteam.</p>
           <p>Onderzoek het spoor rond de interne planning <strong>{skin(CASE_REFERENCE)}</strong>. Wie had toegang en hoe kwam informatie buiten de organisatie?</p>
           <ol><li>Ontdek welke informatie is gelekt en hoe.</li><li>Verzamel bewijs en stop de dreiging.</li><li>Maak de systemen weer veilig.</li></ol>
           <p>Begin met de kantooromgeving. NORA vertelt steeds wat jullie hierna moeten doen. De crisisklok start pas na het incident.</p>
-        </div>
-        <button className="btn btn-primary eth-briefing-start" type="button" onClick={onStart}>Start het onderzoek</button>
+          <button className="btn btn-primary eth-briefing-start" type="button" onClick={onStart}>Start het onderzoek</button>
+        </aside>
       </div>
     </section>
   );

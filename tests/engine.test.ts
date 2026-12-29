@@ -609,8 +609,8 @@ test("een tablet die nadenkt blijft online en een stille tablet wordt offline", 
   assert.equal(thinking("online", "playing", 180), true);
   assert.equal(thinking("offline", "playing", 180), false);
   assert.equal(thinking("online", "playing", 30), false);
-  assert.equal(Math.round(musicLevel(40, true) * 1000) / 1000, 0.088);
-  assert.equal(musicLevel(40, false), 0.4);
+  assert.equal(Math.round(musicLevel(40, true) * 1000) / 1000, 0.024);
+  assert.equal(Math.round(musicLevel(40, false) * 1000) / 1000, 0.14);
   assert.equal(sceneVoice("m1:0"), null);
   assert.equal(mediaFile("bed-crisis"), null);
   assert.equal(mediaFile("kade-voice"), null);

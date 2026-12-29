@@ -51,6 +51,6 @@ export function SoundCheck({audio,onToggle}:{audio:boolean;onToggle:()=>void}) {
     <p className="eth-sound-caption">Test vóór de start het geluid. Alle gesproken instructies staan ook in tekst.</p>
     {message&&audio&&<p role="status">{message}</p>}
     {fallback&&audio&&<button className="btn" type="button" disabled={busy} onClick={()=>void check("device")}>Apparaatstem testen</button>}
-    {zero&&audio&&<button className="btn" type="button" onClick={()=>{setMixVolume("fx",70);setMixVolume("voice",100);setZero(false);setMessage("Standaardvolume hersteld. Test opnieuw.");}}>Standaardvolume herstellen</button>}
+    {zero&&audio&&<button className="btn" type="button" onClick={()=>{setMixVolume("fx",45);setMixVolume("voice",100);setZero(false);setMessage("Standaardvolume hersteld. Test opnieuw.");}}>Standaardvolume herstellen</button>}
   </section>;
 }

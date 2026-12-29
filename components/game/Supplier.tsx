@@ -103,6 +103,7 @@ export function SupplierDesk({
     return hay.includes(query.trim().toLowerCase());
   });
 
+  if(puzzleId==="ch2-meta")return <SupplierDocument solved={solved} busy={busy} onSolve={onSolve}/>;
   if(investigating)return <MailInvestigation suspect={suspect} setSuspect={id=>{if(id!==suspect)setEvidence(current=>current.filter(item=>item!=="header"&&item!=="logo"));setSuspect(id);}} evidence={evidence} setEvidence={setEvidence} busy={busy} solved={solved} onSolve={()=>onSolve({mail:suspect,evidence})}/>;
 
   return (
@@ -214,8 +215,8 @@ export function SupplierDesk({
               <p className="kicker">Tijdlijn</p>
               <h2>De nacht op volgorde</h2>
               <p className="sp-quiet">De kaarten noemen geen tijdstip. Vergelijk ze met onderstaande nachtlog.</p>
-              <h3>Toegang</h3><pre>{accessLog.join("\n")}</pre>
-              <h3>Export</h3><pre>{exportLog.join("\n")}</pre>
+              <h3>Toegang</h3><ol className="eth-night-log">{accessLog.map(row=><li key={row}><time>{row.slice(0,5)}</time><span>{row.slice(5).trim()}</span></li>)}</ol>
+              <h3>Export</h3><ol className="eth-night-log">{exportLog.map(row=><li key={row}><time>{row.slice(0,5)}</time><span>{row.slice(5).trim()}</span></li>)}</ol>
             </article>
           )}
         </section>
@@ -250,34 +251,67 @@ function MailInvestigation({suspect,setSuspect,evidence,setEvidence,busy,solved,
   suspect:string;setSuspect:(id:string)=>void;evidence:string[];setEvidence:(value:string[]|((current:string[])=>string[]))=>void;busy:boolean;solved:boolean;onSolve:()=>void;
 }) {
   const sector=useSector();
+  const skin=(value:string)=>asSector(sector,value);
   const [query,setQuery]=useState("");
-  const [listOpen,setListOpen]=useState(!suspect);
-  const message=mails.find(mail=>mail.id===suspect);
+  const [openId,setOpenId]=useState(suspect);
+  const message=mails.find(mail=>mail.id===openId);
+  const nominated=mails.find(mail=>mail.id===suspect);
   const prior=mails.find(mail=>mail.id==="prior");
-  const visible=mails.filter(mail=>`${mail.from} ${mail.subject} ${mail.body}`.toLowerCase().includes(query.toLowerCase().trim()));
+  const visible=mails.filter(mail=>skin(`${mail.from} ${mail.subject} ${mail.body}`).toLowerCase().includes(query.toLowerCase().trim()));
   function toggle(id:string){setEvidence(current=>current.includes(id)?current.filter(item=>item!==id):[...current,id]);}
   const excerpts:Record<string,string>={
     contract:`${contract.party} · ${contract.ref} · ${contract.contact}`,
     prior:prior?`${prior.from} · ${prior.subject}`:"",
-    header:message?.headers.map(row=>`${row.label}: ${row.value}`).join("\n")??"",
-    logo:message?.body??""
+    header:nominated?.headers.map(row=>`${row.label}: ${row.value}`).join("\n")??"",
+    logo:nominated?.body??""
   };
-  return <section className="eth-guided-work" aria-label="Leveranciersmail onderzoeken">
-    <header className="eth-guided-intro"><h2>Welke leveranciersmail is vervalst?</h2><p>Vergelijk het volledige afzenderadres met het bekende adres uit het contract. Onderbouw daarna jullie keuze met bewijs.</p></header>
-    <div className="eth-guided-scroll">
-      <QuestionStepper steps={[
-        {label:"Bericht aanwijzen",summary:message?`${message.subject} · ${message.from}`:"",filled:Boolean(message),content:<div className="eth-mail-question">
-          <div className="eth-address-compare"><div className="eth-evidence-note"><b>Bekend contact uit het contract</b><span>{contract.contact}</span><small>{contract.party} · {contract.ref}</small></div>{message&&!listOpen&&<div className="eth-evidence-note"><b>Afzender van gekozen bericht</b><span>{message.from}</span><small>Vergelijk beide adressen teken voor teken.</small></div>}</div>
-          {listOpen||!message?<><label className="eth-guided-search">Zoek in alle e-mails<input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Onderwerp of afzender"/></label>
-          <div className="eth-mail-grid">{visible.map(mail=><Pick key={mail.id} className="eth-mail-pick" on={suspect===mail.id} onClick={()=>{setSuspect(mail.id);setListOpen(false);}}><b>{asSector(sector,mail.subject)}</b><small>{mail.from}</small><small>{mail.when}</small></Pick>)}</div>
-          {!visible.length&&<p>Geen berichten gevonden.</p>}</>:<button className="btn" type="button" onClick={()=>setListOpen(true)}>← Andere e-mail kiezen</button>}
-          {message&&!listOpen&&<article className="eth-mail-inspection"><header><h3>{asSector(sector,message.subject)}</h3><small>{message.when}</small></header><dl><dt>Van</dt><dd>{message.from}</dd><dt>Aan</dt><dd>{asSector(sector,message.to)}</dd></dl><p>{asSector(sector,message.body)}</p>{message.file&&<details><summary>Bijlage bekijken · alleen lezen</summary><p>{message.file}</p><small>Dit is een gesimuleerde bijlage. Er wordt geen bestand uitgevoerd.</small></details>}</article>}
-        </div>},
-        {label:"Bewijs kiezen",summary:supports.filter(item=>evidence.includes(item.id)).map(item=>item.label).join(" · "),filled:evidence.length>=2,content:<div className="eth-proof-list"><p>Jullie onderzoeken: <b>{message?.subject??"Nog geen bericht"}</b>. Kies minstens twee bronnen die de afzender echt helpen controleren.</p>
-          {supports.map(item=><Pick key={item.id} many className="eth-proof-pick" on={evidence.includes(item.id)} onClick={()=>toggle(item.id)}><b>{item.label}</b><small>{asSector(sector,excerpts[item.id])}</small></Pick>)}
-        </div>}
-      ]} busy={busy} solved={solved} submitLabel="Conclusie vastleggen" onSubmit={onSolve}/>
+  return <section className="eth-guided-work eth-mail-work" aria-label="Leveranciersmail onderzoeken">
+    <div className="eth-research-space">
+      <aside className="eth-research-panel eth-research-sources" aria-label="E-mails">
+        <header><h2>Inbox</h2><small>{visible.length} berichten</small></header>
+        <label className="eth-guided-search">Zoek e-mail<input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Onderwerp of afzender"/></label>
+        <div className="eth-research-list">{visible.map(mail=><button key={mail.id} type="button" className={openId===mail.id?"on":""} aria-pressed={openId===mail.id} onClick={()=>setOpenId(mail.id)}><span><strong>{skin(mail.subject)}</strong><small>{mail.from}</small><small>{mail.when}</small>{suspect===mail.id&&<em>Aangewezen</em>}</span></button>)}</div>
+      </aside>
+      <section className="eth-research-panel eth-research-view" aria-label="Bericht lezen">
+        <header><h2>Bericht lezen</h2></header>
+        <div className="eth-research-scroll">
+          <div className="eth-evidence-note"><b>Bekend contact uit het contract</b><span>{contract.contact}</span><small>{contract.party} · {contract.ref}</small></div>
+          {message?<article className="eth-mail-inspection"><header><h3>{skin(message.subject)}</h3><small>{message.when}</small></header><dl><dt>Van</dt><dd>{message.from}</dd><dt>Aan</dt><dd>{skin(message.to)}</dd></dl><p>{skin(message.body)}</p>
+            <details><summary>Technische mailgegevens</summary><dl>{message.headers.map(row=><div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl></details>
+            {message.file&&<details><summary>Bijlage bekijken · alleen lezen</summary><p>{message.file}</p></details>}
+            <button type="button" className="btn btn-primary" aria-pressed={suspect===message.id} disabled={busy||solved} onClick={()=>setSuspect(message.id)}>{suspect===message.id?"Bericht aangewezen":"Dit bericht aanwijzen"}</button>
+          </article>:<p className="eth-research-empty">Open een e-mail en vergelijk de afzender met het contract.</p>}
+        </div>
+      </section>
+      <aside className="eth-research-panel eth-research-board" aria-label="Bewijsstukken">
+        <header><h2>Bewijsstukken</h2><small>{evidence.length} gekozen</small></header>
+        <div className="eth-research-scroll">
+          {nominated?<><p>Onderzoek: <b>{skin(nominated.subject)}</b></p><p>Kies minimaal twee bronnen die jullie conclusie onderbouwen.</p><div className="eth-proof-list">{supports.map(item=><Pick key={item.id} many className="eth-proof-pick" on={evidence.includes(item.id)} onClick={()=>toggle(item.id)}><b>{item.label}</b><small>{skin(excerpts[item.id])}</small></Pick>)}</div></>:<p className="eth-research-empty">Wijs eerst een bericht aan om bewijs vast te leggen.</p>}
+        </div>
+      </aside>
     </div>
+    <footer className="eth-guided-confirm"><TaskReadiness ready={Boolean(suspect)&&evidence.length>=2} missing="Wijs een bericht aan en kies minstens twee bewijsbronnen."/><button type="button" className="btn btn-primary" disabled={busy||solved||!suspect||evidence.length<2} onClick={onSolve}>Conclusie vastleggen</button></footer>
+  </section>;
+}
+
+export function SupplierDocument({solved,busy,onSolve}:{solved:boolean;busy:boolean;onSolve:(payload:unknown)=>void}){
+  const sector=useSector();
+  const [picked,setPicked]=useDraft<string[]>("ch2-meta",[]);
+  const skin=(value:string)=>asSector(sector,value);
+  function toggle(id:string){setPicked(current=>current.includes(id)?current.filter(item=>item!==id):[...current,id]);}
+  const mark=(id:string)=>marks.find(item=>item.id===id)?.label??id;
+  function field(id:string,value:string){return <button type="button" className="eth-document-field" aria-pressed={picked.includes(id)} disabled={busy||solved} onClick={()=>toggle(id)} aria-label={mark(id)}><small>{mark(id)}</small><span>{skin(value)}</span></button>;}
+  return <section className="eth-guided-work eth-document-work" aria-label="Bijlagen vergelijken">
+    <div className="eth-document-grid">
+      <article className="eth-document-paper"><header><small>Gecontroleerd document</small><h2>Eerdere planning</h2></header><div className="eth-document-content"><div><small>Bestandsnaam</small><p>{realMeta.name}</p></div><div><small>Maker/auteur</small><p>{realMeta.author}</p></div><div><small>Laatst gewijzigd</small><p>{realMeta.modified}</p></div><h3>{skin(realPlan[0])}</h3><ol>{realPlan.slice(1).map(line=><li key={line}>{skin(line)}</li>)}</ol></div></article>
+      <article className="eth-document-paper"><header><small>Ontvangen bijlage · alleen lezen</small><h2>Nieuwe bijlage</h2></header><div className="eth-document-content">
+        {field("filename",fileMeta.name)}{field("author",fileMeta.author)}{field("modified",fileMeta.modified)}
+        {field("font",fakePlan[0])}
+        <button type="button" className="eth-document-field eth-document-lines" aria-pressed={picked.includes("dock-row")} disabled={busy||solved} onClick={()=>toggle("dock-row")} aria-label={mark("dock-row")}><small>{mark("dock-row")}</small>{fakePlan.slice(1).map(line=><span key={line}>{skin(line)}</span>)}</button>
+      </div></article>
+      <aside className="eth-research-panel eth-document-proof"><header><h2>Gemarkeerd</h2><small>{picked.length} gekozen</small></header><p>Vergelijk beide documenten. Tik op relevante verschillen in de nieuwe bijlage.</p>{picked.length===0?<p className="eth-research-empty">Nog geen markeringen.</p>:<div className="eth-research-list">{marks.filter(item=>picked.includes(item.id)).map(item=><button type="button" key={item.id} onClick={()=>toggle(item.id)}><span>{item.label}<small>Verwijderen</small></span></button>)}</div>}</aside>
+    </div>
+    <footer className="eth-guided-confirm"><TaskReadiness ready={picked.length>0} missing="Markeer één of meer verschillen."/><button type="button" className="btn btn-primary" disabled={busy||solved||picked.length===0} onClick={()=>onSolve({marks:picked})}>Verschillen opslaan</button></footer>
   </section>;
 }
 
